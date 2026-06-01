@@ -10,6 +10,7 @@ import type {
   AppSettings,
   ViewPage,
   LibraryFilter,
+  Bookmark,
 } from "@/lib/types";
 import * as db from "@/lib/pdf-db";
 import { format, subDays, isToday, parseISO, differenceInCalendarDays, startOfDay } from "date-fns";
@@ -132,6 +133,9 @@ interface AppState {
   activeSession: ReadingSession | null;
   sessionStartTime: number | null;
 
+  // Bookmarks
+  bookmarks: Bookmark[];
+
   // Initialization
   initialize: () => Promise<void>;
 
@@ -160,6 +164,14 @@ interface AppState {
   // Reorder queue
   reorderQueue: (bookIds: string[]) => Promise<void>;
 
+  // Bookmark operations
+  toggleBookmark: (bookId: string, pageNumber: number, label?: string, color?: string) => Promise<void>;
+  addBookmark: (bookId: string, pageNumber: number, label?: string, color?: string) => Promise<void>;
+  removeBookmark: (id: string) => Promise<void>;
+  updateBookmarkLabel: (id: string, label: string) => Promise<void>;
+  isPageBookmarked: (bookId: string, pageNumber: number) => boolean;
+  getBookmarksForBook: (bookId: string) => Bookmark[];
+
   // Computed helpers
   getTodayGoalProgress: () => { current: number; target: number; unit: string };
   getFilteredBooks: () => Book[];
@@ -185,15 +197,17 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   activeSession: null,
   sessionStartTime: null,
+  bookmarks: [],
 
   initialize: async () => {
     try {
-      const [books, sessions, dailyStats, goal, settings] = await Promise.all([
+      const [books, sessions, dailyStats, goal, settings, bookmarks] = await Promise.all([
         db.getAllBooks(),
         db.getAllSessions(),
         db.getAllDailyStats(),
         db.getCurrentGoal(),
         db.getSetting<AppSettings>("settings"),
+        db.getAllBookmarks(),
       ]);
 
       const streak = recalcStreak(dailyStats);
@@ -207,6 +221,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         streak,
         settings: resolvedSettings,
         libraryView: resolvedSettings.defaultView,
+        bookmarks,
         isLoading: false,
       });
     } catch (err) {
@@ -469,5 +484,59 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   getRecentSessions: () => {
     return get().sessions.slice(0, 10);
+  },
+
+  // ─── Bookmark Actions ───
+  toggleBookmark: async (bookId, pageNumber, label, color) => {
+    const existing = get().bookmarks.find(
+      (b) => b.bookId === bookId && b.pageNumber === pageNumber
+    );
+    if (existing) {
+      await get().removeBookmark(existing.id);
+    } else {
+      await get().addBookmark(bookId, pageNumber, label, color);
+    }
+  },
+
+  addBookmark: async (bookId, pageNumber, label, color) => {
+    const id = generateId();
+    const bookmarkColors = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#8b5cf6", "#ec4899"];
+    const bookmark: Bookmark = {
+      id,
+      bookId,
+      pageNumber,
+      label: label || "",
+      createdAt: Date.now(),
+      color: color || bookmarkColors[Math.floor(Math.random() * bookmarkColors.length)],
+    };
+    await db.saveBookmark(bookmark);
+    set((s) => ({ bookmarks: [...s.bookmarks, bookmark] }));
+  },
+
+  removeBookmark: async (id) => {
+    await db.deleteBookmark(id);
+    set((s) => ({ bookmarks: s.bookmarks.filter((b) => b.id !== id) }));
+  },
+
+  updateBookmarkLabel: async (id, label) => {
+    const bookmark = get().bookmarks.find((b) => b.id === id);
+    if (!bookmark) return;
+    const updated = { ...bookmark, label };
+    await db.saveBookmark(updated);
+    set((s) => ({
+      bookmarks: s.bookmarks.map((b) => (b.id === id ? updated : b)),
+    }));
+  },
+
+  isPageBookmarked: (bookId, pageNumber) => {
+    return get().bookmarks.some(
+      (b) => b.bookId === bookId && b.pageNumber === pageNumber
+    );
+  },
+
+  getBookmarksForBook: (bookId) => {
+    return get()
+      .bookmarks.filter((b) => b.bookId === bookId)
+      .sort((a, b) => a.pageNumber - b.pageNumber);
   },
 }));

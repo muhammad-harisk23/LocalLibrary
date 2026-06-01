@@ -65,3 +65,23 @@ Stage Summary:
 - PDF pages now fill entire screen edge-to-edge, no horizontal whitespace
 - Pages read count is now accurate — only forward navigation counts as pages read
 - Build passes successfully
+
+---
+Task ID: 3
+Agent: Super Z (main)
+Task: Add bookmark feature to ReadFlow PDF reader + fix page fitting
+
+Work Log:
+- Added `Bookmark` interface to `src/lib/types.ts` with id, bookId, pageNumber, label, color, createdAt
+- Bumped IndexedDB version from 1 to 2 in `src/lib/pdf-db.ts`, added `bookmarks` object store with `bookId` and compound `bookId_pageNumber` indexes
+- Added 6 bookmark CRUD functions to `src/lib/pdf-db.ts`: saveBookmark, getBookmark, getBookmarksForBook, getAllBookmarks, deleteBookmark, getBookmarkForPage
+- Added bookmark state (`bookmarks: Bookmark[]`) to Zustand store in `src/store/pdf-store.ts`
+- Added 6 bookmark actions: toggleBookmark, addBookmark, removeBookmark, updateBookmarkLabel, isPageBookmarked, getBookmarksForBook
+- Loaded bookmarks during `initialize()` from IndexedDB
+- Completely rewrote `src/components/reader/ReaderPage.tsx` with bookmark panel, toggle button, ribbons, page fitting fix via ResizeObserver
+- Build verified successfully
+
+Stage Summary:
+- Bookmark feature fully implemented with persistence, labels, colors, jump-to-page
+- Page fitting fixed with ResizeObserver and responsive width wrapper
+- All backward-compatible

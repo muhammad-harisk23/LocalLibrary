@@ -51,6 +51,15 @@ export interface AppSettings {
   defaultView: "grid" | "list";
 }
 
+export interface Bookmark {
+  id: string;
+  bookId: string;
+  pageNumber: number;
+  label: string; // optional label/note the user can add
+  createdAt: number;
+  color: string; // accent color for the bookmark ribbon
+}
+
 export type ViewPage = "home" | "library" | "reader" | "dashboard" | "statistics" | "settings";
 
 export type LibraryFilter = "all" | "reading" | "finished" | "unread" | "archived";

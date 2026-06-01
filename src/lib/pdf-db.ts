@@ -1,8 +1,8 @@
 import { openDB, type IDBPDatabase } from "idb";
-import type { Book, ReadingSession, ReadingGoal, DailyStats, AppSettings } from "./types";
+import type { Book, ReadingSession, ReadingGoal, DailyStats, AppSettings, Bookmark } from "./types";
 
 const DB_NAME = "pdfReaderDB";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 
@@ -33,6 +33,11 @@ function getDB() {
         }
         if (!db.objectStoreNames.contains("settings")) {
           db.createObjectStore("settings", { keyPath: "key" });
+        }
+        if (!db.objectStoreNames.contains("bookmarks")) {
+          const bookmarkStore = db.createObjectStore("bookmarks", { keyPath: "id" });
+          bookmarkStore.createIndex("bookId", "bookId");
+          bookmarkStore.createIndex("bookId_pageNumber", ["bookId", "pageNumber"], { unique: true });
         }
       },
     });
@@ -178,4 +183,38 @@ export async function importDB(data: Record<string, unknown>) {
       await db.put("settings", setting);
     }
   }
+}
+
+// Bookmarks
+export async function saveBookmark(bookmark: Bookmark) {
+  const db = await getDB();
+  await db.put("bookmarks", bookmark);
+}
+
+export async function getBookmark(id: string): Promise<Bookmark | undefined> {
+  const db = await getDB();
+  return db.get("bookmarks", id);
+}
+
+export async function getBookmarksForBook(bookId: string): Promise<Bookmark[]> {
+  const db = await getDB();
+  const bookmarks = await db.getAllFromIndex("bookmarks", "bookId", bookId);
+  return bookmarks.sort((a, b) => a.pageNumber - b.pageNumber);
+}
+
+export async function getAllBookmarks(): Promise<Bookmark[]> {
+  const db = await getDB();
+  const bookmarks = await db.getAll("bookmarks");
+  return bookmarks.sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export async function deleteBookmark(id: string) {
+  const db = await getDB();
+  await db.delete("bookmarks", id);
+}
+
+export async function getBookmarkForPage(bookId: string, pageNumber: number): Promise<Bookmark | undefined> {
+  const db = await getDB();
+  const bookmarks = await db.getAllFromIndex("bookmarks", "bookId", bookId);
+  return bookmarks.find((b) => b.pageNumber === pageNumber);
 }
