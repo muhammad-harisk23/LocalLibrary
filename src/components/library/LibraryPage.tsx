@@ -1,14 +1,20 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/store/pdf-store";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,7 +32,6 @@ import {
   Search,
   Grid3X3,
   List,
-  Filter,
   Upload,
   BookOpen,
   Trash2,
@@ -35,6 +40,7 @@ import {
   FileText,
   CheckCircle2,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 import type { LibraryFilter } from "@/lib/types";
 
@@ -53,13 +59,29 @@ function formatLastRead(timestamp: number): string {
 function getStatusBadge(status: string) {
   switch (status) {
     case "reading":
-      return <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">Reading</Badge>;
+      return (
+        <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 text-[11px] font-semibold">
+          Reading
+        </Badge>
+      );
     case "finished":
-      return <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"><CheckCircle2 className="size-3 mr-1" /> Done</Badge>;
+      return (
+        <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[11px] font-semibold">
+          <CheckCircle2 className="size-3 mr-1" /> Done
+        </Badge>
+      );
     case "unread":
-      return <Badge variant="secondary">Unread</Badge>;
+      return (
+        <Badge variant="secondary" className="text-[11px] font-semibold">
+          Unread
+        </Badge>
+      );
     case "archived":
-      return <Badge variant="outline">Archived</Badge>;
+      return (
+        <Badge variant="outline" className="text-[11px] font-semibold">
+          Archived
+        </Badge>
+      );
     default:
       return null;
   }
@@ -142,79 +164,103 @@ export default function LibraryPage() {
   };
 
   return (
-    <div className="p-4 md:p-6 lg:p-8 max-w-6xl mx-auto space-y-5">
-      {/* Header */}
+    <div className="p-4 md:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
+      {/* ─── Header ─── */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold">My Library</h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            {filteredBooks.length} book{filteredBooks.length !== 1 ? "s" : ""}
-          </p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">My Library</h1>
+          <div className="flex items-center gap-2 mt-1">
+            <p className="text-muted-foreground text-sm">
+              {filteredBooks.length} book{filteredBooks.length !== 1 ? "s" : ""}
+            </p>
+          </div>
         </div>
         <Button
           onClick={() => setUploadOpen(true)}
-          className="bg-amber-500 hover:bg-amber-600 text-white"
+          className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl shadow-md shadow-amber-500/20 h-10 font-semibold"
         >
-          <Plus className="size-4 mr-1" />
+          <Plus className="size-4 mr-1.5" />
           Add Book
         </Button>
       </div>
 
-      {/* Search & Filters */}
+      {/* ─── Search & Filters ─── */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
-            placeholder="Search books..."
+            placeholder="Search books by title or author..."
             value={librarySearch}
             onChange={(e) => setLibrarySearch(e.target.value)}
-            className="pl-9"
+            className="pl-10 rounded-xl h-11 bg-background border-border/50 focus:border-amber-500/50"
           />
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex bg-muted rounded-lg p-0.5">
-            {FILTERS.map((f) => (
-              <button
-                key={f.value}
-                onClick={() => setLibraryFilter(f.value)}
-                className={cn(
-                  "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                  libraryFilter === f.value
-                    ? "bg-background shadow-sm text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
+          <ScrollArea className="max-w-[280px]">
+            <div className="flex gap-1 bg-muted/50 rounded-xl p-1">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.value}
+                  onClick={() => setLibraryFilter(f.value)}
+                  className={cn(
+                    "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all duration-200 whitespace-nowrap",
+                    libraryFilter === f.value
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </ScrollArea>
+          <div className="flex bg-muted/50 rounded-xl p-1">
+            <button
+              onClick={() => setLibraryView("grid")}
+              className={cn(
+                "p-2 rounded-lg transition-all duration-200",
+                libraryView === "grid"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Grid3X3 className="size-4" />
+            </button>
+            <button
+              onClick={() => setLibraryView("list")}
+              className={cn(
+                "p-2 rounded-lg transition-all duration-200",
+                libraryView === "list"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <List className="size-4" />
+            </button>
           </div>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setLibraryView(libraryView === "grid" ? "list" : "grid")}
-          >
-            {libraryView === "grid" ? <List className="size-4" /> : <Grid3X3 className="size-4" />}
-          </Button>
         </div>
       </div>
 
-      {/* Content */}
+      {/* ─── Content ─── */}
       {filteredBooks.length === 0 ? (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center justify-center py-16 gap-4"
+          className="flex flex-col items-center justify-center py-20 gap-5"
         >
-          <div className="w-20 h-20 rounded-2xl bg-muted flex items-center justify-center">
-            <BookOpen className="size-10 text-muted-foreground/40" />
+          <div className="relative">
+            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/25">
+              <BookOpen className="size-9 text-white" />
+            </div>
+            <div className="absolute -inset-3 bg-amber-500/10 rounded-[1.75rem]" />
           </div>
           <div className="text-center">
-            <h3 className="text-lg font-semibold">
+            <h3 className="text-xl font-bold">
               {librarySearch || libraryFilter !== "all"
                 ? "No matching books"
-                : "Your library is empty"}
+                : "No books yet"}
             </h3>
-            <p className="text-muted-foreground text-sm mt-1">
+            <p className="text-muted-foreground text-sm mt-1.5">
               {librarySearch || libraryFilter !== "all"
                 ? "Try adjusting your search or filters"
                 : "Upload a PDF to get started"}
@@ -223,7 +269,7 @@ export default function LibraryPage() {
           {!librarySearch && libraryFilter === "all" && (
             <Button
               onClick={() => setUploadOpen(true)}
-              className="bg-amber-500 hover:bg-amber-600 text-white"
+              className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl shadow-md shadow-amber-500/20 h-11 font-semibold"
             >
               <Upload className="size-4 mr-2" />
               Upload PDF
@@ -231,96 +277,94 @@ export default function LibraryPage() {
           )}
         </motion.div>
       ) : libraryView === "grid" ? (
-        <LayoutGroup>
+        <AnimatePresence>
           <motion.div
             layout
             className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
           >
-            <AnimatePresence>
-              {filteredBooks.map((book) => (
-                <motion.div
-                  key={book.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.2 }}
+            {filteredBooks.map((book) => (
+              <motion.div
+                key={book.id}
+                layout
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.25, type: "spring", stiffness: 300, damping: 25 }}
+              >
+                <Card
+                  className="overflow-hidden cursor-pointer border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group"
+                  onClick={() => openBook(book.id)}
                 >
-                  <Card
-                    className="overflow-hidden cursor-pointer hover:shadow-lg transition-all group"
-                    onClick={() => openBook(book.id)}
-                  >
-                    <CardContent className="p-0">
-                      <div className="w-full aspect-[3/4] bg-muted relative overflow-hidden">
-                        {book.coverImage ? (
-                          <img
-                            src={book.coverImage}
-                            alt={book.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <FileText className="size-10 text-muted-foreground/30" />
-                          </div>
-                        )}
-                        {/* Actions overlay */}
-                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                              <Button
-                                variant="secondary"
-                                size="icon"
-                                className="size-8 bg-background/80 backdrop-blur-sm"
-                              >
-                                <MoreVertical className="size-3" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                              <DropdownMenuItem
-                                onClick={() => handleArchive(book.id, book.title)}
-                                className="text-muted-foreground"
-                              >
-                                <Archive className="size-4 mr-2" />
-                                Archive
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => handleDelete(book.id, book.title)}
-                                className="text-destructive"
-                              >
-                                <Trash2 className="size-4 mr-2" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                  <CardContent className="p-0">
+                    <div className="w-full aspect-[3/4] bg-muted/50 relative overflow-hidden">
+                      {book.coverImage ? (
+                        <img
+                          src={book.coverImage}
+                          alt={book.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/50">
+                          <FileText className="size-10 text-muted-foreground/20" />
                         </div>
-                        {book.status === "finished" && (
-                          <div className="absolute top-2 left-2">
-                            <CheckCircle2 className="size-5 text-emerald-500 drop-shadow" />
-                          </div>
-                        )}
+                      )}
+                      {/* Actions overlay */}
+                      <div className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-all duration-200 translate-y-1 group-hover:translate-y-0">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                            <Button
+                              variant="secondary"
+                              size="icon"
+                              className="size-8 bg-background/80 backdrop-blur-sm rounded-lg shadow-sm"
+                            >
+                              <MoreVertical className="size-3.5" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                            <DropdownMenuItem
+                              onClick={() => handleArchive(book.id, book.title)}
+                              className="text-muted-foreground"
+                            >
+                              <Archive className="size-4 mr-2" />
+                              Archive
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleDelete(book.id, book.title)}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="size-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
-                      <div className="p-3 space-y-2">
-                        <p className="text-sm font-medium truncate">{book.title}</p>
-                        <p className="text-xs text-muted-foreground truncate">{book.author}</p>
-                        {book.status === "reading" && (
-                          <Progress value={book.progress} className="h-1.5 [&>div]:bg-amber-500" />
-                        )}
-                        <div className="flex items-center justify-between">
-                          {getStatusBadge(book.status)}
-                          <span className="text-[10px] text-muted-foreground">
-                            {formatLastRead(book.lastReadAt)}
-                          </span>
+                      {book.status === "finished" && (
+                        <div className="absolute top-2.5 left-2.5">
+                          <CheckCircle2 className="size-5 text-emerald-500 drop-shadow-md" />
                         </div>
+                      )}
+                    </div>
+                    <div className="p-3 space-y-2">
+                      <p className="text-sm font-semibold truncate">{book.title}</p>
+                      <p className="text-xs text-muted-foreground truncate">{book.author}</p>
+                      {book.status === "reading" && (
+                        <Progress value={book.progress} className="h-1.5 rounded-full [&>div]:bg-gradient-to-r [&>div]:from-amber-400 [&>div]:to-orange-500 [&>div]:rounded-full" />
+                      )}
+                      <div className="flex items-center justify-between">
+                        {getStatusBadge(book.status)}
+                        <span className="text-[10px] text-muted-foreground font-medium">
+                          {formatLastRead(book.lastReadAt)}
+                        </span>
                       </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
           </motion.div>
-        </LayoutGroup>
+        </AnimatePresence>
       ) : (
-        <ScrollArea className="h-[calc(100vh-16rem)]">
+        <ScrollArea className="h-[calc(100vh-18rem)]">
           <div className="space-y-2">
             <AnimatePresence>
               {filteredBooks.map((book) => (
@@ -332,29 +376,29 @@ export default function LibraryPage() {
                   transition={{ duration: 0.2 }}
                 >
                   <Card
-                    className="cursor-pointer hover:shadow-md transition-shadow"
+                    className="cursor-pointer border-0 shadow-sm hover:shadow-md transition-all duration-200 group"
                     onClick={() => openBook(book.id)}
                   >
-                    <CardContent className="p-3 flex items-center gap-4">
+                    <CardContent className="p-3.5 flex items-center gap-4">
                       {/* Thumbnail */}
-                      <div className="w-12 h-16 rounded-lg overflow-hidden bg-muted shrink-0">
+                      <div className="w-12 h-16 rounded-xl overflow-hidden bg-muted/50 shrink-0 shadow-sm">
                         {book.coverImage ? (
                           <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <FileText className="size-5 text-muted-foreground/30" />
+                          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-muted/50">
+                            <FileText className="size-5 text-muted-foreground/20" />
                           </div>
                         )}
                       </div>
 
                       {/* Info */}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{book.title}</p>
+                        <p className="text-sm font-semibold truncate">{book.title}</p>
                         <p className="text-xs text-muted-foreground truncate">{book.author}</p>
                         {book.status === "reading" && (
-                          <div className="flex items-center gap-2 mt-1">
-                            <Progress value={book.progress} className="h-1 flex-1 [&>div]:bg-amber-500" />
-                            <span className="text-xs text-muted-foreground">{book.progress}%</span>
+                          <div className="flex items-center gap-2 mt-1.5">
+                            <Progress value={book.progress} className="h-1.5 flex-1 rounded-full [&>div]:bg-gradient-to-r [&>div]:from-amber-400 [&>div]:to-orange-500 [&>div]:rounded-full" />
+                            <span className="text-xs text-muted-foreground font-medium">{book.progress}%</span>
                           </div>
                         )}
                       </div>
@@ -364,7 +408,7 @@ export default function LibraryPage() {
                         {getStatusBadge(book.status)}
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                            <Button variant="ghost" size="icon" className="size-8">
+                            <Button variant="ghost" size="icon" className="size-8 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
                               <MoreVertical className="size-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -395,11 +439,11 @@ export default function LibraryPage() {
         </ScrollArea>
       )}
 
-      {/* Upload Dialog */}
+      {/* ─── Upload Dialog ─── */}
       <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md rounded-2xl border-0 shadow-2xl">
           <DialogHeader>
-            <DialogTitle>Add a Book</DialogTitle>
+            <DialogTitle className="text-xl font-bold">Add a Book</DialogTitle>
             <DialogDescription>
               Upload a PDF file to add it to your library
             </DialogDescription>
@@ -407,32 +451,43 @@ export default function LibraryPage() {
 
           <div
             className={cn(
-              "border-2 border-dashed rounded-xl p-8 flex flex-col items-center gap-4 transition-colors",
+              "relative border-2 border-dashed rounded-2xl p-10 flex flex-col items-center gap-5 transition-all duration-300 overflow-hidden",
               dragActive
-                ? "border-amber-500 bg-amber-500/5"
-                : "border-muted-foreground/25 hover:border-amber-500/50"
+                ? "border-amber-500 bg-gradient-to-br from-amber-500/10 to-orange-500/5 scale-[1.01]"
+                : "border-border/50 hover:border-amber-500/50 hover:bg-muted/30"
             )}
             onDragEnter={handleDrag}
             onDragLeave={handleDrag}
             onDragOver={handleDrag}
             onDrop={handleFileDrop}
+            onClick={() => !uploading && fileInputRef.current?.click()}
           >
-            {uploading ? (
-              <>
-                <Loader2 className="size-10 text-amber-500 animate-spin" />
-                <p className="text-sm text-muted-foreground">Processing PDF...</p>
-              </>
-            ) : (
-              <>
-                <div className="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center">
-                  <Upload className="size-8 text-amber-500" />
+            {/* Decorative gradient */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-amber-500/5 rounded-full blur-3xl" />
+
+            <div className="relative">
+              {uploading ? (
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/25">
+                  <Loader2 className="size-8 text-white animate-spin" />
                 </div>
-                <div className="text-center">
-                  <p className="font-medium">Drop PDF here or click to browse</p>
-                  <p className="text-xs text-muted-foreground mt-1">Supports .pdf files</p>
+              ) : (
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/25">
+                  <Upload className="size-7 text-white" />
                 </div>
-              </>
-            )}
+              )}
+            </div>
+            <div className="relative text-center">
+              <p className="font-semibold text-base">
+                {dragActive ? "Drop PDF here" : "Drag & drop your PDF here"}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1.5">
+                or click to browse files
+              </p>
+              <div className="flex items-center justify-center gap-1.5 mt-3 text-[11px] text-muted-foreground">
+                <Sparkles className="size-3 text-amber-500" />
+                <span>Supports .pdf files</span>
+              </div>
+            </div>
             <input
               ref={fileInputRef}
               type="file"
@@ -443,15 +498,6 @@ export default function LibraryPage() {
                 if (file) handleUpload(file);
               }}
             />
-            {!uploading && (
-              <Button
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-              >
-                Select File
-              </Button>
-            )}
           </div>
         </DialogContent>
       </Dialog>

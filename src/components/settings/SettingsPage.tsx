@@ -38,6 +38,8 @@ import {
   Trash2,
   Info,
   CheckCircle2,
+  Sparkles,
+  Shield,
 } from "lucide-react";
 
 const container = {
@@ -50,7 +52,7 @@ const container = {
 
 const item = {
   hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4 } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
 };
 
 export default function SettingsPage() {
@@ -68,8 +70,11 @@ export default function SettingsPage() {
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
   }, []);
+
+  const isDark = theme === "dark";
 
   const handleSaveGoal = useCallback(async () => {
     const target = parseInt(goalTarget, 10);
@@ -140,204 +145,253 @@ export default function SettingsPage() {
     >
       {/* Page Title */}
       <motion.div variants={item}>
-        <h1 className="text-2xl md:text-3xl font-bold">Settings</h1>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Settings</h1>
         <p className="text-muted-foreground mt-1">Customize your reading experience</p>
       </motion.div>
 
-      {/* Reading Goal */}
+      {/* ─── Reading Goal ─── */}
       <motion.div variants={item}>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Target className="size-5 text-amber-500" />
-              Reading Goal
-            </CardTitle>
-            <CardDescription>
-              Set a daily reading target to keep yourself motivated
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-[1fr_1fr_auto] gap-3 items-end">
-              <div className="space-y-2">
-                <Label>Goal Type</Label>
-                <Select value={goalType} onValueChange={(v) => setGoalType(v as "pages" | "minutes")}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pages">Pages</SelectItem>
-                    <SelectItem value="minutes">Minutes</SelectItem>
-                  </SelectContent>
-                </Select>
+        <Card className="border-0 shadow-md overflow-hidden">
+          <CardContent className="p-0">
+            <div className="relative border-l-[3px] border-l-amber-500 bg-gradient-to-br from-amber-500/5 to-transparent">
+              <div className="p-6">
+                <div className="flex items-center gap-3 mb-1">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-sm shadow-amber-500/20">
+                    <Target className="size-5 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-base">Reading Goal</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Set a daily reading target to stay motivated
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr] gap-3">
+                    <div className="space-y-2">
+                      <Label className="text-xs font-semibold uppercase tracking-wider">Goal Type</Label>
+                      <Select value={goalType} onValueChange={(v) => setGoalType(v as "pages" | "minutes")}>
+                        <SelectTrigger className="w-full h-11 rounded-xl">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pages">Pages</SelectItem>
+                          <SelectItem value="minutes">Minutes</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-semibold uppercase tracking-wider">Daily Target</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={goalTarget}
+                        onChange={(e) => setGoalTarget(e.target.value)}
+                        placeholder="30"
+                        className="h-11 rounded-xl"
+                      />
+                    </div>
+                  </div>
+                  <Button
+                    onClick={handleSaveGoal}
+                    className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl h-11 font-semibold shadow-md shadow-amber-500/20"
+                  >
+                    <Sparkles className="size-4 mr-2" />
+                    Save Goal
+                  </Button>
+                  {goal && (
+                    <div className="flex items-center gap-2 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-3.5 py-2 rounded-xl text-sm font-medium">
+                      <CheckCircle2 className="size-4 shrink-0" />
+                      <span>Current goal: {goal.dailyTarget} {goal.type} per day</span>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label>Daily Target</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  value={goalTarget}
-                  onChange={(e) => setGoalTarget(e.target.value)}
-                  placeholder="30"
-                />
-              </div>
-              <Button onClick={handleSaveGoal} className="bg-amber-500 hover:bg-amber-600 text-white">
-                Save
-              </Button>
             </div>
-            {goal && (
-              <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-                <CheckCircle2 className="size-3.5 text-emerald-500" />
-                Current goal: {goal.dailyTarget} {goal.type} per day
-              </p>
-            )}
           </CardContent>
         </Card>
       </motion.div>
 
-      {/* Appearance */}
+      {/* ─── Appearance ─── */}
       <motion.div variants={item}>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              {mounted && theme === "dark" ? (
-                <Moon className="size-5 text-amber-500" />
-              ) : (
-                <Sun className="size-5 text-amber-500" />
-              )}
-              Appearance
-            </CardTitle>
-            <CardDescription>Customize the look and feel</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Dark Mode */}
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium">Dark Mode</p>
-                <p className="text-xs text-muted-foreground">
-                  Toggle between light and dark theme
-                </p>
+        <Card className="border-0 shadow-md">
+          <CardContent className="p-0">
+            <div className="relative border-l-[3px] border-l-violet-500 bg-gradient-to-br from-violet-500/5 to-transparent">
+              <div className="p-6 space-y-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-400 to-violet-500 flex items-center justify-center shadow-sm">
+                    {mounted && isDark ? (
+                      <Moon className="size-5 text-white" />
+                    ) : (
+                      <Sun className="size-5 text-white" />
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-base">Appearance</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Customize the look and feel
+                    </p>
+                  </div>
+                </div>
+
+                {/* Dark Mode */}
+                <div className="flex items-center justify-between bg-background/50 rounded-xl px-4 py-3">
+                  <div>
+                    <p className="text-sm font-semibold">Dark Mode</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Toggle between light and dark theme
+                    </p>
+                  </div>
+                  {mounted && (
+                    <Switch
+                      checked={isDark}
+                      onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+                    />
+                  )}
+                </div>
+
+                <Separator className="opacity-50" />
+
+                {/* Library View */}
+                <div className="flex items-center justify-between bg-background/50 rounded-xl px-4 py-3">
+                  <div>
+                    <p className="text-sm font-semibold">Library View</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Default layout for your library
+                    </p>
+                  </div>
+                  <div className="flex bg-muted/50 rounded-xl p-1">
+                    <button
+                      onClick={() => setLibraryView("grid")}
+                      className={`p-1.5 rounded-lg transition-all duration-200 ${
+                        libraryView === "grid"
+                          ? "bg-background shadow-sm text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <Grid3X3 className="size-4" />
+                    </button>
+                    <button
+                      onClick={() => setLibraryView("list")}
+                      className={`p-1.5 rounded-lg transition-all duration-200 ${
+                        libraryView === "list"
+                          ? "bg-background shadow-sm text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <List className="size-4" />
+                    </button>
+                  </div>
+                </div>
               </div>
-              {mounted && (
-                <Switch
-                  checked={theme === "dark"}
-                  onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
-                />
-              )}
             </div>
+          </CardContent>
+        </Card>
+      </motion.div>
 
-            <Separator />
+      {/* ─── Data Management ─── */}
+      <motion.div variants={item}>
+        <Card className="border-0 shadow-md">
+          <CardContent className="p-0">
+            <div className="relative border-l-[3px] border-l-emerald-500 bg-gradient-to-br from-emerald-500/5 to-transparent">
+              <div className="p-6 space-y-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-500 flex items-center justify-center shadow-sm">
+                    <Download className="size-5 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-base">Data Management</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Export, import, or clear your reading data
+                    </p>
+                  </div>
+                </div>
 
-            {/* Library View */}
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium">Library View</p>
-                <p className="text-xs text-muted-foreground">
-                  Default layout for your library
-                </p>
-              </div>
-              <div className="flex bg-muted rounded-lg p-0.5">
-                <button
-                  onClick={() => setLibraryView("grid")}
-                  className={`p-1.5 rounded-md transition-all ${
-                    libraryView === "grid"
-                      ? "bg-background shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <Button
+                    variant="outline"
+                    onClick={handleExport}
+                    className="h-11 rounded-xl font-medium hover:bg-emerald-500/10 hover:text-emerald-600 hover:border-emerald-500/30"
+                  >
+                    <Download className="size-4 mr-2" />
+                    Export Data
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={handleImport}
+                    className="h-11 rounded-xl font-medium hover:bg-emerald-500/10 hover:text-emerald-600 hover:border-emerald-500/30"
+                  >
+                    <Upload className="size-4 mr-2" />
+                    Import Data
+                  </Button>
+                </div>
+
+                <Separator className="opacity-50" />
+
+                <Button
+                  variant="destructive"
+                  onClick={() => setClearDialogOpen(true)}
+                  className="w-full h-11 rounded-xl font-semibold"
                 >
-                  <Grid3X3 className="size-4" />
-                </button>
-                <button
-                  onClick={() => setLibraryView("list")}
-                  className={`p-1.5 rounded-md transition-all ${
-                    libraryView === "list"
-                      ? "bg-background shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <List className="size-4" />
-                </button>
+                  <Trash2 className="size-4 mr-2" />
+                  Clear All Data
+                </Button>
               </div>
             </div>
           </CardContent>
         </Card>
       </motion.div>
 
-      {/* Data Management */}
+      {/* ─── About ─── */}
       <motion.div variants={item}>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Download className="size-5 text-amber-500" />
-              Data Management
-            </CardTitle>
-            <CardDescription>Export, import, or clear your reading data</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Button variant="outline" onClick={handleExport} className="flex-1">
-                <Download className="size-4 mr-2" />
-                Export Data
-              </Button>
-              <Button variant="outline" onClick={handleImport} className="flex-1">
-                <Upload className="size-4 mr-2" />
-                Import Data
-              </Button>
-            </div>
-            <Separator />
-            <Button
-              variant="destructive"
-              onClick={() => setClearDialogOpen(true)}
-              className="w-full"
-            >
-              <Trash2 className="size-4 mr-2" />
-              Clear All Data
-            </Button>
-          </CardContent>
-        </Card>
-      </motion.div>
-
-      {/* About */}
-      <motion.div variants={item}>
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Info className="size-5 text-amber-500" />
-              About
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">App</span>
-                <span className="text-sm font-medium">ReadFlow</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Version</span>
-                <span className="text-sm font-medium">1.0.0</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Storage</span>
-                <span className="text-sm font-medium">Local (IndexedDB)</span>
+        <Card className="border-0 shadow-md">
+          <CardContent className="p-0">
+            <div className="relative border-l-[3px] border-l-orange-500 bg-gradient-to-br from-orange-500/5 to-transparent">
+              <div className="p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-400 to-orange-500 flex items-center justify-center shadow-sm">
+                    <Info className="size-5 text-white" />
+                  </div>
+                  <h3 className="font-bold text-base">About</h3>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between bg-background/50 rounded-xl px-4 py-2.5">
+                    <span className="text-sm text-muted-foreground">App</span>
+                    <span className="text-sm font-semibold">ReadFlow</span>
+                  </div>
+                  <div className="flex items-center justify-between bg-background/50 rounded-xl px-4 py-2.5">
+                    <span className="text-sm text-muted-foreground">Version</span>
+                    <span className="text-sm font-semibold">1.0.0</span>
+                  </div>
+                  <div className="flex items-center justify-between bg-background/50 rounded-xl px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <Shield className="size-3.5 text-emerald-500" />
+                      <span className="text-sm text-muted-foreground">Storage</span>
+                    </div>
+                    <span className="text-sm font-semibold">Local (IndexedDB)</span>
+                  </div>
+                </div>
               </div>
             </div>
           </CardContent>
         </Card>
       </motion.div>
 
-      {/* Clear Data Dialog */}
+      {/* ─── Clear Data Dialog ─── */}
       <Dialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
-        <DialogContent>
+        <DialogContent className="rounded-2xl border-0 shadow-2xl">
           <DialogHeader>
-            <DialogTitle>Clear All Data</DialogTitle>
+            <DialogTitle className="text-xl font-bold">Clear All Data</DialogTitle>
             <DialogDescription>
               This will permanently delete all your books, reading sessions, and statistics. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setClearDialogOpen(false)}>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setClearDialogOpen(false)} className="rounded-xl">
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleClearData}>
+            <Button variant="destructive" onClick={handleClearData} className="rounded-xl">
               Clear Everything
             </Button>
           </DialogFooter>

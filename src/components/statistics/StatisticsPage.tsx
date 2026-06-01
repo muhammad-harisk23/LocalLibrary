@@ -25,6 +25,9 @@ import {
   TrendingUp,
   Award,
   Calendar,
+  Layers,
+  Flame,
+  Zap,
 } from "lucide-react";
 import HeatmapCalendar from "@/components/shared/HeatmapCalendar";
 
@@ -38,7 +41,7 @@ const container = {
 
 const item = {
   hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4 } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
 };
 
 function formatMinutes(mins: number): string {
@@ -166,51 +169,58 @@ export default function StatisticsPage() {
     >
       {/* Page Title */}
       <motion.div variants={item}>
-        <h1 className="text-2xl md:text-3xl font-bold">Statistics</h1>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Statistics</h1>
         <p className="text-muted-foreground mt-1">Deep insights into your reading habits</p>
       </motion.div>
 
-      {/* Summary Cards */}
+      {/* ─── Summary Cards ─── */}
       <motion.div variants={item} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         <MiniStatCard
           icon={<Clock className="size-4 text-amber-500" />}
           label="Total Time"
           value={formatMinutes(summaryStats.totalTime)}
+          color="amber"
         />
         <MiniStatCard
-          icon={<BookOpen className="size-4 text-emerald-500" />}
+          icon={<Layers className="size-4 text-emerald-500" />}
           label="Total Pages"
           value={summaryStats.totalPages.toLocaleString()}
+          color="emerald"
         />
         <MiniStatCard
           icon={<Timer className="size-4 text-orange-500" />}
           label="Avg Session"
           value={formatMinutes(summaryStats.avgSession)}
+          color="orange"
         />
         <MiniStatCard
-          icon={<TrendingUp className="size-4 text-violet-500" />}
+          icon={<Flame className="size-4 text-violet-500" />}
           label="Longest Session"
           value={formatMinutes(summaryStats.longestSession)}
+          color="violet"
         />
         <MiniStatCard
-          icon={<Award className="size-4 text-rose-500" />}
+          icon={<Zap className="size-4 text-rose-500" />}
           label="Completion Rate"
           value={`${summaryStats.completionRate}%`}
+          color="rose"
         />
       </motion.div>
 
-      {/* Reading Time Charts Row */}
+      {/* ─── Reading Time Charts Row ─── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* 7-day Bar Chart */}
         <motion.div variants={item}>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Timer className="size-4 text-amber-500" />
+          <Card className="border-0 shadow-md">
+            <CardHeader className="pb-2 pt-5 px-5">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-sm">
+                  <Timer className="size-3.5 text-white" />
+                </div>
                 Reading Time (7 Days)
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-5 pb-5">
               <ChartContainer config={barChartConfig} className="h-[200px] w-full">
                 <BarChart data={weeklyTimeData}>
                   <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
@@ -219,7 +229,7 @@ export default function StatisticsPage() {
                   <Bar
                     dataKey="readingTime"
                     fill="var(--color-readingTime)"
-                    radius={[4, 4, 0, 0]}
+                    radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
               </ChartContainer>
@@ -229,14 +239,16 @@ export default function StatisticsPage() {
 
         {/* 7-day Pages Chart */}
         <motion.div variants={item}>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <BookOpen className="size-4 text-emerald-500" />
+          <Card className="border-0 shadow-md">
+            <CardHeader className="pb-2 pt-5 px-5">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-500 flex items-center justify-center shadow-sm">
+                  <BookOpen className="size-3.5 text-white" />
+                </div>
                 Pages Read (7 Days)
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-5 pb-5">
               <ChartContainer config={pagesChartConfig} className="h-[200px] w-full">
                 <BarChart data={weeklyPagesData}>
                   <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
@@ -245,7 +257,7 @@ export default function StatisticsPage() {
                   <Bar
                     dataKey="pagesRead"
                     fill="var(--color-pagesRead)"
-                    radius={[4, 4, 0, 0]}
+                    radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
               </ChartContainer>
@@ -254,16 +266,18 @@ export default function StatisticsPage() {
         </motion.div>
       </div>
 
-      {/* 30-day Line Chart */}
+      {/* ─── 30-day Line Chart ─── */}
       <motion.div variants={item}>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <TrendingUp className="size-4 text-orange-500" />
+        <Card className="border-0 shadow-md">
+          <CardHeader className="pb-2 pt-5 px-5">
+            <CardTitle className="text-base font-bold flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-orange-500 flex items-center justify-center shadow-sm">
+                <TrendingUp className="size-3.5 text-white" />
+              </div>
               Reading Time (30 Days)
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-5 pb-5">
             <ChartContainer config={lineChartConfig} className="h-[220px] w-full">
               <LineChart data={monthlyTimeData}>
                 <XAxis
@@ -279,9 +293,9 @@ export default function StatisticsPage() {
                   type="monotone"
                   dataKey="readingTime"
                   stroke="var(--color-readingTime)"
-                  strokeWidth={2}
+                  strokeWidth={2.5}
                   dot={false}
-                  activeDot={{ r: 4, strokeWidth: 0 }}
+                  activeDot={{ r: 5, strokeWidth: 0, fill: "#f97316" }}
                 />
               </LineChart>
             </ChartContainer>
@@ -289,18 +303,20 @@ export default function StatisticsPage() {
         </Card>
       </motion.div>
 
-      {/* Session Distribution & Heatmap Row */}
+      {/* ─── Session Distribution & Heatmap Row ─── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Session Distribution Pie */}
         <motion.div variants={item}>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Clock className="size-4 text-violet-500" />
+          <Card className="border-0 shadow-md">
+            <CardHeader className="pb-2 pt-5 px-5">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-400 to-violet-500 flex items-center justify-center shadow-sm">
+                  <Clock className="size-3.5 text-white" />
+                </div>
                 Reading by Time of Day
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-5 pb-5">
               {sessionDistribution.length > 0 ? (
                 <div className="flex items-center gap-4">
                   <div className="w-[140px] h-[140px] shrink-0">
@@ -323,15 +339,15 @@ export default function StatisticsPage() {
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
-                  <div className="flex-1 space-y-2">
+                  <div className="flex-1 space-y-2.5">
                     {sessionDistribution.map((entry, index) => (
-                      <div key={entry.name} className="flex items-center gap-2 text-sm">
+                      <div key={entry.name} className="flex items-center gap-2.5 text-sm">
                         <div
-                          className="w-3 h-3 rounded-sm shrink-0"
+                          className="w-3 h-3 rounded-md shrink-0"
                           style={{ backgroundColor: PIE_COLORS[index % PIE_COLORS.length] }}
                         />
-                        <span className="flex-1 truncate">{entry.name}</span>
-                        <span className="text-muted-foreground text-xs font-medium">
+                        <span className="flex-1 truncate font-medium">{entry.name}</span>
+                        <span className="text-muted-foreground text-xs font-semibold">
                           {formatMinutes(entry.value)}
                         </span>
                       </div>
@@ -349,14 +365,16 @@ export default function StatisticsPage() {
 
         {/* Heatmap Calendar */}
         <motion.div variants={item}>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Calendar className="size-4 text-amber-500" />
+          <Card className="border-0 shadow-md">
+            <CardHeader className="pb-2 pt-5 px-5">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-sm">
+                  <Calendar className="size-3.5 text-white" />
+                </div>
                 Reading Activity
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-5 pb-5">
               <HeatmapCalendar dailyStats={dailyStats} days={90} />
             </CardContent>
           </Card>
@@ -369,21 +387,33 @@ export default function StatisticsPage() {
   );
 }
 
+const COLOR_MAP: Record<string, string> = {
+  amber: "from-amber-500/5 to-transparent",
+  emerald: "from-emerald-500/5 to-transparent",
+  orange: "from-orange-500/5 to-transparent",
+  violet: "from-violet-500/5 to-transparent",
+  rose: "from-rose-500/5 to-transparent",
+};
+
 function MiniStatCard({
   icon,
   label,
   value,
+  color,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
+  color: string;
 }) {
   return (
-    <Card className="hover:shadow-md transition-shadow">
-      <CardContent className="p-3">
-        <div className="flex items-center gap-2 mb-1">{icon}</div>
-        <p className="text-lg font-bold">{value}</p>
-        <p className="text-xs text-muted-foreground">{label}</p>
+    <Card className="border-0 shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden">
+      <CardContent className="p-0">
+        <div className={`relative bg-gradient-to-br ${COLOR_MAP[color] || "to-transparent"} p-4`}>
+          <div className="flex items-center gap-2.5 mb-2">{icon}</div>
+          <p className="text-xl font-bold tracking-tight leading-none">{value}</p>
+          <p className="text-[11px] text-muted-foreground font-medium mt-1.5">{label}</p>
+        </div>
       </CardContent>
     </Card>
   );

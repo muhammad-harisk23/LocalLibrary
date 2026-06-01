@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import { useAppStore } from "@/store/pdf-store";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { renderPage } from "@/lib/pdf-utils";
 import { getPDFFile } from "@/lib/pdf-db";
@@ -60,7 +59,6 @@ export default function ReaderPage() {
         if (cancelled || !data) return;
         pdfDataRef.current = data;
 
-        // Set initial page
         if (book) {
           const page = book.currentPage > 0 ? book.currentPage : 1;
           setCurrentPage(page);
@@ -88,7 +86,7 @@ export default function ReaderPage() {
 
       setRendering(true);
       try {
-        const containerWidth = containerRef.current.clientWidth - 32; // padding
+        const containerWidth = containerRef.current.clientWidth - 32;
         await renderPage(pdfDataRef.current, pageNum, canvasRef.current, containerWidth);
       } catch (err) {
         console.error("Failed to render page:", err);
@@ -134,7 +132,6 @@ export default function ReaderPage() {
       const clamped = Math.max(1, Math.min(page, totalPages));
       setCurrentPage(clamped);
 
-      // Debounced save
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => {
         goToPage(clamped);
@@ -220,86 +217,110 @@ export default function ReaderPage() {
     >
       <CelebrationAnimation show={progress >= 100} />
 
-      {/* Header */}
+      {/* ─── Amber Progress Bar at very top ─── */}
+      <div className="absolute top-0 left-0 right-0 z-30">
+        <div className="h-1 bg-muted/30">
+          <div
+            className="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
+
+      {/* ─── Header ─── */}
       <motion.div
         animate={{ opacity: showControls ? 1 : 0, y: showControls ? 0 : -60 }}
         transition={{ duration: 0.3 }}
-        className="absolute top-0 left-0 right-0 z-20"
+        className="absolute top-1 left-0 right-0 z-20"
       >
-        <div className="bg-background/80 backdrop-blur-lg border-b">
-          {/* Progress bar at top */}
-          <Progress value={progress} className="h-1 rounded-none [&>div]:bg-amber-500" />
-
-          <div className="flex items-center justify-between px-3 py-2.5 md:px-4">
-            <div className="flex items-center gap-2 min-w-0">
-              <Button variant="ghost" size="icon" onClick={handleClose} className="shrink-0 size-8">
+        <div className="bg-background/70 backdrop-blur-xl border-b border-border/30">
+          <div className="flex items-center justify-between px-3 py-2.5 md:px-5">
+            <div className="flex items-center gap-3 min-w-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleClose}
+                className="shrink-0 size-9 rounded-xl hover:bg-muted/50"
+              >
                 <X className="size-4" />
               </Button>
               <div className="min-w-0">
-                <p className="text-sm font-medium truncate max-w-[200px] md:max-w-md">{book.title}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm font-semibold truncate max-w-[200px] md:max-w-md">
+                  {book.title}
+                </p>
+                <p className="text-[11px] text-muted-foreground font-medium">
                   Page {currentPage} of {totalPages}
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="hidden sm:flex items-center gap-1.5 text-xs text-amber-500 font-semibold bg-amber-500/10 px-2.5 py-1 rounded-lg">
+                <BookOpen className="size-3" />
+                {progress}%
+              </span>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={toggleFullscreen}
-                className="size-8"
+                className="size-9 rounded-xl hover:bg-muted/50"
               >
-                {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+                {isFullscreen ? (
+                  <Minimize2 className="size-4" />
+                ) : (
+                  <Maximize2 className="size-4" />
+                )}
               </Button>
             </div>
           </div>
         </div>
       </motion.div>
 
-      {/* Canvas Area */}
+      {/* ─── Canvas Area ─── */}
       <div
         ref={containerRef}
-        className="flex-1 flex items-center justify-center overflow-auto pt-16 pb-24 px-4"
+        className="flex-1 flex items-center justify-center overflow-auto pt-16 pb-28 px-4"
       >
         {loading ? (
           <div className="flex flex-col items-center gap-4">
-            <Loader2 className="size-10 text-amber-500 animate-spin" />
-            <p className="text-sm text-muted-foreground">Loading book...</p>
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/25">
+              <Loader2 className="size-7 text-white animate-spin" />
+            </div>
+            <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
           <motion.div
             key={currentPage}
             initial={{ opacity: 0.3 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.25 }}
             className="relative"
           >
             <canvas
               ref={canvasRef}
               className={cn(
-                "max-w-full shadow-2xl rounded-sm",
-                resolvedTheme === "dark" ? "brightness-90" : "",
+                "max-w-full shadow-2xl rounded-md",
+                resolvedTheme === "dark" ? "brightness-[0.88]" : "",
                 rendering && "opacity-80"
               )}
             />
             {rendering && (
-              <div className="absolute top-4 right-4">
-                <Loader2 className="size-5 text-amber-500 animate-spin" />
+              <div className="absolute top-3 right-3 bg-background/80 backdrop-blur-sm rounded-lg p-2 shadow-sm">
+                <Loader2 className="size-4 text-amber-500 animate-spin" />
               </div>
             )}
           </motion.div>
         )}
       </div>
 
-      {/* Bottom Controls */}
+      {/* ─── Bottom Controls ─── */}
       <motion.div
         animate={{ opacity: showControls ? 1 : 0, y: showControls ? 0 : 60 }}
         transition={{ duration: 0.3 }}
         className="absolute bottom-0 left-0 right-0 z-20"
       >
-        <div className="bg-background/80 backdrop-blur-lg border-t">
+        <div className="bg-background/70 backdrop-blur-xl border-t border-border/30">
           {/* Page Slider */}
-          <div className="px-4 pt-3 pb-1">
+          <div className="px-5 pt-3">
             <Slider
               value={[currentPage]}
               min={1}
@@ -310,25 +331,43 @@ export default function ReaderPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between px-4 pb-3 pt-1">
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" onClick={handlePrevPage} disabled={currentPage <= 1} className="size-9">
+          <div className="flex items-center justify-between px-5 pb-3.5 pt-1.5">
+            {/* Left: Navigation */}
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handlePrevPage}
+                disabled={currentPage <= 1}
+                className="size-10 rounded-xl hover:bg-muted/50 disabled:opacity-30"
+              >
                 <ChevronLeft className="size-5" />
               </Button>
-              <span className="text-sm font-medium tabular-nums min-w-[80px] text-center">
-                {currentPage} / {totalPages}
+              <span className="text-sm font-semibold tabular-nums min-w-[90px] text-center">
+                {currentPage}{" "}
+                <span className="text-muted-foreground font-normal">/</span>{" "}
+                {totalPages}
               </span>
-              <Button variant="ghost" size="icon" onClick={handleNextPage} disabled={currentPage >= totalPages} className="size-9">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleNextPage}
+                disabled={currentPage >= totalPages}
+                className="size-10 rounded-xl hover:bg-muted/50 disabled:opacity-30"
+              >
                 <ChevronRight className="size-5" />
               </Button>
             </div>
 
-            <div className="flex items-center gap-4 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Timer className="size-3" />
+            {/* Right: Session Info */}
+            <div className="flex items-center gap-4">
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
+                <Timer className="size-3.5" />
                 {formatSessionTime(sessionTime)}
               </span>
-              <span className="font-medium text-amber-500">{progress}%</span>
+              <span className="text-xs font-bold text-amber-500 bg-amber-500/10 px-2.5 py-1 rounded-lg">
+                {progress}%
+              </span>
             </div>
           </div>
         </div>
