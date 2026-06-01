@@ -35,6 +35,7 @@ import {
 import { getPDFFile } from "@/lib/pdf-db";
 import { getCachedPDFDocument, extractPageText } from "@/lib/pdf-utils";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
+import HeatmapCalendar from "@/components/shared/HeatmapCalendar";
 
 // ─── Animation variants ─── Lith: clean ease-out, 0.06s stagger ───
 const container = {
@@ -198,6 +199,27 @@ export default function HomePage() {
       className="p-4 md:p-6 lg:p-8 max-w-3xl mx-auto space-y-5"
     >
       <CelebrationAnimation show={hasCompletedBook} />
+
+      {/* ═══════════════════════════════════════════════════════════════
+          PREMIUM GREETING HEADER
+          ═══════════════════════════════════════════════════════════════ */}
+      <motion.div variants={item}>
+        <div className="flex items-end justify-between mb-1">
+          <div>
+            <p className="text-[13px] text-muted-foreground font-medium">
+              {new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+            </p>
+            <h1 className="text-[26px] font-bold tracking-tight mt-0.5">
+              {new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}
+            </h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="size-9 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center text-white shadow-lg shadow-primary/20">
+              <Flame className="size-4" />
+            </div>
+          </div>
+        </div>
+      </motion.div>
 
       {/* ═══════════════════════════════════════════════════════════════
           FEATURE 1: ONE-TAP CONTINUE HERO
@@ -364,6 +386,22 @@ export default function HomePage() {
           ))}
         </motion.div>
       )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          READING ACTIVITY HEATMAP
+          ═══════════════════════════════════════════════════════════════ */}
+      <motion.div variants={item}>
+        <div className="card-lith p-5">
+          <div className="flex items-center gap-2.5 mb-4">
+            <Calendar className="size-4 text-primary" />
+            <h3 className="text-[14px] font-semibold tracking-tight">Reading Activity</h3>
+            <span className="pill pill-orange ml-1">
+              {streak.currentStreak} day streak
+            </span>
+          </div>
+          <HeatmapCalendar dailyStats={dailyStats} days={120} />
+        </div>
+      </motion.div>
 
       {/* ═══════════════════════════════════════════════════════════════
           FEATURE 3: MOMENTUM + FEATURE 4: DEBT (side by side)

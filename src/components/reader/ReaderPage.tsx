@@ -363,23 +363,26 @@ export default function ReaderPage() {
   }, [currentBookmarks, currentPage]);
 
   // ─── Measure container width using ResizeObserver ───
+  const containerWidthRef = useRef(containerWidth);
+  containerWidthRef.current = containerWidth;
+
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
 
     const updateWidth = () => {
       const w = container.clientWidth;
-      if (w > 0 && w !== containerWidth) {
+      if (w > 0) {
         setContainerWidth(w);
       }
     };
 
     updateWidth();
 
-    const resizeObserver = new ResizeObserver(() => updateWidth());
+    const resizeObserver = new ResizeObserver(updateWidth);
     resizeObserver.observe(container);
     return () => resizeObserver.disconnect();
-  }, [containerWidth]);
+  }, []); // No dependencies — observer lives for the component lifetime
 
   // ─── Recalculate page dimensions from scratch ───
   const recalcDimensions = useCallback(async (doc: Awaited<ReturnType<typeof getCachedPDFDocument>>, rotationAngle: number, zoomLevel: number, width: number) => {
@@ -1049,7 +1052,7 @@ export default function ReaderPage() {
       <div
         ref={scrollContainerRef}
         className={cn(
-          "flex-1 overflow-auto",
+          "flex-1 min-w-0 w-full overflow-auto",
           // Reading surface background — visible only in gaps between pages
           isDark ? "bg-[#1a1412]" : "bg-[#f0ebe6]",
           showControls ? "pt-[46px]" : "pt-0",
@@ -1063,8 +1066,8 @@ export default function ReaderPage() {
             <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
-          <div className="flex justify-center">
-            <div style={{ width: containerWidth > 0 ? `${containerWidth * zoom}px` : "100%" }}>
+          <div className="w-full">
+            <div style={{ width: containerWidth > 0 ? `${containerWidth * zoom}px` : undefined, maxWidth: "100%" }}>
               {pageDimensions.map((dim, idx) => {
                 const pageNum = idx + 1;
                 const bm = bookmarkedPageMap.get(pageNum);

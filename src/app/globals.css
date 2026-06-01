@@ -163,9 +163,10 @@ html { scroll-behavior: smooth; }
     border: 1px solid rgba(226, 232, 240, 0.5);
   }
   .dark .card-lith {
-    background: linear-gradient(145deg, rgba(34, 27, 22, 0.9), rgba(28, 21, 17, 0.95));
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 140, 90, 0.03);
-    border-color: rgba(58, 46, 38, 0.6);
+    background: linear-gradient(145deg, rgba(40, 32, 26, 0.85), rgba(30, 23, 18, 0.92));
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 160, 100, 0.06);
+    border-color: rgba(70, 55, 44, 0.5);
+    backdrop-filter: blur(12px);
   }
 
   /* Brand orange gradient */
