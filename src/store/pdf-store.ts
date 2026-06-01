@@ -143,10 +143,10 @@ interface AppState {
 
   // Reader operations
   openBook: (id: string) => Promise<void>;
-  closeBook: () => Promise<void>;
+  closeBook: (actualDurationMinutes?: number) => Promise<void>;
   goToPage: (page: number) => Promise<void>;
   startSession: (bookId: string) => void;
-  endSession: (bookId: string, endPage: number) => Promise<void>;
+  endSession: (bookId: string, endPage: number, actualDurationMinutes?: number) => Promise<void>;
 
   // UI operations
   setCurrentPage: (page: ViewPage) => void;
@@ -274,12 +274,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  closeBook: async () => {
+  closeBook: async (actualDurationMinutes?: number) => {
     const { currentBookId, activeSession } = get();
     if (currentBookId && activeSession) {
       const book = get().books.find((b) => b.id === currentBookId);
       if (book) {
-        await get().endSession(currentBookId, book.currentPage);
+        await get().endSession(currentBookId, book.currentPage, actualDurationMinutes);
       }
     }
     set({ currentBookId: null, currentPage: "home", activeSession: null, sessionStartTime: null });
@@ -349,11 +349,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ activeSession: session, sessionStartTime: Date.now() });
   },
 
-  endSession: async (bookId, endPage) => {
+  endSession: async (bookId, endPage, actualDurationMinutes) => {
     const { activeSession, sessionStartTime } = get();
     if (!activeSession || !sessionStartTime) return;
 
-    const duration = Math.round((Date.now() - sessionStartTime) / 60000);
+    // Use actual tracked reading time if provided, otherwise fall back to wall-clock time
+    const duration = actualDurationMinutes ?? Math.round((Date.now() - sessionStartTime) / 60000);
     const book = get().books.find((b) => b.id === bookId);
     const startPage = book?.currentPage || 0;
     const pagesRead = Math.abs(endPage - startPage);

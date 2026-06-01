@@ -18,6 +18,9 @@ import {
   ZoomOut,
   RotateCw,
   RotateCcw,
+  Pause,
+  Play,
+  BookOpen,
 } from "lucide-react";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
 
@@ -59,6 +62,11 @@ export default function ReaderPage() {
   const controlsTimer = useRef<ReturnType<typeof setTimeout>>(null);
   const scrollRestoring = useRef(false);
 
+  // ─── Real timer refs — tracks actual reading time, pauses on tab switch ───
+  const accumulatedRef = useRef(0); // total accumulated seconds of actual reading
+  const lastTickRef = useRef<number>(0); // last timestamp when timer was running
+  const isTabVisibleRef = useRef(true); // whether the browser tab is visible
+
   // State
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -66,6 +74,7 @@ export default function ReaderPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [sessionTime, setSessionTime] = useState(0);
+  const [isTimerPaused, setIsTimerPaused] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [showZoomControls, setShowZoomControls] = useState(false);
@@ -95,9 +104,6 @@ export default function ReaderPage() {
   }, [getContainerWidth]);
 
   // ─── Cancel all in-flight renders AND wait for them to finish ───
-  // This is critical: we must await all promises before starting new renders
-  // on the same canvases, otherwise PDF.js throws "Cannot use the same canvas
-  // during multiple render() operations"
   const cancelAllAndAwait = useCallback(async () => {
     const tasks = Array.from(renderTasks.current.entries());
     renderTasks.current.clear();
@@ -187,9 +193,6 @@ export default function ReaderPage() {
   }, [loading, pageDimensions]);
 
   // ─── Render a single page ───
-  // KEY RULE: If a page already has an active render task, SKIP.
-  // Never cancel + immediately re-render the same canvas — PDF.js needs
-  // time to release the canvas lock after cancellation.
   const renderSinglePage = useCallback(async (pageNum: number) => {
     const doc = pdfDocRef.current;
     if (!doc || renderedPages.current.has(pageNum)) return;
@@ -197,7 +200,7 @@ export default function ReaderPage() {
     const canvas = canvasRefs.current.get(pageNum);
     if (!canvas) return;
 
-    // If already rendering this page, don't start another — prevents the error
+    // If already rendering this page, skip — prevents concurrent canvas use
     if (renderTasks.current.has(pageNum)) return;
 
     const containerWidth = getContainerWidth() * zoom;
@@ -335,22 +338,94 @@ export default function ReaderPage() {
     }, smooth ? 400 : 50);
   }, [pageDimensions]);
 
-  // ─── Session timer ───
+  // ═══════════════════════════════════════════════════════════════
+  // ─── REAL SESSION TIMER — pauses when tab hidden ───
+  // ═══════════════════════════════════════════════════════════════
+
+  // Visibility change: pause timer when user switches browser tabs
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.hidden) {
+        // Tab is now hidden — flush accumulated time and pause
+        if (isTabVisibleRef.current && lastTickRef.current > 0) {
+          accumulatedRef.current += Math.floor((Date.now() - lastTickRef.current) / 1000);
+          lastTickRef.current = 0;
+        }
+        isTabVisibleRef.current = false;
+        setIsTimerPaused(true);
+      } else {
+        // Tab is visible again — resume counting
+        isTabVisibleRef.current = true;
+        lastTickRef.current = Date.now();
+        setIsTimerPaused(false);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
+
+  // Session timer — counts real reading seconds, pauses when tab hidden
   useEffect(() => {
     if (!sessionStartTime) return;
+
+    // Reset on new session
+    accumulatedRef.current = 0;
+    lastTickRef.current = Date.now();
+    isTabVisibleRef.current = !document.hidden;
+
     const interval = setInterval(() => {
-      setSessionTime(Math.round((Date.now() - sessionStartTime) / 1000));
+      if (isTabVisibleRef.current && lastTickRef.current > 0) {
+        const now = Date.now();
+        accumulatedRef.current += Math.floor((now - lastTickRef.current) / 1000);
+        lastTickRef.current = now;
+      }
+      setSessionTime(accumulatedRef.current);
     }, 1000);
+
     return () => clearInterval(interval);
   }, [sessionStartTime]);
 
+  // ─── Cleanup on unmount: save session with actual reading time ───
+  useEffect(() => {
+    return () => {
+      const state = useAppStore.getState();
+      const bookId = currentBookIdRef.current;
+
+      if (bookId && state.activeSession && accumulatedRef.current > 0) {
+        // Flush remaining time
+        if (lastTickRef.current > 0) {
+          accumulatedRef.current += Math.floor((Date.now() - lastTickRef.current) / 1000);
+        }
+
+        const minutes = Math.max(1, Math.round(accumulatedRef.current / 60));
+        const book = state.books.find((b) => b.id === bookId);
+        state.endSession(bookId, book?.currentPage || 1, minutes);
+        useAppStore.setState({
+          currentBookId: null,
+          currentPage: "home",
+          activeSession: null,
+          sessionStartTime: null,
+        });
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ─── Handlers ───
   const handleClose = useCallback(async () => {
+    // Flush remaining accumulated time
+    if (lastTickRef.current > 0 && isTabVisibleRef.current) {
+      accumulatedRef.current += Math.floor((Date.now() - lastTickRef.current) / 1000);
+      lastTickRef.current = 0;
+    }
+
     await cancelAllAndAwait();
     if (currentBookId) {
       await goToPage(currentPage);
     }
-    closeBook();
+    const minutes = Math.max(0, Math.round(accumulatedRef.current / 60));
+    closeBook(minutes > 0 ? minutes : undefined);
   }, [currentBookId, currentPage, goToPage, closeBook, cancelAllAndAwait]);
 
   const toggleFullscreen = useCallback(() => {
@@ -396,7 +471,7 @@ export default function ReaderPage() {
   const handleMouseMove = useCallback(() => {
     setShowControls(true);
     if (controlsTimer.current) clearTimeout(controlsTimer.current);
-    controlsTimer.current = setTimeout(() => setShowControls(false), 3500);
+    controlsTimer.current = setTimeout(() => setShowControls(false), 4000);
   }, []);
 
   const formatSessionTime = (s: number) => {
@@ -419,6 +494,8 @@ export default function ReaderPage() {
   }, []);
 
   if (!book) return null;
+
+  const isDark = resolvedTheme === "dark";
 
   return (
     <div
@@ -522,11 +599,15 @@ export default function ReaderPage() {
         )}
       </AnimatePresence>
 
-      {/* ─── Continuous Scroll PDF — full-screen native reader layout ─── */}
+      {/* ═══════════════════════════════════════════════════════════ */}
+      {/* ─── PDF Reader — native book-like continuous scroll ─── */}
+      {/* ═══════════════════════════════════════════════════════════ */}
       <div
         ref={scrollContainerRef}
         className={cn(
           "flex-1 overflow-auto",
+          // Reading surface background — slightly different from page bg
+          isDark ? "bg-[#1a1a1e]" : "bg-[#e8e6e1]",
           showControls ? "pt-12" : "pt-1"
         )}
       >
@@ -536,7 +617,7 @@ export default function ReaderPage() {
             <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
-          <div className="flex flex-col items-center">
+          <div className="flex flex-col items-center py-3 md:py-4 px-2 md:px-4">
             {pageDimensions.map((dim, idx) => {
               const pageNum = idx + 1;
               return (
@@ -544,31 +625,51 @@ export default function ReaderPage() {
                   key={`page-${pageNum}`}
                   ref={(el) => setPageRef(pageNum, el)}
                   data-page={pageNum}
-                  className="w-full flex justify-center"
-                  style={{ height: dim?.height || undefined }}
+                  className="relative mb-2 md:mb-3"
+                  style={{
+                    width: dim ? `${dim.width}px` : "100%",
+                    height: dim ? `${dim.height}px` : undefined,
+                  }}
                 >
-                  <div className="relative w-full" style={{ maxWidth: dim?.width || 600 }}>
+                  {/* ─── Paper-like page with shadow ─── */}
+                  <div
+                    className="w-full h-full overflow-hidden"
+                    style={{
+                      backgroundColor: isDark ? "#2a2a2e" : "#ffffff",
+                      boxShadow: isDark
+                        ? "0 2px 8px rgba(0,0,0,0.4), 0 0 1px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.2)"
+                        : "0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04), 0 12px 28px rgba(0,0,0,0.06)",
+                      borderRadius: "2px",
+                    }}
+                  >
                     <canvas
                       ref={(el) => setCanvasRef(pageNum, el)}
-                      className={cn(
-                        "block",
-                        resolvedTheme === "dark" ? "brightness-[0.88]" : "",
-                      )}
+                      className="block w-full h-full"
                       style={{
                         width: dim ? `${dim.width}px` : "100%",
                         height: dim ? `${dim.height}px` : "auto",
                       }}
                     />
                     {!renderedPagesSet.has(pageNum) && (
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <Loader2 className="size-4 text-muted-foreground/30 animate-spin" />
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none bg-muted/10">
+                        <Loader2 className="size-4 text-muted-foreground/40 animate-spin" />
                       </div>
                     )}
+                  </div>
+
+                  {/* Page number label */}
+                  <div
+                    className={cn(
+                      "absolute -bottom-5 left-1/2 -translate-x-1/2 text-[10px] font-medium tabular-nums pointer-events-none",
+                      isDark ? "text-white/15" : "text-black/15"
+                    )}
+                  >
+                    {pageNum}
                   </div>
                 </div>
               );
             })}
-            <div className="h-20" />
+            <div className="h-16" />
           </div>
         )}
       </div>
@@ -615,10 +716,23 @@ export default function ReaderPage() {
                   <span className="text-xs text-muted-foreground">{totalPages}</span>
                 </div>
 
-                <span className="flex items-center gap-1 text-xs text-muted-foreground font-medium shrink-0 tabular-nums">
-                  <Timer className="size-3" />
-                  {formatSessionTime(sessionTime)}
-                </span>
+                {/* ─── Real Timer Display ─── */}
+                <div className={cn(
+                  "flex items-center gap-1.5 shrink-0 tabular-nums text-xs font-medium",
+                  isTimerPaused ? "text-muted-foreground" : "text-foreground"
+                )}>
+                  {isTimerPaused ? (
+                    <Pause className="size-3 text-muted-foreground" />
+                  ) : (
+                    <Timer className="size-3" />
+                  )}
+                  <span className={cn(
+                    "min-w-[3rem] text-center",
+                    isTimerPaused && "opacity-60"
+                  )}>
+                    {formatSessionTime(sessionTime)}
+                  </span>
+                </div>
               </div>
             </div>
           </motion.div>
