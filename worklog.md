@@ -85,3 +85,50 @@ Stage Summary:
 - Bookmark feature fully implemented with persistence, labels, colors, jump-to-page
 - Page fitting fixed with ResizeObserver and responsive width wrapper
 - All backward-compatible
+
+---
+Task ID: 4
+Agent: Super Z (main)
+Task: Implement 10 unique psychological reading features (Netflix categories, debt, momentum, graveyard, AI recap, etc.)
+
+Work Log:
+- Added 14 new computed helpers to Zustand store (pdf-store.ts):
+  - getReadingNow, getUpNext, getCompletedBooks, getArchivedBooks (Netflix categories)
+  - getReadingDebt (uploaded/completed/debt score)
+  - getMomentum (consecutive days, pages/week, momentum level)
+  - getGraveyard (90+ days inactive books)
+  - getAbandonedBooks (7+ days inactive with est. time remaining)
+  - getFinishPredictor (pages/day, estimated finish date, probability)
+  - getReadingJourney (days since start, reading time, progress, pages remaining)
+  - getLastSessionForBook (for smart resume)
+  - getFinishCoach (pages remaining, minutes/day, days to finish)
+  - getLastReadBook (most recently active book)
+- Created AI recap API route at /api/recap (uses z-ai-web-dev-sdk LLM)
+- Added extractPageText() to pdf-utils.ts for client-side PDF text extraction
+- Rewrote HomePage.tsx with all 10 features:
+  1. One-Tap Continue hero (BIG dominant card)
+  2. Reading Journey stats (days, hours, progress, pages remaining)
+  3. Reading Momentum meter (none/low/medium/high with visual animations)
+  4. Reading Debt score (uploaded/completed/debt with color coding)
+  5. Finish Predictor (pace, estimated date, probability badge)
+  6. Finish Coach (motivational completion timeline)
+  7. Abandoned PDF Recovery (resume books not opened 7+ days)
+  8. Smart Session Resume (AI-powered recap from PDF text)
+  9. PDF Graveyard (90+ day dead books with revive/archive/delete)
+  10. Daily Goal Progress Ring
+- Rewrote LibraryPage.tsx with Netflix-style categories:
+  - Horizontal scroll rows for each category
+  - Reading Now, Up Next, Completed, Archived with counts
+  - Full grid view expansion via "See All"
+  - PDF Graveyard section with dark styling
+  - Reading Debt quick stats bar
+  - Filter pills + search + view toggle
+  - Preserved two-step upload dialog
+- Build verified: zero errors, all routes including /api/recap detected
+
+Stage Summary:
+- All 10 unique features implemented with real data from IndexedDB
+- Netflix-style library with category rows and expand/collapse
+- AI-powered Smart Session Resume via /api/recap endpoint
+- Psychological features: reading debt, momentum, graveyard, finish coach
+- Build passes successfully

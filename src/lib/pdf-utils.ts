@@ -200,3 +200,26 @@ export async function renderPage(
   await doc.cleanup();
   return result;
 }
+
+/**
+ * Extract text content from a specific page of a cached PDF document.
+ * Used for AI-powered Smart Session Resume feature.
+ */
+export async function extractPageText(
+  doc: Awaited<ReturnType<typeof loadPDFDocument>>,
+  pageNum: number
+): Promise<string> {
+  try {
+    const page = await doc.getPage(pageNum);
+    const textContent = await page.getTextContent();
+    const text = textContent.items
+      .map((item: any) => item.str)
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return text;
+  } catch (err) {
+    console.error(`Failed to extract text from page ${pageNum}:`, err);
+    return "";
+  }
+}

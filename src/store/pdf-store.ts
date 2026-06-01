@@ -172,6 +172,23 @@ interface AppState {
   isPageBookmarked: (bookId: string, pageNumber: number) => boolean;
   getBookmarksForBook: (bookId: string) => Bookmark[];
 
+  // ── Netflix-style categories ──
+  getReadingNow: () => Book[];
+  getUpNext: () => Book[];
+  getCompletedBooks: () => Book[];
+  getArchivedBooks: () => Book[];
+
+  // ── Feature helpers ──
+  getReadingDebt: () => { uploaded: number; completed: number; debt: number };
+  getMomentum: () => { level: "none" | "low" | "medium" | "high"; consecutiveDays: number; pagesThisWeek: number; sessionsThisWeek: number };
+  getGraveyard: () => Book[];
+  getAbandonedBooks: () => { book: Book; daysAgo: number; estTimeRemaining: string }[];
+  getFinishPredictor: (bookId: string) => { pagesPerDay: number; estimatedFinishDate: string | null; probability: number };
+  getReadingJourney: (bookId: string) => { daysSinceStart: number; totalReadingMinutes: number; progress: number; pagesRemaining: number };
+  getLastSessionForBook: (bookId: string) => ReadingSession | undefined;
+  getFinishCoach: (bookId: string) => { pagesRemaining: number; minutesPerDay: number; daysToFinish: number };
+  getLastReadBook: () => Book | undefined;
+
   // Computed helpers
   getTodayGoalProgress: () => { current: number; target: number; unit: string };
   getFilteredBooks: () => Book[];
@@ -484,6 +501,254 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   getRecentSessions: () => {
     return get().sessions.slice(0, 10);
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Netflix-style Categories ───
+  // ═══════════════════════════════════════════════════════════════
+
+  getReadingNow: () => {
+    return get()
+      .books.filter((b) => b.status === "reading")
+      .sort((a, b) => b.lastReadAt - a.lastReadAt);
+  },
+
+  getUpNext: () => {
+    return get()
+      .books.filter((b) => b.status === "unread")
+      .sort((a, b) => a.queueOrder - b.queueOrder);
+  },
+
+  getCompletedBooks: () => {
+    return get()
+      .books.filter((b) => b.status === "finished")
+      .sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0));
+  },
+
+  getArchivedBooks: () => {
+    return get()
+      .books.filter((b) => b.status === "archived")
+      .sort((a, b) => b.lastReadAt - a.lastReadAt);
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Reading Debt ───
+  // ═══════════════════════════════════════════════════════════════
+
+  getReadingDebt: () => {
+    const books = get().books;
+    const uploaded = books.length;
+    const completed = books.filter((b) => b.status === "finished").length;
+    return { uploaded, completed, debt: uploaded - completed };
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Reading Momentum ───
+  // ═══════════════════════════════════════════════════════════════
+
+  getMomentum: () => {
+    const { dailyStats, sessions } = get();
+    const now = new Date();
+    const todayStr = getTodayStr();
+    const weekAgo = subDays(now, 6);
+    const weekStartStr = format(weekAgo, "yyyy-MM-dd");
+
+    // Count sessions this week and consecutive reading days
+    let sessionsThisWeek = 0;
+    let pagesThisWeek = 0;
+    for (const ds of dailyStats) {
+      if (ds.date >= weekStartStr && ds.date <= todayStr) {
+        sessionsThisWeek += ds.sessionsCount || 0;
+        pagesThisWeek += ds.pagesRead;
+      }
+    }
+
+    // Calculate consecutive reading days (including today if active)
+    let consecutiveDays = 0;
+    const today = startOfDay(now);
+    for (let i = 0; i < 30; i++) {
+      const checkDate = format(subDays(today, i), "yyyy-MM-dd");
+      const stat = dailyStats.find((ds) => ds.date === checkDate);
+      if (stat && (stat.readingTime > 0 || stat.pagesRead > 0)) {
+        consecutiveDays++;
+      } else if (i > 0) {
+        // Allow today to be not-yet-read but still count yesterday
+        break;
+      }
+    }
+
+    // Determine momentum level
+    let level: "none" | "low" | "medium" | "high" = "none";
+    if (sessionsThisWeek >= 6 || consecutiveDays >= 5) level = "high";
+    else if (sessionsThisWeek >= 3 || consecutiveDays >= 3) level = "medium";
+    else if (sessionsThisWeek >= 1 || consecutiveDays >= 1) level = "low";
+
+    return { level, consecutiveDays, pagesThisWeek, sessionsThisWeek };
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── PDF Graveyard ───
+  // ═══════════════════════════════════════════════════════════════
+
+  getGraveyard: () => {
+    const ninetyDaysAgo = Date.now() - 90 * 24 * 60 * 60 * 1000;
+    return get()
+      .books.filter((b) => b.lastReadAt < ninetyDaysAgo && b.status !== "archived" && b.status !== "finished")
+      .sort((a, b) => a.lastReadAt - b.lastReadAt);
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Abandoned PDF Recovery ───
+  // ═══════════════════════════════════════════════════════════════
+
+  getAbandonedBooks: () => {
+    const { books, sessions, dailyStats } = get();
+    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
+    return books
+      .filter((b) => b.status === "reading" && b.currentPage > 0 && b.lastReadAt < sevenDaysAgo)
+      .sort((a, b) => a.lastReadAt - b.lastReadAt)
+      .map((book) => {
+        const daysAgo = Math.floor((Date.now() - book.lastReadAt) / (1000 * 60 * 60 * 24));
+        const pagesRemaining = book.totalPages - book.currentPage;
+
+        // Estimate time to finish based on user's average pace
+        const weekAgo = subDays(new Date(), 6);
+        const weekStartStr = format(weekAgo, "yyyy-MM-dd");
+        let totalMinutes = 0;
+        let totalPages = 0;
+        for (const ds of dailyStats) {
+          if (ds.date >= weekStartStr) {
+            totalMinutes += ds.readingTime;
+            totalPages += ds.pagesRead;
+          }
+        }
+        const minutesPerPage = totalPages > 0 ? totalMinutes / totalPages : 2; // default 2 min/page
+        const estMinutes = Math.round(pagesRemaining * minutesPerPage);
+        const hours = Math.floor(estMinutes / 60);
+        const mins = estMinutes % 60;
+        const estTimeRemaining = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+
+        return { book, daysAgo, estTimeRemaining };
+      });
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Finish Predictor ───
+  // ═══════════════════════════════════════════════════════════════
+
+  getFinishPredictor: (bookId) => {
+    const { books, dailyStats } = get();
+    const book = books.find((b) => b.id === bookId);
+    if (!book || book.status === "finished") {
+      return { pagesPerDay: 0, estimatedFinishDate: null, probability: 0 };
+    }
+
+    // Calculate pages/day from last 14 days of reading data
+    const fourteenDaysAgo = subDays(new Date(), 13);
+    const startDate = format(fourteenDaysAgo, "yyyy-MM-dd");
+    let totalPagesInPeriod = 0;
+    let daysActive = 0;
+    for (const ds of dailyStats) {
+      if (ds.date >= startDate && ds.pagesRead > 0) {
+        totalPagesInPeriod += ds.pagesRead;
+        daysActive++;
+      }
+    }
+    const pagesPerDay = daysActive > 0 ? totalPagesInPeriod / 14 : 0;
+
+    // Calculate probability based on consistency
+    const consistencyRatio = daysActive / 14;
+    const probability = Math.min(95, Math.round(consistencyRatio * 85 + Math.min(pagesPerDay / 20, 1) * 15));
+
+    // Estimate finish date
+    const pagesRemaining = book.totalPages - book.currentPage;
+    let estimatedFinishDate: string | null = null;
+    if (pagesPerDay > 0 && pagesRemaining > 0) {
+      const daysToFinish = Math.ceil(pagesRemaining / pagesPerDay);
+      const finishDate = new Date();
+      finishDate.setDate(finishDate.getDate() + daysToFinish);
+      estimatedFinishDate = format(finishDate, "MMM d");
+    }
+
+    return { pagesPerDay: Math.round(pagesPerDay * 10) / 10, estimatedFinishDate, probability };
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Reading Journey ───
+  // ═══════════════════════════════════════════════════════════════
+
+  getReadingJourney: (bookId) => {
+    const { books } = get();
+    const book = books.find((b) => b.id === bookId);
+    if (!book) {
+      return { daysSinceStart: 0, totalReadingMinutes: 0, progress: 0, pagesRemaining: 0 };
+    }
+    const daysSinceStart = Math.max(1, Math.floor((Date.now() - book.addedAt) / (1000 * 60 * 60 * 24)));
+    return {
+      daysSinceStart,
+      totalReadingMinutes: book.readingTime,
+      progress: book.progress,
+      pagesRemaining: book.totalPages - book.currentPage,
+    };
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Last Session Info (for Smart Resume) ───
+  // ═══════════════════════════════════════════════════════════════
+
+  getLastSessionForBook: (bookId) => {
+    const { sessions } = get();
+    return sessions
+      .filter((s) => s.bookId === bookId && s.endedAt > 0)
+      .sort((a, b) => b.endedAt - a.endedAt)[0];
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Finish Coach ───
+  // ═══════════════════════════════════════════════════════════════
+
+  getFinishCoach: (bookId) => {
+    const { books, dailyStats } = get();
+    const book = books.find((b) => b.id === bookId);
+    if (!book || book.status === "finished") {
+      return { pagesRemaining: 0, minutesPerDay: 0, daysToFinish: 0 };
+    }
+
+    const pagesRemaining = book.totalPages - book.currentPage;
+
+    // Calculate average reading minutes/day from last 14 days
+    const fourteenDaysAgo = subDays(new Date(), 13);
+    const startDate = format(fourteenDaysAgo, "yyyy-MM-dd");
+    let totalMinutes = 0;
+    let totalPagesRead = 0;
+    let daysActive = 0;
+    for (const ds of dailyStats) {
+      if (ds.date >= startDate) {
+        totalMinutes += ds.readingTime;
+        totalPagesRead += ds.pagesRead;
+        if (ds.readingTime > 0) daysActive++;
+      }
+    }
+
+    // Minutes per active day, then pages per minute
+    const minutesPerDay = daysActive > 0 ? Math.round(totalMinutes / 14) : 10; // default 10 min/day
+    const pagesPerMinute = totalMinutes > 0 ? totalPagesRead / totalMinutes : 0.5; // default 0.5 pages/min
+    const pagesPerDay = minutesPerDay * pagesPerMinute;
+    const daysToFinish = pagesPerDay > 0 ? Math.ceil(pagesRemaining / pagesPerDay) : 999;
+
+    return { pagesRemaining, minutesPerDay, daysToFinish: Math.min(daysToFinish, 365) };
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Last Read Book ───
+  // ═══════════════════════════════════════════════════════════════
+
+  getLastReadBook: () => {
+    const { books } = get();
+    const active = books.filter((b) => b.status === "reading" || b.status === "unread");
+    if (active.length === 0) return undefined;
+    return active.sort((a, b) => b.lastReadAt - a.lastReadAt)[0];
   },
 
   // ─── Bookmark Actions ───
