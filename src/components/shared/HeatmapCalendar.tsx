@@ -223,7 +223,7 @@ export default function HeatmapCalendar({
                         </TooltipTrigger>
                         <TooltipContent
                           side="top"
-                          className="text-xs rounded-lg bg-secondary border-border text-white"
+                          className="text-xs rounded-lg bg-secondary border-border text-foreground"
                         >
                           <p className="font-semibold">
                             {format(new Date(cell.date + "T00:00:00"), "EEE, MMM d, yyyy")}

@@ -646,7 +646,7 @@ export default function HomePage() {
             {!recapResult && !recapLoading && (
               <button
                 className={cn(
-                  "w-full py-2.5 rounded-xl text-[13px] font-medium bg-secondary text-white hover:bg-border transition-colors cursor-pointer",
+                  "w-full py-2.5 rounded-xl text-[13px] font-medium bg-secondary text-foreground hover:bg-border transition-colors cursor-pointer",
                   "flex items-center justify-center gap-2"
                 )}
                 onClick={handleRecap}

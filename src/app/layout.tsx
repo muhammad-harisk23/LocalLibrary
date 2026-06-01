@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     "mobile-web-app-capable": "yes",
     "apple-mobile-web-app-capable": "yes",
     "apple-mobile-web-app-status-bar-style": "default",
-    "theme-color": "#141416",
+    "theme-color": "#F7F7F5",
   },
 };
 

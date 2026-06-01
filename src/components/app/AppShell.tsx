@@ -159,7 +159,7 @@ export default function AppShell() {
                   "w-10 h-10 flex items-center justify-center rounded-lg transition-colors duration-150",
                   isActive
                     ? "bg-secondary text-[#7BAF8E]"
-                    : "text-muted-foreground hover:bg-secondary hover:text-white"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
                 <Icon className="size-[18px]" />
@@ -171,7 +171,7 @@ export default function AppShell() {
         {/* ── Bottom stats ── */}
         <div className="flex flex-col items-center gap-1 mb-4">
           <div className="text-center">
-            <p className="text-[14px] font-bold text-white leading-none">
+            <p className="text-[14px] font-bold text-foreground leading-none">
               {books.length}
             </p>
             <p className="text-[8px] text-muted-foreground font-medium mt-0.5">
@@ -193,7 +193,7 @@ export default function AppShell() {
         <button
           onClick={toggleTheme}
           title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          className="w-10 h-10 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-white transition-colors duration-150"
+          className="w-10 h-10 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors duration-150"
         >
           {mounted && (
             isDark ? (
@@ -216,7 +216,7 @@ export default function AppShell() {
             <div className="w-7 h-7 rounded-lg bg-[#7BAF8E] flex items-center justify-center">
               <BookOpen className="size-3.5 text-white" />
             </div>
-            <span className="font-semibold text-[14px] tracking-tight text-white">
+            <span className="font-semibold text-[14px] tracking-tight text-foreground">
               ReadFlow
             </span>
           </div>
@@ -224,7 +224,7 @@ export default function AppShell() {
             {mounted && (
               <button
                 onClick={toggleTheme}
-                className="size-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-white transition-colors"
+                className="size-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground transition-colors"
                 aria-label="Toggle theme"
               >
                 {isDark ? (
