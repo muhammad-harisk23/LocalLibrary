@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { getPDFMetadata, generateThumbnail } from "@/lib/pdf-utils";
+import { extractPDFInfo } from "@/lib/pdf-utils";
 import { savePDFFile } from "@/lib/pdf-db";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -96,8 +96,7 @@ export default function LibraryPage() {
       setUploading(true);
       try {
         const arrayBuffer = await file.arrayBuffer();
-        const { title, author, totalPages } = await getPDFMetadata(arrayBuffer);
-        const coverImage = await generateThumbnail(arrayBuffer);
+        const { title, author, totalPages, coverImage } = await extractPDFInfo(arrayBuffer);
         const bookId = await addBook(title, author, totalPages, coverImage);
         await savePDFFile(bookId, arrayBuffer);
         toast.success(`"${title}" added to your library`);

@@ -17,7 +17,10 @@ async function getPdfjs() {
 
 export async function loadPDFDocument(data: ArrayBuffer) {
   const pdfjs = await getPdfjs();
-  return pdfjs.getDocument({ data }).promise;
+  // PDF.js transfers ownership of the ArrayBuffer (detaches it),
+  // so we must pass a copy to keep the original usable.
+  const copy = data.slice(0);
+  return pdfjs.getDocument({ data: copy }).promise;
 }
 
 export async function getPDFMetadata(data: ArrayBuffer) {
@@ -27,6 +30,43 @@ export async function getPDFMetadata(data: ArrayBuffer) {
     title: metadata.info?.Title || "Untitled",
     author: metadata.info?.Author || "Unknown Author",
     totalPages: doc.numPages,
+  };
+}
+
+/**
+ * Load PDF once and extract both metadata and cover thumbnail in one pass.
+ * This avoids parsing the PDF twice during upload.
+ */
+export async function extractPDFInfo(
+  data: ArrayBuffer,
+  pageNum: number = 1,
+  maxWidth: number = 300
+) {
+  const doc = await loadPDFDocument(data);
+  const metadata = await doc.getMetadata();
+
+  const page = await doc.getPage(pageNum);
+  const viewport = page.getViewport({ scale: 1 });
+  const scale = maxWidth / viewport.width;
+  const scaledViewport = page.getViewport({ scale });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = scaledViewport.width;
+  canvas.height = scaledViewport.height;
+
+  const ctx = canvas.getContext("2d")!;
+  await page.render({
+    canvasContext: ctx,
+    viewport: scaledViewport,
+  }).promise;
+
+  const coverImage = canvas.toDataURL("image/jpeg", 0.8);
+
+  return {
+    title: metadata.info?.Title || "Untitled",
+    author: metadata.info?.Author || "Unknown Author",
+    totalPages: doc.numPages,
+    coverImage,
   };
 }
 
