@@ -98,14 +98,14 @@ export function renderPageCancellable(
   pageNum: number,
   canvas: HTMLCanvasElement,
   maxWidth?: number
-): { promise: Promise<void>; cancel: () => void } {
+): { promise: Promise<boolean>; cancel: () => void } {
   let cancelled = false;
-  let renderTask: ReturnType<typeof doc.getPage> extends Promise<infer T> ? T : never extends { render: infer R } ? R : never;
+  let renderTask: any;
 
-  const promise = (async () => {
+  const promise = (async (): Promise<boolean> => {
     try {
       const page = await doc.getPage(pageNum);
-      if (cancelled) return;
+      if (cancelled) return false;
 
       const viewport = page.getViewport({ scale: 1 });
       const scale = maxWidth ? maxWidth / viewport.width : viewport.scale;
@@ -118,27 +118,28 @@ export function renderPageCancellable(
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const task = page.render({ canvasContext: ctx, viewport: scaledViewport });
-      // Store the render task for cancellation
-      renderTask = task as any;
+      renderTask = task;
 
       if (cancelled) {
         task.cancel();
-        return;
+        return false;
       }
 
       await task.promise;
+      return !cancelled;
     } catch (err: any) {
-      // "Rendering cancelled" is expected when we cancel — swallow it
-      if (err?.name !== "RenderingCancelledException" && !cancelled) {
-        console.error(`Failed to render page ${pageNum}:`, err);
+      if (err?.name === "RenderingCancelledException" || cancelled) {
+        return false;
       }
+      console.error(`Failed to render page ${pageNum}:`, err);
+      return false;
     }
   })();
 
   const cancel = () => {
     cancelled = true;
     try {
-      (renderTask as any)?.cancel?.();
+      renderTask?.cancel?.();
     } catch {
       // ignore
     }
@@ -169,7 +170,7 @@ export async function renderPageFromDoc(
   pageNum: number,
   canvas: HTMLCanvasElement,
   maxWidth?: number
-) {
+): Promise<boolean> {
   const { promise } = renderPageCancellable(doc, pageNum, canvas, maxWidth);
   return promise;
 }
@@ -179,8 +180,9 @@ export async function renderPage(
   pageNum: number,
   canvas: HTMLCanvasElement,
   maxWidth?: number
-) {
+): Promise<boolean> {
   const doc = await loadPDFDocument(data);
-  await renderPageFromDoc(doc, pageNum, canvas, maxWidth);
+  const result = await renderPageFromDoc(doc, pageNum, canvas, maxWidth);
   doc.destroy();
+  return result;
 }

@@ -176,10 +176,10 @@ export default function ReaderPage() {
     const { promise, cancel } = renderPageCancellable(doc, pageNum, canvas, containerWidth);
     renderTasks.current.set(pageNum, cancel);
 
-    await promise;
+    const success = await promise;
     renderTasks.current.delete(pageNum);
 
-    if (!cancelled) {
+    if (success) {
       renderedPages.current.add(pageNum);
       setRenderedPagesSet((prev) => new Set([...prev, pageNum]));
     }

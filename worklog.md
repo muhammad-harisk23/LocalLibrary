@@ -133,3 +133,18 @@
 - Zoom changes re-calculate all dimensions and re-render visible pages
 - Floating toolbar (top + bottom) auto-hides after 3.5s of inactivity
 - Page jump via input field and slider in bottom bar
+
+---
+
+## ReferenceError Fix: `cancelled is not defined` (2026-06-01)
+
+### Bug
+`renderSinglePage` callback referenced a `cancelled` variable that only existed inside the `loadPDF` closure in the useEffect — not in the callback scope.
+
+### Fix
+- `renderPageCancellable()` now returns `Promise<boolean>` instead of `Promise<void>` — resolves `true` on successful render, `false` on cancellation/error
+- `renderSinglePage` now reads `const success = await promise` and checks `if (success)` instead of `if (!cancelled)`
+- Updated `renderPageFromDoc()` and `renderPage()` return types to `Promise<boolean>`
+
+### Build Status
+✅ Build successful — no errors.
