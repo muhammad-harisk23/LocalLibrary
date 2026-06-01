@@ -139,7 +139,7 @@ export default function AppShell() {
       {/* ═══════════════════════════════════════════════════════════
           DESKTOP SIDEBAR — Narrow icon-only, #19191D
           ═══════════════════════════════════════════════════════════ */}
-      <aside className="hidden lg:flex flex-col w-[56px] min-h-screen bg-[#19191D] border-r border-[#333338] shrink-0 sticky top-0 h-screen overflow-y-auto items-center py-4">
+      <aside className="hidden lg:flex flex-col w-[56px] min-h-screen bg-sidebar border-r border-border shrink-0 sticky top-0 h-screen overflow-y-auto items-center py-4">
         {/* ── Logo icon ── */}
         <div className="w-9 h-9 rounded-xl bg-[#7BAF8E] flex items-center justify-center mb-6">
           <BookOpen className="size-[18px] text-white" />
@@ -158,8 +158,8 @@ export default function AppShell() {
                 className={cn(
                   "w-10 h-10 flex items-center justify-center rounded-lg transition-colors duration-150",
                   isActive
-                    ? "bg-[#26262B] text-[#7BAF8E]"
-                    : "text-[#7A7A80] hover:bg-[#26262B] hover:text-white"
+                    ? "bg-secondary text-[#7BAF8E]"
+                    : "text-muted-foreground hover:bg-secondary hover:text-white"
                 )}
               >
                 <Icon className="size-[18px]" />
@@ -174,16 +174,16 @@ export default function AppShell() {
             <p className="text-[14px] font-bold text-white leading-none">
               {books.length}
             </p>
-            <p className="text-[8px] text-[#7A7A80] font-medium mt-0.5">
+            <p className="text-[8px] text-muted-foreground font-medium mt-0.5">
               Books
             </p>
           </div>
-          <div className="w-6 h-px bg-[#333338]" />
+          <div className="w-6 h-px bg-border" />
           <div className="text-center">
             <p className="text-[14px] font-bold text-[#7BAF8E] leading-none">
               {streak.currentStreak}
             </p>
-            <p className="text-[8px] text-[#7A7A80] font-medium mt-0.5">
+            <p className="text-[8px] text-muted-foreground font-medium mt-0.5">
               Streak
             </p>
           </div>
@@ -193,7 +193,7 @@ export default function AppShell() {
         <button
           onClick={toggleTheme}
           title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          className="w-10 h-10 flex items-center justify-center rounded-lg text-[#7A7A80] hover:bg-[#26262B] hover:text-white transition-colors duration-150"
+          className="w-10 h-10 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-white transition-colors duration-150"
         >
           {mounted && (
             isDark ? (
@@ -210,7 +210,7 @@ export default function AppShell() {
           ═══════════════════════════════════════════════════════════ */}
 
       {/* ── Mobile Top Header ── */}
-      <header className="lg:hidden sticky top-0 z-40 bg-[#141416] border-b border-[#333338]">
+      <header className="lg:hidden sticky top-0 z-40 bg-background border-b border-border">
         <div className="flex items-center justify-between px-4 h-[48px]">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-[#7BAF8E] flex items-center justify-center">
@@ -224,7 +224,7 @@ export default function AppShell() {
             {mounted && (
               <button
                 onClick={toggleTheme}
-                className="size-8 flex items-center justify-center rounded-lg text-[#7A7A80] hover:text-white transition-colors"
+                className="size-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-white transition-colors"
                 aria-label="Toggle theme"
               >
                 {isDark ? (
@@ -246,7 +246,7 @@ export default function AppShell() {
       {/* ═══════════════════════════════════════════════════════════
           MOBILE BOTTOM TAB BAR (<1024px)
           ═══════════════════════════════════════════════════════════ */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#19191D] border-t border-[#333338]">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-sidebar border-t border-border">
         <div className="flex items-center justify-around h-[56px] px-2 pb-[env(safe-area-inset-bottom)]">
           {MOBILE_TAB_ITEMS.map((item) => {
             const isActive = currentPage === item.id;
@@ -260,7 +260,7 @@ export default function AppShell() {
                 <Icon
                   className={cn(
                     "size-[20px] transition-colors",
-                    isActive ? "text-[#7BAF8E]" : "text-[#7A7A80]"
+                    isActive ? "text-[#7BAF8E]" : "text-muted-foreground"
                   )}
                 />
                 <span
@@ -268,7 +268,7 @@ export default function AppShell() {
                     "text-[10px] transition-colors",
                     isActive
                       ? "font-bold text-[#7BAF8E]"
-                      : "font-medium text-[#7A7A80]"
+                      : "font-medium text-muted-foreground"
                   )}
                 >
                   {item.label}

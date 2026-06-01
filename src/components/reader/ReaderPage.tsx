@@ -890,7 +890,7 @@ export default function ReaderPage() {
             transition={{ duration: 0.2 }}
             className="absolute top-[3px] left-0 right-0 z-20"
           >
-            <div className="bg-[#141416] border-b border-[#333338]/50">
+            <div className="bg-background border-b border-border/50">
               <div className="flex items-center justify-between px-3 py-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Button
@@ -1011,7 +1011,7 @@ export default function ReaderPage() {
                           initial={{ opacity: 0, scale: 0.95 }}
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.95 }}
-                          className="absolute right-0 top-full mt-1 bg-[#1C1C20] border border-[#333338] rounded-lg shadow-xl p-1 flex items-center gap-0.5 z-50"
+                          className="absolute right-0 top-full mt-1 bg-card border border-border rounded-lg shadow-xl p-1 flex items-center gap-0.5 z-50"
                         >
                           <Button variant="ghost" size="icon" onClick={handleZoomOut} disabled={zoom <= 0.5} className="size-7 rounded-md">
                             <ZoomOut className="size-3" />
@@ -1186,7 +1186,7 @@ export default function ReaderPage() {
             className="absolute bottom-0 left-0 right-0 z-20"
             style={{ right: showBookmarkPanel ? 300 : 0 }}
           >
-            <div className="bg-[#141416] border-t border-[#333338]/50">
+            <div className="bg-background border-t border-border/50">
               <div className="flex items-center gap-3 px-4 py-2.5">
                 <input
                   type="range"
@@ -1194,7 +1194,7 @@ export default function ReaderPage() {
                   max={totalPages}
                   value={currentPage}
                   onChange={(e) => handleSliderChange(Number(e.target.value))}
-                  className="flex-1 h-1 bg-[#333338] rounded-full appearance-none cursor-pointer
+                  className="flex-1 h-1 bg-border rounded-full appearance-none cursor-pointer
                     [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3
                     [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#7BAF8E]
                     [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-pointer

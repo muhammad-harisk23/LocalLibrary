@@ -130,12 +130,15 @@
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #333338; border-radius: 2px; }
 ::-webkit-scrollbar-thumb:hover { background: #44444A; }
+.light ::-webkit-scrollbar-thumb { background: #CCCCC8; }
+.light ::-webkit-scrollbar-thumb:hover { background: #AAAAAA; }
 
 /* ── Smooth scroll ── */
 html { scroll-behavior: smooth; }
 
 /* ── Selection — sage green tint ── */
 ::selection { background: rgba(123,175,142,0.2); color: #E8E8EA; }
+.light ::selection { color: #1A1A1A; }
 
 @layer base {
   * {
@@ -193,6 +196,9 @@ html { scroll-behavior: smooth; }
     background: #7BAF8E;
     border-radius: 999px;
     height: 3px;
+  }
+  .light .progress-bar-lith {
+    background: #5D8E72;
   }
 
   /* Card hover — subtle */

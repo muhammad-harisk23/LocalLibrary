@@ -154,7 +154,7 @@ function BookCard({
         onClick={() => onOpen(book.id)}
       >
         {/* Cover */}
-        <div className="w-full aspect-[2/3] bg-[#26262B] relative overflow-hidden">
+        <div className="w-full aspect-[2/3] bg-secondary relative overflow-hidden">
           {book.coverImage ? (
             <img
               src={book.coverImage}
@@ -163,8 +163,8 @@ function BookCard({
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-2">
-              <FileText className="size-8 text-[#4A4A50]" />
-              <span className="text-[10px] text-[#8A8A90] font-medium">PDF</span>
+              <FileText className="size-8 text-muted-foreground/50" />
+              <span className="text-[10px] text-muted-foreground font-medium">PDF</span>
             </div>
           )}
 
@@ -175,7 +175,7 @@ function BookCard({
                 <Button
                   variant="secondary"
                   size="icon"
-                  className="size-7 bg-[#26262B]/90 rounded-lg shadow-sm"
+                  className="size-7 bg-secondary/90 rounded-lg shadow-sm"
                 >
                   <MoreVertical className="size-3" />
                 </Button>
@@ -317,7 +317,7 @@ function CategoryRow({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -8 }}
               onClick={() => scroll("left")}
-              className="absolute left-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-[#26262B]/90 shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-[#26262B]"
+              className="absolute left-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-secondary/90 shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-secondary"
             >
               <ChevronLeft className="size-4 text-foreground" />
             </motion.button>
@@ -330,7 +330,7 @@ function CategoryRow({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 8 }}
               onClick={() => scroll("right")}
-              className="absolute right-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-[#26262B]/90 shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-[#26262B]"
+              className="absolute right-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-secondary/90 shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-secondary"
             >
               <ChevronRight className="size-4 text-foreground" />
             </motion.button>
@@ -410,7 +410,7 @@ function FullGridView({
       {/* Grid */}
       {books.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
-          <BookOpen className="size-8 text-[#4A4A50]" />
+          <BookOpen className="size-8 text-muted-foreground/50" />
           <p className="text-sm text-muted-foreground">{category.emptyMessage}</p>
         </div>
       ) : (
@@ -478,7 +478,7 @@ function ReadingDebtBar({
         </span>
       )}
       {archived > 0 && (
-        <span className="pill tabular-nums bg-[#26262B] text-muted-foreground">
+        <span className="pill tabular-nums bg-secondary text-muted-foreground">
           <Archive className="size-3" />
           Archived {archived}
         </span>
@@ -520,7 +520,7 @@ function GraveyardSection({
       className="space-y-3"
     >
       {/* Divider */}
-      <div className="h-px bg-[#333338] mx-1" />
+      <div className="h-px bg-border mx-1" />
 
       {/* Wrapper */}
       <div className="card-lith p-5 space-y-4">
@@ -567,10 +567,10 @@ function GraveyardSection({
                 transition={{ duration: 0.3, delay: i * 0.06 }}
                 className="min-w-[220px] w-[220px] shrink-0"
               >
-                <div className="card-lith p-3 space-y-2.5 transition-colors hover:bg-[#26262B]">
+                <div className="card-lith p-3 space-y-2.5 transition-colors hover:bg-secondary">
                   {/* Book info */}
                   <div className="flex items-start gap-3">
-                    <div className="size-10 rounded-xl overflow-hidden bg-[#26262B] shrink-0">
+                    <div className="size-10 rounded-xl overflow-hidden bg-secondary shrink-0">
                       {book.coverImage ? (
                         <img
                           src={book.coverImage}
@@ -579,7 +579,7 @@ function GraveyardSection({
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <FileText className="size-4 text-[#4A4A50]" />
+                          <FileText className="size-4 text-muted-foreground/50" />
                         </div>
                       )}
                     </div>
@@ -943,7 +943,7 @@ export default function LibraryPage() {
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center justify-center py-20 gap-4"
         >
-          <div className="w-14 h-14 rounded-2xl bg-[#26262B] flex items-center justify-center">
+          <div className="w-14 h-14 rounded-2xl bg-secondary flex items-center justify-center">
             <Eye className="size-6 text-muted-foreground/40" />
           </div>
           <div className="text-center space-y-1">
@@ -1066,7 +1066,7 @@ export default function LibraryPage() {
               {/* File info card with cover preview */}
               <div className="card-lith p-4 flex gap-4">
                 {/* Cover preview */}
-                <div className="w-16 h-20 rounded-xl overflow-hidden bg-[#26262B] shrink-0">
+                <div className="w-16 h-20 rounded-xl overflow-hidden bg-secondary shrink-0">
                   {pendingInfo.coverImage ? (
                     <img
                       src={pendingInfo.coverImage}
@@ -1075,7 +1075,7 @@ export default function LibraryPage() {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
-                      <FileText className="size-5 text-[#4A4A50]" />
+                      <FileText className="size-5 text-muted-foreground/50" />
                     </div>
                   )}
                 </div>

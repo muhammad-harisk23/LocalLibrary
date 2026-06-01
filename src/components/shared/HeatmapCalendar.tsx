@@ -223,12 +223,12 @@ export default function HeatmapCalendar({
                         </TooltipTrigger>
                         <TooltipContent
                           side="top"
-                          className="text-xs rounded-lg bg-[#26262B] border-[#333338] text-white"
+                          className="text-xs rounded-lg bg-secondary border-border text-white"
                         >
                           <p className="font-semibold">
                             {format(new Date(cell.date + "T00:00:00"), "EEE, MMM d, yyyy")}
                           </p>
-                          <p className="text-[#7A7A80]">
+                          <p className="text-muted-foreground">
                             {cell.minutes > 0
                               ? `${cell.minutes} min of reading`
                               : "No reading activity"}
