@@ -19,3 +19,28 @@ Stage Summary:
 - Cards use shadow-only (no borders) — key anti-AI-pattern
 - Flat buttons instead of gradients — another key anti-AI-pattern
 - Files modified: globals.css, HomePage.tsx, AppShell.tsx, LibraryPage.tsx, HeatmapCalendar.tsx, ReaderPage.tsx
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Complete UI color overhaul to match reference dark SaaS design (from uploaded image)
+
+Work Log:
+- Analyzed uploaded reference image using VLM: flat dark SaaS book manager with #121212 bg, #1A1A1A sidebar, #1E1E1E/#2D2D2D cards, #FF7F50 coral accent, #333333 borders, NO gradients/blur
+- Rewrote globals.css: complete color system overhaul, flat dark palette, coral accent, updated all utility classes
+- Updated layout.tsx: forced dark mode default (className="dark"), theme-color #121212
+- Updated page.tsx: ThemeProvider defaultTheme="dark", enableSystem={false}
+- Rewrote AppShell.tsx: narrow 56px icon-only sidebar, coral brand icon, flat mobile header/bottom bar
+- Restyled HomePage.tsx: flat #1E1E1E cards, coral #FF7F50 buttons, #2D2D2D stat cards, coral progress rings
+- Restyled LibraryPage.tsx: removed dark: conditionals, #2D2D2D card backgrounds, coral filter pills
+- Restyled DashboardPage.tsx: removed all gradient icon backgrounds, solid SVG strokes, flat progress bars
+- Restyled StatisticsPage.tsx: flat #1E1E1E cards with #333333 borders
+- Restyled SettingsPage.tsx: flat cards, #2D2D2D icon containers
+- Restyled ReaderPage.tsx: flat controls, solid #FF7F50 progress bar, #1E1E1E bookmark panel
+- Rewrote HeatmapCalendar.tsx: coral/orange heatmap colors instead of purple
+
+Stage Summary:
+- Build passes with zero errors
+- All 10 files updated with consistent flat dark SaaS design matching reference image
+- Color palette: #121212 bg, #1A1A1A sidebar, #1E1E1E cards, #2D2D2D muted, #333333 borders, #FF7F50 coral accent
+- NO gradients, NO glassmorphism, NO backdrop-blur — pure flat design

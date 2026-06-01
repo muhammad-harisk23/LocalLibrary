@@ -154,7 +154,7 @@ function BookCard({
         onClick={() => onOpen(book.id)}
       >
         {/* Cover */}
-        <div className="w-full aspect-[2/3] bg-[#F7FAFC] relative overflow-hidden">
+        <div className="w-full aspect-[2/3] bg-[#2D2D2D] relative overflow-hidden">
           {book.coverImage ? (
             <img
               src={book.coverImage}
@@ -163,7 +163,7 @@ function BookCard({
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-2">
-              <FileText className="size-8 text-[#CBD5E0]" />
+              <FileText className="size-8 text-[#555555]" />
               <span className="text-[10px] text-[#A0AEC0] font-medium">PDF</span>
             </div>
           )}
@@ -175,7 +175,7 @@ function BookCard({
                 <Button
                   variant="secondary"
                   size="icon"
-                  className="size-7 bg-white/90 dark:bg-[#231C18]/90 backdrop-blur-sm rounded-lg shadow-sm"
+                  className="size-7 bg-[#2D2D2D]/90 rounded-lg shadow-sm"
                 >
                   <MoreVertical className="size-3" />
                 </Button>
@@ -317,7 +317,7 @@ function CategoryRow({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -8 }}
               onClick={() => scroll("left")}
-              className="absolute left-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-white/90 dark:bg-[#231C18]/90 backdrop-blur-sm shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-white dark:hover:bg-[#2D221C]"
+              className="absolute left-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-[#2D2D2D]/90 shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-[#2D2D2D]"
             >
               <ChevronLeft className="size-4 text-foreground" />
             </motion.button>
@@ -330,7 +330,7 @@ function CategoryRow({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 8 }}
               onClick={() => scroll("right")}
-              className="absolute right-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-white/90 dark:bg-[#231C18]/90 backdrop-blur-sm shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-white dark:hover:bg-[#2D221C]"
+              className="absolute right-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-[#2D2D2D]/90 shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-[#2D2D2D]"
             >
               <ChevronRight className="size-4 text-foreground" />
             </motion.button>
@@ -410,7 +410,7 @@ function FullGridView({
       {/* Grid */}
       {books.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
-          <BookOpen className="size-8 text-[#CBD5E0]" />
+          <BookOpen className="size-8 text-[#555555]" />
           <p className="text-sm text-muted-foreground">{category.emptyMessage}</p>
         </div>
       ) : (
@@ -478,13 +478,13 @@ function ReadingDebtBar({
         </span>
       )}
       {archived > 0 && (
-        <span className="pill tabular-nums bg-[#F7FAFC] dark:bg-[#2D221C] text-muted-foreground">
+        <span className="pill tabular-nums bg-[#2D2D2D] text-muted-foreground">
           <Archive className="size-3" />
           Archived {archived}
         </span>
       )}
       {debt > 0 && (
-        <span className="pill bg-[#FF6B35] text-white tabular-nums">
+        <span className="pill pill-orange tabular-nums">
           <Wind className="size-3" />
           {debt} unread
         </span>
@@ -520,7 +520,7 @@ function GraveyardSection({
       className="space-y-3"
     >
       {/* Divider */}
-      <div className="h-px bg-[#E2E8F0] dark:bg-[#3D302A] mx-1" />
+      <div className="h-px bg-[#333333] mx-1" />
 
       {/* Wrapper */}
       <div className="card-lith p-5 space-y-4">
@@ -567,10 +567,10 @@ function GraveyardSection({
                 transition={{ duration: 0.3, delay: i * 0.06 }}
                 className="min-w-[220px] w-[220px] shrink-0"
               >
-                <div className="card-lith p-3 space-y-2.5 transition-colors hover:bg-white dark:hover:bg-[#2D221C]">
+                <div className="card-lith p-3 space-y-2.5 transition-colors hover:bg-[#2D2D2D]">
                   {/* Book info */}
                   <div className="flex items-start gap-3">
-                    <div className="size-10 rounded-xl overflow-hidden bg-[#F7FAFC] dark:bg-[#2D221C] shrink-0">
+                    <div className="size-10 rounded-xl overflow-hidden bg-[#2D2D2D] shrink-0">
                       {book.coverImage ? (
                         <img
                           src={book.coverImage}
@@ -579,7 +579,7 @@ function GraveyardSection({
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <FileText className="size-4 text-[#CBD5E0] dark:text-[#9A8A82]" />
+                          <FileText className="size-4 text-[#555555]" />
                         </div>
                       )}
                     </div>
@@ -605,7 +605,7 @@ function GraveyardSection({
                       variant="outline"
                       size="sm"
                       onClick={() => onRevive(book.id)}
-                      className="flex-1 text-[11px] font-medium h-7 px-2 gap-1 rounded-lg text-[#3B82F6] border-[#3B82F6]/30 hover:bg-[#EFF6FF] dark:hover:bg-[#1A2535]"
+                      className="flex-1 text-[11px] font-medium h-7 px-2 gap-1 rounded-lg text-[#FF7F50] border-[#FF7F50]/30 hover:bg-[#FF7F50]/10"
                     >
                       <Heart className="size-3" />
                       Revive
@@ -828,7 +828,7 @@ export default function LibraryPage() {
             resetUploadDialog();
             setUploadOpen(true);
           }}
-          className="bg-foreground text-background rounded-xl h-10 font-medium text-sm hover:opacity-80 transition-opacity"
+          className="bg-[#FF7F50] text-white rounded-xl h-10 font-medium text-sm hover:bg-[#E86B3A] transition-opacity"
         >
           <Plus className="size-4 mr-1.5" />
           Add Book
@@ -870,7 +870,7 @@ export default function LibraryPage() {
                 className={cn(
                   "text-xs font-medium rounded-full px-3.5 h-8 transition-all duration-200",
                   libraryFilter === f.value
-                    ? "bg-foreground text-background shadow-sm"
+                    ? "bg-[#FF7F50] text-white shadow-sm"
                     : "text-muted-foreground hover:bg-muted transition-colors"
                 )}
               >
@@ -943,7 +943,7 @@ export default function LibraryPage() {
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center justify-center py-20 gap-4"
         >
-          <div className="w-14 h-14 rounded-2xl bg-[#F7FAFC] dark:bg-[#2D221C] flex items-center justify-center">
+          <div className="w-14 h-14 rounded-2xl bg-[#2D2D2D] flex items-center justify-center">
             <Eye className="size-6 text-muted-foreground/40" />
           </div>
           <div className="text-center space-y-1">
@@ -1066,7 +1066,7 @@ export default function LibraryPage() {
               {/* File info card with cover preview */}
               <div className="card-lith p-4 flex gap-4">
                 {/* Cover preview */}
-                <div className="w-16 h-20 rounded-xl overflow-hidden bg-[#F7FAFC] dark:bg-[#2D221C] shrink-0">
+                <div className="w-16 h-20 rounded-xl overflow-hidden bg-[#2D2D2D] shrink-0">
                   {pendingInfo.coverImage ? (
                     <img
                       src={pendingInfo.coverImage}
@@ -1075,7 +1075,7 @@ export default function LibraryPage() {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
-                      <FileText className="size-5 text-[#CBD5E0] dark:text-[#9A8A82]" />
+                      <FileText className="size-5 text-[#555555]" />
                     </div>
                   )}
                 </div>

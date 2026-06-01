@@ -65,7 +65,6 @@ export default function AppShell() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
-  // Prevent hydration mismatch for theme-dependent UI
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(id);
@@ -138,26 +137,16 @@ export default function AppShell() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background">
       {/* ═══════════════════════════════════════════════════════════
-          DESKTOP SIDEBAR (≥1024px)
+          DESKTOP SIDEBAR — Narrow icon-only, #1A1A1A
           ═══════════════════════════════════════════════════════════ */}
-      <aside className="hidden lg:flex flex-col w-[260px] min-h-screen bg-card border-r border-border/40 shrink-0 sticky top-0 h-screen overflow-y-auto">
-        {/* ── Logo / Brand ── */}
-        <div className="flex items-center gap-3 px-6 pt-7 pb-2">
-          <div className="w-9 h-9 rounded-xl bg-foreground flex items-center justify-center">
-            <BookOpen className="size-[18px] text-background" />
-          </div>
-          <div>
-            <h1 className="font-semibold text-[15px] tracking-tight text-foreground leading-none">
-              ReadFlow
-            </h1>
-            <p className="text-[11px] text-muted-foreground mt-0.5 font-medium">
-              Your reading companion
-            </p>
-          </div>
+      <aside className="hidden lg:flex flex-col w-[56px] min-h-screen bg-[#1A1A1A] border-r border-[#333333] shrink-0 sticky top-0 h-screen overflow-y-auto items-center py-4">
+        {/* ── Logo icon ── */}
+        <div className="w-9 h-9 rounded-xl bg-[#FF7F50] flex items-center justify-center mb-6">
+          <BookOpen className="size-[18px] text-white" />
         </div>
 
-        {/* ── Navigation ── */}
-        <nav className="flex-1 px-4 pt-6 space-y-1">
+        {/* ── Navigation icons ── */}
+        <nav className="flex-1 flex flex-col items-center gap-1">
           {DESKTOP_NAV_ITEMS.map((item) => {
             const isActive = currentPage === item.id;
             const Icon = item.icon;
@@ -165,63 +154,55 @@ export default function AppShell() {
               <button
                 key={item.id}
                 onClick={() => handleNav(item.id)}
+                title={item.label}
                 className={cn(
-                  "w-full flex items-center gap-3 rounded-xl px-4 py-[10px] text-[13.5px] transition-all duration-150",
+                  "w-10 h-10 flex items-center justify-center rounded-lg transition-colors duration-150",
                   isActive
-                    ? "bg-foreground/[0.06] text-foreground font-semibold"
-                    : "text-muted-foreground hover:bg-foreground/[0.03] hover:text-foreground font-medium"
+                    ? "bg-[#2D2D2D] text-[#FF7F50]"
+                    : "text-[#888888] hover:bg-[#2D2D2D] hover:text-white"
                 )}
               >
-                <Icon
-                  className={cn(
-                    "size-[18px] shrink-0 transition-colors",
-                    isActive && "text-foreground"
-                  )}
-                />
-                <span className="truncate">{item.label}</span>
+                <Icon className="size-[18px]" />
               </button>
             );
           })}
         </nav>
 
-        {/* ── Bottom: Quick Stats ── */}
-        <div className="px-4 pb-3">
-          <div className="grid grid-cols-2 gap-2 px-1">
-            <div className="rounded-xl bg-muted/40 px-3 py-3">
-              <p className="text-lg font-bold tracking-tight text-foreground leading-none">
-                {books.length}
-              </p>
-              <p className="text-[10.5px] text-muted-foreground font-medium mt-0.5">
-                Books
-              </p>
-            </div>
-            <div className="rounded-xl bg-muted/40 px-3 py-3">
-              <p className="text-lg font-bold tracking-tight text-foreground leading-none">
-                {streak.currentStreak}
-              </p>
-              <p className="text-[10.5px] text-muted-foreground font-medium mt-0.5">
-                Day streak
-              </p>
-            </div>
+        {/* ── Bottom stats ── */}
+        <div className="flex flex-col items-center gap-1 mb-4">
+          <div className="text-center">
+            <p className="text-[14px] font-bold text-white leading-none">
+              {books.length}
+            </p>
+            <p className="text-[8px] text-[#888888] font-medium mt-0.5">
+              Books
+            </p>
+          </div>
+          <div className="w-6 h-px bg-[#333333]" />
+          <div className="text-center">
+            <p className="text-[14px] font-bold text-[#FF7F50] leading-none">
+              {streak.currentStreak}
+            </p>
+            <p className="text-[8px] text-[#888888] font-medium mt-0.5">
+              Streak
+            </p>
           </div>
         </div>
 
         {/* ── Dark Mode Toggle ── */}
-        <div className="px-4 pb-6 pt-1">
-          <button
-            onClick={toggleTheme}
-            className="w-full flex items-center gap-3 rounded-xl px-4 py-[10px] text-[13.5px] text-muted-foreground hover:bg-muted/60 hover:text-foreground font-medium transition-all duration-150"
-          >
-            {mounted && (
-              isDark ? (
-                <Sun className="size-[18px] shrink-0" />
-              ) : (
-                <Moon className="size-[18px] shrink-0" />
-              )
-            )}
-            <span>{isDark ? "Light mode" : "Dark mode"}</span>
-          </button>
-        </div>
+        <button
+          onClick={toggleTheme}
+          title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+          className="w-10 h-10 flex items-center justify-center rounded-lg text-[#888888] hover:bg-[#2D2D2D] hover:text-white transition-colors duration-150"
+        >
+          {mounted && (
+            isDark ? (
+              <Sun className="size-[18px]" />
+            ) : (
+              <Moon className="size-[18px]" />
+            )
+          )}
+        </button>
       </aside>
 
       {/* ═══════════════════════════════════════════════════════════
@@ -229,13 +210,13 @@ export default function AppShell() {
           ═══════════════════════════════════════════════════════════ */}
 
       {/* ── Mobile Top Header ── */}
-      <header className="lg:hidden sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border/30">
-        <div className="flex items-center justify-between px-5 h-[52px]">
+      <header className="lg:hidden sticky top-0 z-40 bg-[#121212] border-b border-[#333333]">
+        <div className="flex items-center justify-between px-4 h-[48px]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center">
-              <BookOpen className="size-4 text-background" />
+            <div className="w-7 h-7 rounded-lg bg-[#FF7F50] flex items-center justify-center">
+              <BookOpen className="size-3.5 text-white" />
             </div>
-            <span className="font-semibold text-[15px] tracking-tight text-foreground">
+            <span className="font-semibold text-[14px] tracking-tight text-white">
               ReadFlow
             </span>
           </div>
@@ -243,13 +224,13 @@ export default function AppShell() {
             {mounted && (
               <button
                 onClick={toggleTheme}
-                className="size-9 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                className="size-8 flex items-center justify-center rounded-lg text-[#888888] hover:text-white transition-colors"
                 aria-label="Toggle theme"
               >
                 {isDark ? (
-                  <Sun className="size-[17px]" />
+                  <Sun className="size-4" />
                 ) : (
-                  <Moon className="size-[17px]" />
+                  <Moon className="size-4" />
                 )}
               </button>
             )}
@@ -265,8 +246,8 @@ export default function AppShell() {
       {/* ═══════════════════════════════════════════════════════════
           MOBILE BOTTOM TAB BAR (<1024px)
           ═══════════════════════════════════════════════════════════ */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-xl border-t border-border/30 rounded-t-2xl shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
-        <div className="flex items-center justify-around h-[60px] px-2 pb-[env(safe-area-inset-bottom)]">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#1A1A1A] border-t border-[#333333]">
+        <div className="flex items-center justify-around h-[56px] px-2 pb-[env(safe-area-inset-bottom)]">
           {MOBILE_TAB_ITEMS.map((item) => {
             const isActive = currentPage === item.id;
             const Icon = item.icon;
@@ -278,16 +259,16 @@ export default function AppShell() {
               >
                 <Icon
                   className={cn(
-                    "size-[21px] transition-colors",
-                    isActive ? "tab-active" : "tab-inactive"
+                    "size-[20px] transition-colors",
+                    isActive ? "text-[#FF7F50]" : "text-[#888888]"
                   )}
                 />
                 <span
                   className={cn(
                     "text-[10px] transition-colors",
                     isActive
-                      ? "font-bold tab-active"
-                      : "font-medium tab-inactive"
+                      ? "font-bold text-[#FF7F50]"
+                      : "font-medium text-[#888888]"
                   )}
                 >
                   {item.label}

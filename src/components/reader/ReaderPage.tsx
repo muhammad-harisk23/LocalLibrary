@@ -102,18 +102,15 @@ function BookmarkPanel({
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
           className="absolute right-0 top-0 bottom-0 w-[300px] z-30 flex flex-col"
           style={{
-            backgroundColor: isDark ? "rgba(28,28,30,0.97)" : "rgba(255,255,255,0.98)",
-            backdropFilter: "blur(24px)",
-            borderLeft: `1px solid ${isDark ? "rgba(56,56,58,0.5)" : "rgba(0,0,0,0.08)"}`,
-            boxShadow: isDark
-              ? "-8px 0 32px rgba(0,0,0,0.4)"
-              : "-8px 0 32px rgba(0,0,0,0.08)",
+            backgroundColor: "#1E1E1E",
+            borderLeft: "1px solid #333333",
+            boxShadow: "-8px 0 32px rgba(0,0,0,0.4)",
           }}
         >
           {/* Header */}
           <div className="flex items-center justify-between px-4 pt-5 pb-3">
             <div className="flex items-center gap-2">
-              <div className="size-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }}>
+              <div className="size-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: "rgba(255,255,255,0.08)" }}>
                 <BookmarkIcon className="size-3.5" />
               </div>
               <div>
@@ -178,7 +175,7 @@ function BookmarkPanel({
             <div className="space-y-1 pt-2">
               {bookmarks.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <div className="size-12 rounded-full flex items-center justify-center mb-3" style={{ backgroundColor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}>
+                  <div className="size-12 rounded-full flex items-center justify-center mb-3" style={{ backgroundColor: "rgba(255,255,255,0.05)" }}>
                     <BookmarkIcon className="size-5 text-muted-foreground/50" />
                   </div>
                   <p className="text-xs font-semibold text-muted-foreground/70">
@@ -197,12 +194,8 @@ function BookmarkPanel({
                     className={cn(
                       "group relative rounded-lg p-2.5 cursor-pointer transition-colors",
                       bm.pageNumber === currentPage
-                        ? isDark
-                          ? "bg-white/8"
-                          : "bg-black/4"
-                        : isDark
-                          ? "hover:bg-white/5"
-                          : "hover:bg-black/[0.03]"
+                        ? "bg-white/8"
+                        : "hover:bg-white/5"
                     )}
                     onClick={() => onJumpToPage(bm.pageNumber)}
                   >
@@ -882,7 +875,7 @@ export default function ReaderPage() {
         <div className="h-[3px] bg-muted/20">
           <div
             className="h-full transition-all duration-500 ease-out"
-            style={{ width: `${progress}%`, background: isDark ? 'linear-gradient(90deg, #F5F5F7, #98989D)' : 'linear-gradient(90deg, #1D1D1F, #636366)' }}
+            style={{ width: `${progress}%`, background: '#FF7F50' }}
           />
         </div>
       </div>
@@ -897,7 +890,7 @@ export default function ReaderPage() {
             transition={{ duration: 0.2 }}
             className="absolute top-[3px] left-0 right-0 z-20"
           >
-            <div className="bg-background/85 backdrop-blur-2xl border-b border-border/20">
+            <div className="bg-[#121212] border-b border-[#333333]/50">
               <div className="flex items-center justify-between px-3 py-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Button
@@ -1018,7 +1011,7 @@ export default function ReaderPage() {
                           initial={{ opacity: 0, scale: 0.95 }}
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.95 }}
-                          className="absolute right-0 top-full mt-1 bg-background border border-border/40 rounded-lg shadow-xl p-1 flex items-center gap-0.5 z-50"
+                          className="absolute right-0 top-full mt-1 bg-[#1E1E1E] border border-[#333333] rounded-lg shadow-xl p-1 flex items-center gap-0.5 z-50"
                         >
                           <Button variant="ghost" size="icon" onClick={handleZoomOut} disabled={zoom <= 0.5} className="size-7 rounded-md">
                             <ZoomOut className="size-3" />
@@ -1193,7 +1186,7 @@ export default function ReaderPage() {
             className="absolute bottom-0 left-0 right-0 z-20"
             style={{ right: showBookmarkPanel ? 300 : 0 }}
           >
-            <div className="bg-background/85 backdrop-blur-2xl border-t border-border/20">
+            <div className="bg-[#121212] border-t border-[#333333]/50">
               <div className="flex items-center gap-3 px-4 py-2.5">
                 <input
                   type="range"
@@ -1201,12 +1194,12 @@ export default function ReaderPage() {
                   max={totalPages}
                   value={currentPage}
                   onChange={(e) => handleSliderChange(Number(e.target.value))}
-                  className="flex-1 h-1 bg-muted rounded-full appearance-none cursor-pointer
+                  className="flex-1 h-1 bg-[#333333] rounded-full appearance-none cursor-pointer
                     [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3
-                    [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-foreground
+                    [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#FF7F50]
                     [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-pointer
                     [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:rounded-full
-                    [&::-moz-range-thumb]:bg-foreground [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
+                    [&::-moz-range-thumb]:bg-[#FF7F50] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
                 />
 
                 <div className="flex items-center gap-1 shrink-0 tabular-nums">

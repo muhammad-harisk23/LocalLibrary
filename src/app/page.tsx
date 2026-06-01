@@ -13,7 +13,7 @@ export default function Page() {
   }, [initialize]);
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
       <AppShell />
     </ThemeProvider>
   );
