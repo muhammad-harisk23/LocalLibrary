@@ -17,16 +17,11 @@ async function getPdfjs() {
 
 export async function loadPDFDocument(data: ArrayBuffer) {
   const pdfjs = await getPdfjs();
-  // PDF.js transfers ownership of the ArrayBuffer (detaches it),
-  // so we must pass a copy to keep the original usable.
   const copy = data.slice(0);
   return pdfjs.getDocument({ data: copy }).promise;
 }
 
-/**
- * A cached PDF document holder so we don't re-parse the same PDF
- * on every page render. Keyed by a caller-provided id (e.g. bookId).
- */
+// ─── Document Cache ───
 const docCache = new Map<string, Awaited<ReturnType<typeof loadPDFDocument>>>();
 
 export async function getCachedPDFDocument(bookId: string, data: ArrayBuffer) {
@@ -46,21 +41,19 @@ export function releaseCachedDocument(bookId: string) {
   }
 }
 
+// ─── Upload helpers ───
 export async function getPDFMetadata(data: ArrayBuffer) {
   const doc = await loadPDFDocument(data);
   const metadata = await doc.getMetadata();
-  doc.destroy();
-  return {
+  const result = {
     title: metadata.info?.Title || "Untitled",
     author: metadata.info?.Author || "Unknown Author",
     totalPages: doc.numPages,
   };
+  doc.destroy();
+  return result;
 }
 
-/**
- * Load PDF once and extract both metadata and cover thumbnail in one pass.
- * This avoids parsing the PDF twice during upload.
- */
 export async function extractPDFInfo(
   data: ArrayBuffer,
   pageNum: number = 1,
@@ -79,53 +72,108 @@ export async function extractPDFInfo(
   canvas.height = scaledViewport.height;
 
   const ctx = canvas.getContext("2d")!;
-  await page.render({
-    canvasContext: ctx,
-    viewport: scaledViewport,
-  }).promise;
+  await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
 
   const coverImage = canvas.toDataURL("image/jpeg", 0.8);
 
-  const result = {
+  doc.destroy();
+  return {
     title: metadata.info?.Title || "Untitled",
     author: metadata.info?.Author || "Unknown Author",
     totalPages: doc.numPages,
     coverImage,
   };
+}
 
-  doc.destroy();
-  return result;
+// ─── Page rendering (cancellable) ───
+
+/**
+ * Render a page from a cached doc onto a canvas.
+ * Returns a cancel function that aborts the render in progress.
+ * This is critical: PDF.js throws "Cannot use the same canvas during multiple render() operations"
+ * if a new render starts before the old one finishes or is cancelled.
+ */
+export function renderPageCancellable(
+  doc: Awaited<ReturnType<typeof loadPDFDocument>>,
+  pageNum: number,
+  canvas: HTMLCanvasElement,
+  maxWidth?: number
+): { promise: Promise<void>; cancel: () => void } {
+  let cancelled = false;
+  let renderTask: ReturnType<typeof doc.getPage> extends Promise<infer T> ? T : never extends { render: infer R } ? R : never;
+
+  const promise = (async () => {
+    try {
+      const page = await doc.getPage(pageNum);
+      if (cancelled) return;
+
+      const viewport = page.getViewport({ scale: 1 });
+      const scale = maxWidth ? maxWidth / viewport.width : viewport.scale;
+      const scaledViewport = page.getViewport({ scale });
+
+      canvas.width = scaledViewport.width;
+      canvas.height = scaledViewport.height;
+
+      const ctx = canvas.getContext("2d")!;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const task = page.render({ canvasContext: ctx, viewport: scaledViewport });
+      // Store the render task for cancellation
+      renderTask = task as any;
+
+      if (cancelled) {
+        task.cancel();
+        return;
+      }
+
+      await task.promise;
+    } catch (err: any) {
+      // "Rendering cancelled" is expected when we cancel — swallow it
+      if (err?.name !== "RenderingCancelledException" && !cancelled) {
+        console.error(`Failed to render page ${pageNum}:`, err);
+      }
+    }
+  })();
+
+  const cancel = () => {
+    cancelled = true;
+    try {
+      (renderTask as any)?.cancel?.();
+    } catch {
+      // ignore
+    }
+  };
+
+  return { promise, cancel };
 }
 
 /**
- * Render a specific page from an ALREADY LOADED PDF document.
- * This is much faster because it skips document parsing.
+ * Get the viewport dimensions for a page without rendering.
+ * Useful for sizing placeholders before actual render.
  */
+export async function getPageViewport(
+  doc: Awaited<ReturnType<typeof loadPDFDocument>>,
+  pageNum: number,
+  maxWidth?: number
+): Promise<{ width: number; height: number }> {
+  const page = await doc.getPage(pageNum);
+  const viewport = page.getViewport({ scale: 1 });
+  const scale = maxWidth ? maxWidth / viewport.width : viewport.scale;
+  const scaled = page.getViewport({ scale });
+  return { width: scaled.width, height: scaled.height };
+}
+
+// Keep old signature for backwards compatibility
 export async function renderPageFromDoc(
   doc: Awaited<ReturnType<typeof loadPDFDocument>>,
   pageNum: number,
   canvas: HTMLCanvasElement,
   maxWidth?: number
 ) {
-  const page = await doc.getPage(pageNum);
-  const viewport = page.getViewport({ scale: 1 });
-
-  const scale = maxWidth ? maxWidth / viewport.width : viewport.scale;
-  const scaledViewport = page.getViewport({ scale });
-
-  canvas.width = scaledViewport.width;
-  canvas.height = scaledViewport.height;
-
-  const ctx = canvas.getContext("2d")!;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  await page.render({
-    canvasContext: ctx,
-    viewport: scaledViewport,
-  }).promise;
+  const { promise } = renderPageCancellable(doc, pageNum, canvas, maxWidth);
+  return promise;
 }
 
-// Keep old signature for backwards compatibility, but use cached doc internally
 export async function renderPage(
   data: ArrayBuffer,
   pageNum: number,

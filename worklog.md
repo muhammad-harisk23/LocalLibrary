@@ -111,3 +111,25 @@
 - Added `releaseCachedDocument(bookId)` — cleanup on book close
 - Added `renderPageFromDoc(doc, pageNum, canvas, maxWidth)` — renders from cached doc
 - All document creation functions now call `doc.destroy()` after use
+
+---
+
+## Continuous Scroll Reader + Canvas Cancellation Fix (2026-06-01)
+
+### Bug: "Cannot use the same canvas during multiple render() operations"
+- **Cause**: Multiple render requests targeting the same canvas without cancelling the in-progress task
+- **Fix**: Created `renderPageCancellable()` that returns `{ promise, cancel }`. The `cancel()` function calls `RenderTask.cancel()` on the in-progress PDF.js render. The reader now cancels any in-flight render before starting a new one for the same page.
+
+### Feature: Continuous Scroll Layout (Native Reading Experience)
+- **Before**: Single-page-at-a-time view with prev/next navigation
+- **After**: All pages stacked vertically in a single scrollable container, like iBooks/Kindle/Edge PDF viewer
+
+**Architecture:**
+- All pages get placeholder divs with pre-calculated dimensions from `getPageViewport()`
+- Each page has its own `<canvas>` element stored in a `Map<number, HTMLCanvasElement>`
+- `IntersectionObserver` triggers rendering when pages enter the viewport (with 200px margin)
+- Lazy rendering: only visible pages ± 2 are rendered, conserving memory
+- Scroll position tracking detects current page (upper third of viewport)
+- Zoom changes re-calculate all dimensions and re-render visible pages
+- Floating toolbar (top + bottom) auto-hides after 3.5s of inactivity
+- Page jump via input field and slider in bottom bar
