@@ -102,8 +102,8 @@ function BookmarkPanel({
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
           className="absolute right-0 top-0 bottom-0 w-[300px] z-30 flex flex-col"
           style={{
-            backgroundColor: "#1E1E1E",
-            borderLeft: "1px solid #333333",
+            backgroundColor: "#1C1C20",
+            borderLeft: "1px solid #333338",
             boxShadow: "-8px 0 32px rgba(0,0,0,0.4)",
           }}
         >
@@ -875,7 +875,7 @@ export default function ReaderPage() {
         <div className="h-[3px] bg-muted/20">
           <div
             className="h-full transition-all duration-500 ease-out"
-            style={{ width: `${progress}%`, background: '#FF7F50' }}
+            style={{ width: `${progress}%`, background: '#7BAF8E' }}
           />
         </div>
       </div>
@@ -890,7 +890,7 @@ export default function ReaderPage() {
             transition={{ duration: 0.2 }}
             className="absolute top-[3px] left-0 right-0 z-20"
           >
-            <div className="bg-[#121212] border-b border-[#333333]/50">
+            <div className="bg-[#141416] border-b border-[#333338]/50">
               <div className="flex items-center justify-between px-3 py-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Button
@@ -1011,7 +1011,7 @@ export default function ReaderPage() {
                           initial={{ opacity: 0, scale: 0.95 }}
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.95 }}
-                          className="absolute right-0 top-full mt-1 bg-[#1E1E1E] border border-[#333333] rounded-lg shadow-xl p-1 flex items-center gap-0.5 z-50"
+                          className="absolute right-0 top-full mt-1 bg-[#1C1C20] border border-[#333338] rounded-lg shadow-xl p-1 flex items-center gap-0.5 z-50"
                         >
                           <Button variant="ghost" size="icon" onClick={handleZoomOut} disabled={zoom <= 0.5} className="size-7 rounded-md">
                             <ZoomOut className="size-3" />
@@ -1186,7 +1186,7 @@ export default function ReaderPage() {
             className="absolute bottom-0 left-0 right-0 z-20"
             style={{ right: showBookmarkPanel ? 300 : 0 }}
           >
-            <div className="bg-[#121212] border-t border-[#333333]/50">
+            <div className="bg-[#141416] border-t border-[#333338]/50">
               <div className="flex items-center gap-3 px-4 py-2.5">
                 <input
                   type="range"
@@ -1194,12 +1194,12 @@ export default function ReaderPage() {
                   max={totalPages}
                   value={currentPage}
                   onChange={(e) => handleSliderChange(Number(e.target.value))}
-                  className="flex-1 h-1 bg-[#333333] rounded-full appearance-none cursor-pointer
+                  className="flex-1 h-1 bg-[#333338] rounded-full appearance-none cursor-pointer
                     [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3
-                    [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#FF7F50]
+                    [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#7BAF8E]
                     [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-pointer
                     [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:rounded-full
-                    [&::-moz-range-thumb]:bg-[#FF7F50] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
+                    [&::-moz-range-thumb]:bg-[#7BAF8E] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
                 />
 
                 <div className="flex items-center gap-1 shrink-0 tabular-nums">

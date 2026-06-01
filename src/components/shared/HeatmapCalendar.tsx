@@ -23,21 +23,20 @@ function getIntensity(minutes: number): number {
   return 4;
 }
 
-// Coral/orange-themed heatmap colors — matches reference design
 const CELL_COLORS_LIGHT: Record<number, string> = {
-  0: "#F0F0F0",
-  1: "#FFE0D0",
-  2: "#FFC4A8",
-  3: "#FFA07A",
-  4: "#FF7F50",
+  0: "#EDEDEA",
+  1: "#D4E8D8",
+  2: "#B5D8BC",
+  3: "#8FC4A0",
+  4: "#7BAF8E",
 };
 
 const CELL_COLORS_DARK: Record<number, string> = {
-  0: "#1E1E1E",
-  1: "#2D1F18",
-  2: "#3D2A1A",
-  3: "#5A3520",
-  4: "#FF7F50",
+  0: "#1C1C20",
+  1: "#1F2D22",
+  2: "#2A3D2C",
+  3: "#3D5A3E",
+  4: "#7BAF8E",
 };
 
 export default function HeatmapCalendar({
@@ -146,7 +145,7 @@ export default function HeatmapCalendar({
                 key={i}
                 className="text-[10px] font-medium"
                 style={{
-                  color: "#888888",
+                  color: "#7A7A80",
                   position: "relative",
                   left: `${m.col * (cellSize + gap)}px`,
                   width: "45px",
@@ -171,7 +170,7 @@ export default function HeatmapCalendar({
                     width: compact ? 16 : 20,
                     fontSize: compact ? 8 : 9,
                     lineHeight: `${cellSize}px`,
-                    color: "#888888",
+                    color: "#7A7A80",
                     textAlign: "right",
                     paddingRight: 4,
                   }}
@@ -210,7 +209,7 @@ export default function HeatmapCalendar({
                             }}
                             onMouseEnter={(e) => {
                               e.currentTarget.style.transform = "scale(1.3)";
-                              e.currentTarget.style.boxShadow = "0 0 0 2px #333333";
+                              e.currentTarget.style.boxShadow = "0 0 0 2px #333338";
                               e.currentTarget.style.zIndex = "10";
                               e.currentTarget.style.position = "relative";
                             }}
@@ -224,12 +223,12 @@ export default function HeatmapCalendar({
                         </TooltipTrigger>
                         <TooltipContent
                           side="top"
-                          className="text-xs rounded-lg bg-[#2D2D2D] border-[#333333] text-white"
+                          className="text-xs rounded-lg bg-[#26262B] border-[#333338] text-white"
                         >
                           <p className="font-semibold">
                             {format(new Date(cell.date + "T00:00:00"), "EEE, MMM d, yyyy")}
                           </p>
-                          <p className="text-[#888888]">
+                          <p className="text-[#7A7A80]">
                             {cell.minutes > 0
                               ? `${cell.minutes} min of reading`
                               : "No reading activity"}
@@ -252,7 +251,7 @@ export default function HeatmapCalendar({
               className="font-medium"
               style={{
                 fontSize: compact ? 9 : 10,
-                color: "#888888",
+                color: "#7A7A80",
               }}
             >
               Less
@@ -272,7 +271,7 @@ export default function HeatmapCalendar({
               className="font-medium"
               style={{
                 fontSize: compact ? 9 : 10,
-                color: "#888888",
+                color: "#7A7A80",
               }}
             >
               More
@@ -283,7 +282,7 @@ export default function HeatmapCalendar({
                 className="ml-auto font-medium"
                 style={{
                   fontSize: 10,
-                  color: "#888888",
+                  color: "#7A7A80",
                 }}
               >
                 {totalDays} active days &middot; {Math.round(totalMinutes / 60)}h{" "}

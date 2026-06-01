@@ -150,10 +150,10 @@ export default function SettingsPage() {
 
       {/* ─── Reading Goal ─── */}
       <motion.div variants={item}>
-        <Card className="bg-[#1E1E1E] border-[#333333]">
+        <Card className="bg-[#1C1C20] border-[#333338]">
           <CardContent className="p-5 md:p-6 space-y-5">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-[#2D2D2D] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg bg-[#26262B] flex items-center justify-center">
                 <Target className="size-4 text-muted-foreground" />
               </div>
               <div>
@@ -204,10 +204,10 @@ export default function SettingsPage() {
 
       {/* ─── Appearance ─── */}
       <motion.div variants={item}>
-        <Card className="bg-[#1E1E1E] border-[#333333]">
+        <Card className="bg-[#1C1C20] border-[#333338]">
           <CardContent className="p-5 md:p-6 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-[#2D2D2D] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg bg-[#26262B] flex items-center justify-center">
                 {mounted && isDark ? (
                   <Moon className="size-4 text-muted-foreground" />
                 ) : (
@@ -242,7 +242,7 @@ export default function SettingsPage() {
                 <p className="text-sm font-medium">Library view</p>
                 <p className="text-xs text-muted-foreground">Default layout</p>
               </div>
-              <div className="flex border border-[#333333] rounded-xl p-0.5">
+              <div className="flex border border-[#333338] rounded-xl p-0.5">
                 <button
                   onClick={() => setLibraryView("grid")}
                   className={`p-1.5 rounded-lg transition-colors duration-150 ${
@@ -271,10 +271,10 @@ export default function SettingsPage() {
 
       {/* ─── Data Management ─── */}
       <motion.div variants={item}>
-        <Card className="bg-[#1E1E1E] border-[#333333]">
+        <Card className="bg-[#1C1C20] border-[#333338]">
           <CardContent className="p-5 md:p-6 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-[#2D2D2D] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg bg-[#26262B] flex items-center justify-center">
                 <Download className="size-4 text-muted-foreground" />
               </div>
               <div>
@@ -310,24 +310,24 @@ export default function SettingsPage() {
 
       {/* ─── About ─── */}
       <motion.div variants={item}>
-        <Card className="bg-[#1E1E1E] border-[#333333]">
+        <Card className="bg-[#1C1C20] border-[#333338]">
           <CardContent className="p-5 md:p-6 space-y-3">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-[#2D2D2D] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg bg-[#26262B] flex items-center justify-center">
                 <Info className="size-4 text-muted-foreground" />
               </div>
               <h3 className="text-sm font-semibold">About</h3>
             </div>
             <div className="space-y-1">
-              <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-[#2D2D2D]">
+              <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-[#26262B]">
                 <span className="text-sm text-muted-foreground">App</span>
                 <span className="text-sm font-medium">ReadFlow</span>
               </div>
-              <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-[#2D2D2D]">
+              <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-[#26262B]">
                 <span className="text-sm text-muted-foreground">Version</span>
                 <span className="text-sm font-medium">1.0.0</span>
               </div>
-              <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-[#2D2D2D]">
+              <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-[#26262B]">
                 <div className="flex items-center gap-2">
                   <Shield className="size-3.5 text-muted-foreground" />
                   <span className="text-sm text-muted-foreground">Storage</span>

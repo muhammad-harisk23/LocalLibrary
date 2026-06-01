@@ -215,7 +215,7 @@ export default function HomePage() {
           >
             <div className="flex gap-4 md:gap-5">
               {/* Cover — left side, small */}
-              <div className="w-20 h-28 md:w-24 md:h-32 rounded-xl overflow-hidden bg-[#2D2D2D] shrink-0">
+              <div className="w-20 h-28 md:w-24 md:h-32 rounded-xl overflow-hidden bg-[#26262B] shrink-0">
                 {lastReadBook.coverImage ? (
                   <img
                     src={lastReadBook.coverImage}
@@ -223,7 +223,7 @@ export default function HomePage() {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-[#1E1E1E]">
+                  <div className="w-full h-full flex items-center justify-center bg-[#1C1C20]">
                     <BookOpen className="size-8 text-muted-foreground/20" />
                   </div>
                 )}
@@ -239,7 +239,7 @@ export default function HomePage() {
 
                   {/* Orange progress bar */}
                   <div className="mt-3">
-                    <div className="h-1 bg-[#333333] rounded-full overflow-hidden">
+                    <div className="h-1 bg-[#333338] rounded-full overflow-hidden">
                       <div
                         className="progress-bar-lith h-full"
                         style={{ width: `${lastReadBook.progress}%` }}
@@ -253,7 +253,7 @@ export default function HomePage() {
 
                 <button
                   className={cn(
-                    "mt-3 w-full bg-[#FF7F50] text-white rounded-xl font-semibold text-[14px] py-2.5 px-5 hover:bg-[#E86B3A] transition-colors flex items-center justify-center gap-2",
+                    "mt-3 w-full bg-[#7BAF8E] text-white rounded-xl font-semibold text-[14px] py-2.5 px-5 hover:bg-[#5D8F72] transition-colors flex items-center justify-center gap-2",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2"
                   )}
                   onClick={(e) => {
@@ -270,7 +270,7 @@ export default function HomePage() {
         ) : lastReadBook && lastReadBook.status === "finished" ? (
           /* Finished book — clean celebration state */
           <div className="card-lith p-8 flex flex-col items-center gap-4 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-[#2D2D2D] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#26262B] flex items-center justify-center">
               <Trophy className="size-6 text-foreground" />
             </div>
             <div>
@@ -280,7 +280,7 @@ export default function HomePage() {
               </p>
             </div>
             <button
-              className="bg-[#FF7F50] text-white rounded-xl font-semibold text-[13px] py-2 px-5 hover:bg-[#E86B3A] transition-colors"
+              className="bg-[#7BAF8E] text-white rounded-xl font-semibold text-[13px] py-2 px-5 hover:bg-[#5D8F72] transition-colors"
               onClick={() => setCurrentPage("library")}
             >
               <Library className="size-3.5 mr-1.5 inline" />
@@ -290,7 +290,7 @@ export default function HomePage() {
         ) : books.length > 0 ? (
           /* Has books but none reading */
           <div className="card-lith p-10 flex flex-col items-center gap-4 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-[#2D2D2D] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#26262B] flex items-center justify-center">
               <BookOpen className="size-5 text-muted-foreground/40" />
             </div>
             <div>
@@ -300,7 +300,7 @@ export default function HomePage() {
               </p>
             </div>
             <button
-              className="bg-[#FF7F50] text-white rounded-xl font-semibold text-[13px] py-2 px-5 hover:bg-[#E86B3A] transition-colors"
+              className="bg-[#7BAF8E] text-white rounded-xl font-semibold text-[13px] py-2 px-5 hover:bg-[#5D8F72] transition-colors"
               onClick={() => setCurrentPage("library")}
             >
               <Library className="size-3.5 mr-1.5 inline" />
@@ -310,7 +310,7 @@ export default function HomePage() {
         ) : (
           /* No books at all */
           <div className="card-lith p-10 flex flex-col items-center gap-4 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-[#2D2D2D] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#26262B] flex items-center justify-center">
               <Upload className="size-5 text-muted-foreground/40" />
             </div>
             <div>
@@ -320,7 +320,7 @@ export default function HomePage() {
               </p>
             </div>
             <button
-              className="rounded-full font-semibold text-[13px] py-2 px-5 border border-[#333333] text-[#FFFFFF] hover:bg-[#2D2D2D] transition-colors"
+              className="rounded-full font-semibold text-[13px] py-2 px-5 border border-[#333338] text-[#FFFFFF] hover:bg-[#26262B] transition-colors"
               onClick={() => setCurrentPage("library")}
             >
               <Upload className="size-3.5 mr-1.5 inline" />
@@ -357,7 +357,7 @@ export default function HomePage() {
               label: journey.pagesRemaining === 1 ? "Page remaining" : "Pages remaining",
             },
           ].map((stat) => (
-            <div key={stat.label} className="bg-[#2D2D2D] rounded-xl p-4 border border-[#333333] flex flex-col items-start gap-2">
+            <div key={stat.label} className="bg-[#26262B] rounded-xl p-4 border border-[#333338] flex flex-col items-start gap-2">
               {stat.icon}
               <p className="text-[18px] font-semibold tracking-tight leading-none tabular-nums">
                 {stat.value}
@@ -418,7 +418,7 @@ export default function HomePage() {
                   key={i}
                   className={cn(
                     "h-2 flex-1 rounded-full transition-colors",
-                    isActive ? seg.color : "bg-[#2D2D2D]"
+                    isActive ? seg.color : "bg-[#26262B]"
                   )}
                 />
               );
@@ -470,15 +470,15 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="bg-[#2D2D2D] rounded-xl p-3 border border-[#333333]">
+              <div className="bg-[#26262B] rounded-xl p-3 border border-[#333338]">
                 <p className="text-[18px] font-semibold tabular-nums">{debt.uploaded}</p>
                 <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">Uploaded</p>
               </div>
-              <div className="bg-[#2D2D2D] rounded-xl p-3 border border-[#333333]">
+              <div className="bg-[#26262B] rounded-xl p-3 border border-[#333338]">
                 <p className="text-[18px] font-semibold tabular-nums">{debt.completed}</p>
                 <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">Completed</p>
               </div>
-              <div className="bg-[#2D2D2D] rounded-xl p-3 border border-[#333333]">
+              <div className="bg-[#26262B] rounded-xl p-3 border border-[#333338]">
                 <p
                   className={cn(
                     "text-[18px] font-semibold tabular-nums",
@@ -590,7 +590,7 @@ export default function HomePage() {
             {abandoned.slice(0, 3).map(({ book, daysAgo, estTimeRemaining }) => (
               <div key={book.id} className="card-lith card-hover p-3.5 flex items-center gap-3">
                 {/* Mini cover */}
-                <div className="w-9 h-13 rounded-lg overflow-hidden bg-[#2D2D2D] shrink-0">
+                <div className="w-9 h-13 rounded-lg overflow-hidden bg-[#26262B] shrink-0">
                   {book.coverImage ? (
                     <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
                   ) : (
@@ -613,7 +613,7 @@ export default function HomePage() {
                 </div>
 
                 <button
-                  className="text-[12px] font-semibold px-3 py-1.5 rounded-lg bg-[#FF7F50] text-white hover:bg-[#E86B3A] transition-colors cursor-pointer"
+                  className="text-[12px] font-semibold px-3 py-1.5 rounded-lg bg-[#7BAF8E] text-white hover:bg-[#5D8F72] transition-colors cursor-pointer"
                   onClick={() => openBook(book.id)}
                 >
                   <RotateCcw className="size-3" />
@@ -646,7 +646,7 @@ export default function HomePage() {
             {!recapResult && !recapLoading && (
               <button
                 className={cn(
-                  "w-full py-2.5 rounded-xl text-[13px] font-medium bg-[#2D2D2D] text-white hover:bg-[#333333] transition-colors cursor-pointer",
+                  "w-full py-2.5 rounded-xl text-[13px] font-medium bg-[#26262B] text-white hover:bg-[#333338] transition-colors cursor-pointer",
                   "flex items-center justify-center gap-2"
                 )}
                 onClick={handleRecap}
@@ -668,7 +668,7 @@ export default function HomePage() {
 
             {/* Recap result — peach-tinted quote block */}
             {recapResult && !recapLoading && (
-              <div className={cn("rounded-2xl p-4 bg-[#2D2D2D] border border-[#333333]")}>
+              <div className={cn("rounded-2xl p-4 bg-[#26262B] border border-[#333338]")}>
                 <div className="flex items-start gap-2.5">
                   <Sparkles className="size-4 text-foreground mt-0.5 shrink-0" />
                   <div className="flex-1">
@@ -705,7 +705,7 @@ export default function HomePage() {
             <h3 className="text-[14px] font-semibold tracking-tight text-muted-foreground">
               PDF Graveyard
             </h3>
-            <span className="pill ml-1 bg-[#2D2D2D] text-[#888888]">{graveyard.length}</span>
+            <span className="pill ml-1 bg-[#26262B] text-[#7A7A80]">{graveyard.length}</span>
           </div>
 
           <div className="space-y-2">
@@ -714,7 +714,7 @@ export default function HomePage() {
               return (
                 <div key={book.id} className="card-lith p-3.5 flex items-center gap-3">
                   {/* Mini cover */}
-                  <div className="w-9 h-13 rounded-lg overflow-hidden bg-[#2D2D2D] shrink-0">
+                  <div className="w-9 h-13 rounded-lg overflow-hidden bg-[#26262B] shrink-0">
                     {book.coverImage ? (
                       <img
                         src={book.coverImage}
@@ -741,14 +741,14 @@ export default function HomePage() {
                   {/* Actions */}
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
-                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-[#333333] text-[#FFFFFF] hover:bg-[#2D2D2D] transition-colors cursor-pointer"
+                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-[#333338] text-[#FFFFFF] hover:bg-[#26262B] transition-colors cursor-pointer"
                       onClick={() => openBook(book.id)}
                       title="Revive"
                     >
                       <Zap className="size-3" />
                     </button>
                     <button
-                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-[#333333] text-[#B0B0B0] hover:bg-[#2D2D2D] transition-colors cursor-pointer"
+                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-[#333338] text-[#B0B0B0] hover:bg-[#26262B] transition-colors cursor-pointer"
                       onClick={() => archiveBook(book.id)}
                       title="Archive"
                     >
@@ -799,7 +799,7 @@ export default function HomePage() {
                     cy="50"
                     r={ringRadius}
                     fill="none"
-                    stroke="#333333"
+                    stroke="#333338"
                     strokeWidth="6"
                   />
                   <circle
@@ -807,7 +807,7 @@ export default function HomePage() {
                     cy="50"
                     r={ringRadius}
                     fill="none"
-                    stroke="#FF7F50"
+                    stroke="#7BAF8E"
                     strokeWidth="6"
                     strokeLinecap="round"
                     strokeDasharray={ringCircumference}
@@ -828,7 +828,7 @@ export default function HomePage() {
               {/* Goal details */}
               <div className="flex-1 space-y-2.5">
                 {/* Mini progress bar */}
-                <div className="h-1 bg-[#333333] rounded-full overflow-hidden">
+                <div className="h-1 bg-[#333338] rounded-full overflow-hidden">
                   <div
                     className="progress-bar-lith h-full"
                     style={{ width: `${goalPercent}%` }}
@@ -853,7 +853,7 @@ export default function HomePage() {
             </div>
           ) : (
             <button
-              className="w-full py-2.5 rounded-full text-[13px] font-medium border border-[#333333] text-[#FFFFFF] hover:bg-[#2D2D2D] transition-colors cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-full text-[13px] font-medium border border-[#333338] text-[#FFFFFF] hover:bg-[#26262B] transition-colors cursor-pointer flex items-center justify-center gap-2"
               onClick={() => setCurrentPage("settings")}
             >
               <Target className="size-3.5" />

@@ -191,7 +191,7 @@ export default function StatisticsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Bar Chart */}
         <motion.div variants={item}>
-          <Card className="bg-[#1E1E1E] border-[#333333]">
+          <Card className="bg-[#1C1C20] border-[#333338]">
             <CardHeader className="pb-3 pt-5 px-5">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <Timer className="size-4 text-muted-foreground" />
@@ -213,7 +213,7 @@ export default function StatisticsPage() {
 
         {/* Pages Chart */}
         <motion.div variants={item}>
-          <Card className="bg-[#1E1E1E] border-[#333333]">
+          <Card className="bg-[#1C1C20] border-[#333338]">
             <CardHeader className="pb-3 pt-5 px-5">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <BookOpen className="size-4 text-muted-foreground" />
@@ -236,7 +236,7 @@ export default function StatisticsPage() {
 
       {/* ─── 30-Day Line ─── */}
       <motion.div variants={item}>
-        <Card className="bg-[#1E1E1E] border-[#333333]">
+        <Card className="bg-[#1C1C20] border-[#333338]">
           <CardHeader className="pb-3 pt-5 px-5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <TrendingUp className="size-4 text-muted-foreground" />
@@ -267,7 +267,7 @@ export default function StatisticsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Pie */}
         <motion.div variants={item}>
-          <Card className="bg-[#1E1E1E] border-[#333333]">
+          <Card className="bg-[#1C1C20] border-[#333338]">
             <CardHeader className="pb-3 pt-5 px-5">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <Clock className="size-4 text-muted-foreground" />
@@ -318,7 +318,7 @@ export default function StatisticsPage() {
 
         {/* Heatmap */}
         <motion.div variants={item}>
-          <Card className="bg-[#1E1E1E] border-[#333333]">
+          <Card className="bg-[#1C1C20] border-[#333338]">
             <CardHeader className="pb-3 pt-5 px-5">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <Calendar className="size-4 text-muted-foreground" />
@@ -348,7 +348,7 @@ function MiniStat({
   value: string;
 }) {
   return (
-    <div className="rounded-2xl bg-[#1E1E1E] border-[#333333] p-4">
+    <div className="rounded-2xl bg-[#1C1C20] border-[#333338] p-4">
       <div className="text-muted-foreground mb-2">{icon}</div>
       <p className="text-lg font-semibold tracking-tight leading-none">{value}</p>
       <p className="text-[11px] text-muted-foreground font-medium mt-1">{label}</p>

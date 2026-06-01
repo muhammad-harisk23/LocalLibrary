@@ -42,99 +42,100 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  /* Brand colors — coral/orange accent */
-  --color-brand: #FF7F50;
-  --color-brand-light: #FF8A65;
-  --color-brand-dark: #E86B3A;
+  /* Brand colors — sage green accent */
+  --color-brand: #7BAF8E;
+  --color-brand-light: #8FC4A0;
+  --color-brand-dark: #5D8F72;
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Dark Theme — Flat SaaS dark, coral accent
-   Reference: #121212 bg, #1A1A1A sidebar, #2D2D2D cards, #FF7F50 accent
+   Dark Theme — Warm dark base, sage green accent
+   Inspired by calm reading environment, NOT AI SaaS template
    ═══════════════════════════════════════════════════════════════ */
 :root {
   --radius: 0.75rem;
-  --background: #121212;
-  --foreground: #FFFFFF;
-  --card: #1E1E1E;
-  --card-foreground: #FFFFFF;
-  --popover: #1E1E1E;
-  --popover-foreground: #FFFFFF;
-  --primary: #FF7F50;
+  --background: #141416;
+  --foreground: #E8E8EA;
+  --card: #1C1C20;
+  --card-foreground: #E8E8EA;
+  --popover: #1C1C20;
+  --popover-foreground: #E8E8EA;
+  --primary: #7BAF8E;
   --primary-foreground: #FFFFFF;
-  --secondary: #2D2D2D;
-  --secondary-foreground: #FFFFFF;
-  --muted: #2D2D2D;
-  --muted-foreground: #888888;
-  --accent: #2D2D2D;
-  --accent-foreground: #FF7F50;
-  --destructive: #FF453A;
-  --border: #333333;
-  --input: #2D2D2D;
-  --ring: #FF7F50;
-  --chart-1: #FF7F50;
-  --chart-2: #6CB4EE;
-  --chart-3: #34C759;
-  --chart-4: #B794F4;
-  --chart-5: #FFD60A;
-  --sidebar: #1A1A1A;
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #FFFFFF;
-  --sidebar-primary-foreground: #121212;
-  --sidebar-accent: #2D2D2D;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #333333;
-  --sidebar-ring: #FF7F50;
+  --secondary: #26262B;
+  --secondary-foreground: #E8E8EA;
+  --muted: #26262B;
+  --muted-foreground: #7A7A80;
+  --accent: #26262B;
+  --accent-foreground: #7BAF8E;
+  --destructive: #E05252;
+  --border: #333338;
+  --input: #26262B;
+  --ring: #7BAF8E;
+  --chart-1: #7BAF8E;
+  --chart-2: #6B9EC4;
+  --chart-3: #C4A86B;
+  --chart-4: #A08BC4;
+  --chart-5: #C47B8A;
+  --sidebar: #19191D;
+  --sidebar-foreground: #E8E8EA;
+  --sidebar-primary: #E8E8EA;
+  --sidebar-primary-foreground: #141416;
+  --sidebar-accent: #26262B;
+  --sidebar-accent-foreground: #E8E8EA;
+  --sidebar-border: #2A2A2F;
+  --sidebar-ring: #7BAF8E;
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Light Theme — Warm off-white, coral accent
+   Light Theme — Warm off-white, sage green accent
+   Clean, paper-like reading environment
    ═══════════════════════════════════════════════════════════════ */
 .light {
-  --background: #FAFAFA;
+  --background: #F7F7F5;
   --foreground: #1A1A1A;
   --card: #FFFFFF;
   --card-foreground: #1A1A1A;
   --popover: #FFFFFF;
   --popover-foreground: #1A1A1A;
-  --primary: #FF7F50;
+  --primary: #5D8E72;
   --primary-foreground: #FFFFFF;
-  --secondary: #F0F0F0;
+  --secondary: #EDEDEA;
   --secondary-foreground: #1A1A1A;
-  --muted: #F0F0F0;
-  --muted-foreground: #888888;
-  --accent: #F0F0F0;
-  --accent-foreground: #FF7F50;
-  --destructive: #FF453A;
-  --border: #E0E0E0;
-  --input: #E0E0E0;
-  --ring: #FF7F50;
-  --chart-1: #FF7F50;
-  --chart-2: #3B82F6;
-  --chart-3: #22C55E;
-  --chart-4: #8B5CF6;
-  --chart-5: #F59E0B;
+  --muted: #EDEDEA;
+  --muted-foreground: #7A7A7A;
+  --accent: #EDEDEA;
+  --accent-foreground: #5D8E72;
+  --destructive: #DC3545;
+  --border: #DDDDD8;
+  --input: #DDDDD8;
+  --ring: #5D8E72;
+  --chart-1: #5D8E72;
+  --chart-2: #4A7BA3;
+  --chart-3: #A38E4A;
+  --chart-4: #8A6FA3;
+  --chart-5: #A34A5C;
   --sidebar: #FFFFFF;
   --sidebar-foreground: #1A1A1A;
   --sidebar-primary: #1A1A1A;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #F0F0F0;
+  --sidebar-accent: #EDEDEA;
   --sidebar-accent-foreground: #1A1A1A;
-  --sidebar-border: #E0E0E0;
-  --sidebar-ring: #FF7F50;
+  --sidebar-border: #E5E5E0;
+  --sidebar-ring: #5D8E72;
 }
 
-/* ── Scrollbar — thin, dark ── */
+/* ── Scrollbar — thin, subtle ── */
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #333333; border-radius: 2px; }
-::-webkit-scrollbar-thumb:hover { background: #444444; }
+::-webkit-scrollbar-thumb { background: #333338; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #44444A; }
 
 /* ── Smooth scroll ── */
 html { scroll-behavior: smooth; }
 
-/* ── Selection ── */
-::selection { background: rgba(255,127,80,0.2); color: #FFFFFF; }
+/* ── Selection — sage green tint ── */
+::selection { background: rgba(123,175,142,0.2); color: #E8E8EA; }
 
 @layer base {
   * {
@@ -148,45 +149,48 @@ html { scroll-behavior: smooth; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Utility Classes — Flat dark SaaS, NO gradients, NO blur
+   Utility Classes — Warm, clean, sage green accent
    ═══════════════════════════════════════════════════════════════ */
 @layer utilities {
-  /* Card — flat solid bg, subtle border */
+  /* Card — warm dark bg, subtle border */
   .card-lith {
-    background: #1E1E1E;
+    background: #1C1C20;
     border-radius: 12px;
     box-shadow: none;
-    border: 1px solid #333333;
+    border: 1px solid #333338;
   }
   .light .card-lith {
     background: #FFFFFF;
-    border: 1px solid #E0E0E0;
+    border: 1px solid #DDDDD8;
   }
 
-  /* Button — coral accent, flat */
+  /* Button — sage green accent */
   .brand-gradient {
-    background: #FF7F50;
+    background: #7BAF8E;
     color: #FFFFFF;
   }
   .brand-gradient:hover {
-    background: #E86B3A;
+    background: #5D8F72;
   }
   .light .brand-gradient {
-    background: #FF7F50;
+    background: #5D8E72;
     color: #FFFFFF;
+  }
+  .light .brand-gradient:hover {
+    background: #4D7E62;
   }
 
   /* Secondary background */
   .bg-peach {
-    background: #1E1E1E;
+    background: #1C1C20;
   }
   .light .bg-peach {
     background: #FFFFFF;
   }
 
-  /* Progress bar — coral */
+  /* Progress bar — sage green */
   .progress-bar-lith {
-    background: #FF7F50;
+    background: #7BAF8E;
     border-radius: 999px;
     height: 3px;
   }
@@ -196,37 +200,37 @@ html { scroll-behavior: smooth; }
     transition: border-color 0.2s ease;
   }
   .card-hover:hover {
-    border-color: #444444;
+    border-color: #44444A;
   }
   .light .card-hover:hover {
-    border-color: #CCCCCC;
+    border-color: #CCCCC8;
   }
 
   /* Tab active */
-  .tab-active { color: #FFFFFF; }
+  .tab-active { color: #E8E8EA; }
   .light .tab-active { color: #1A1A1A; }
-  .tab-inactive { color: #888888; }
+  .tab-inactive { color: #7A7A80; }
 
   /* Search bar */
   .search-lith {
-    background: #2D2D2D;
-    border: 1px solid #333333;
+    background: #26262B;
+    border: 1px solid #333338;
     border-radius: 12px;
   }
   .search-lith:focus-within {
-    background: #2D2D2D;
-    border-color: #FF7F50;
+    background: #26262B;
+    border-color: #7BAF8E;
   }
   .light .search-lith {
-    background: #F0F0F0;
-    border: 1px solid #E0E0E0;
+    background: #EDEDEA;
+    border: 1px solid #DDDDD8;
   }
   .light .search-lith:focus-within {
     background: #FFFFFF;
-    border-color: #FF7F50;
+    border-color: #5D8E72;
   }
 
-  /* Pill/badge — muted dark */
+  /* Pill/badge — muted warm */
   .pill {
     padding: 3px 8px;
     border-radius: 6px;
@@ -235,14 +239,14 @@ html { scroll-behavior: smooth; }
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: #2D2D2D;
-    color: #888888;
+    background: #26262B;
+    color: #7A7A80;
   }
-  .pill-orange { background: rgba(255,127,80,0.15); color: #FF8A65; }
-  .pill-blue { background: rgba(59,130,246,0.12); color: #6CB4EE; }
-  .pill-green { background: rgba(52,199,89,0.12); color: #34C759; }
-  .light .pill { background: #F0F0F0; color: #888888; }
-  .light .pill-orange { background: #FFF0EB; color: #E86B3A; }
-  .light .pill-blue { background: #EBF5FF; color: #3B82F6; }
-  .light .pill-green { background: #EBFBF0; color: #22C55E; }
+  .pill-orange { background: rgba(123,175,142,0.12); color: #8FC4A0; }
+  .pill-blue { background: rgba(107,158,196,0.12); color: #6B9EC4; }
+  .pill-green { background: rgba(93,142,114,0.15); color: #7BAF8E; }
+  .light .pill { background: #EDEDEA; color: #7A7A7A; }
+  .light .pill-orange { background: #E8F5EC; color: #4D7E62; }
+  .light .pill-blue { background: #E8F0F5; color: #4A7BA3; }
+  .light .pill-green { background: #E8F5EC; color: #5D8E72; }
 }
