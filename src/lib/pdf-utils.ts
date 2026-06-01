@@ -1,12 +1,23 @@
-import * as pdfjsLib from "pdfjs-dist";
+// PDF.js must be dynamically imported because it references browser APIs (DOMMatrix)
+// at the module level, which don't exist during server-side rendering.
 
-// Set worker source
-if (typeof window !== "undefined") {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+let pdfjsLib: typeof import("pdfjs-dist") | null = null;
+let workerInitialized = false;
+
+async function getPdfjs() {
+  if (!pdfjsLib) {
+    pdfjsLib = await import("pdfjs-dist");
+    if (!workerInitialized) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+      workerInitialized = true;
+    }
+  }
+  return pdfjsLib;
 }
 
 export async function loadPDFDocument(data: ArrayBuffer) {
-  return pdfjsLib.getDocument({ data }).promise;
+  const pdfjs = await getPdfjs();
+  return pdfjs.getDocument({ data }).promise;
 }
 
 export async function getPDFMetadata(data: ArrayBuffer) {
