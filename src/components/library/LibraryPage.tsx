@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -23,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { extractPDFInfo } from "@/lib/pdf-utils";
 import { savePDFFile } from "@/lib/pdf-db";
@@ -41,6 +43,7 @@ import {
   FileText,
   CheckCircle2,
   Loader2,
+  Pencil,
 } from "lucide-react";
 import type { LibraryFilter } from "@/lib/types";
 
@@ -106,41 +109,90 @@ export default function LibraryPage() {
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Upload dialog state — two-step: select file → edit details
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingInfo, setPendingInfo] = useState<{
+    title: string;
+    author: string;
+    totalPages: number;
+    coverImage: string;
+  } | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editAuthor, setEditAuthor] = useState("");
+  const [extracting, setExtracting] = useState(false);
+
   const filteredBooks = getFilteredBooks();
 
-  const handleUpload = useCallback(
-    async (file: File) => {
-      if (!file || !file.name.endsWith(".pdf")) {
-        toast.error("Please select a valid PDF file");
-        return;
-      }
+  // ─── Process selected file: extract info and show edit form ───
+  const processFile = useCallback(async (file: File) => {
+    if (!file || !file.name.endsWith(".pdf")) {
+      toast.error("Please select a valid PDF file");
+      return;
+    }
 
-      setUploading(true);
-      try {
-        const arrayBuffer = await file.arrayBuffer();
-        const { title, author, totalPages, coverImage } = await extractPDFInfo(arrayBuffer);
-        const bookId = await addBook(title, author, totalPages, coverImage);
-        await savePDFFile(bookId, arrayBuffer);
-        toast.success(`"${title}" added to your library`);
-        setUploadOpen(false);
-      } catch (err) {
-        console.error("Upload error:", err);
-        toast.error("Failed to upload PDF. Please try again.");
-      } finally {
-        setUploading(false);
-      }
-    },
-    [addBook]
-  );
+    setExtracting(true);
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const info = await extractPDFInfo(arrayBuffer, 1, 300, file.name);
+
+      setPendingFile(file);
+      setPendingInfo(info);
+      setEditTitle(info.title);
+      setEditAuthor(info.author || "Unknown Author");
+    } catch (err) {
+      console.error("Extraction error:", err);
+      toast.error("Failed to read PDF. The file may be corrupted.");
+      setPendingFile(null);
+      setPendingInfo(null);
+    } finally {
+      setExtracting(false);
+    }
+  }, []);
+
+  // ─── Final upload: save with user-edited name ───
+  const handleConfirmUpload = useCallback(async () => {
+    if (!pendingFile || !pendingInfo) return;
+
+    const title = editTitle.trim() || pendingInfo.title;
+    if (!title) {
+      toast.error("Please enter a book title");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const arrayBuffer = await pendingFile.arrayBuffer();
+      const bookId = await addBook(title, editAuthor.trim() || "Unknown Author", pendingInfo.totalPages, pendingInfo.coverImage);
+      await savePDFFile(bookId, arrayBuffer);
+      toast.success(`"${title}" added to your library`);
+      resetUploadDialog();
+      setUploadOpen(false);
+    } catch (err) {
+      console.error("Upload error:", err);
+      toast.error("Failed to upload PDF. Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  }, [pendingFile, pendingInfo, editTitle, editAuthor, addBook]);
+
+  // ─── Reset upload dialog state ───
+  const resetUploadDialog = useCallback(() => {
+    setPendingFile(null);
+    setPendingInfo(null);
+    setEditTitle("");
+    setEditAuthor("");
+    setExtracting(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }, []);
 
   const handleFileDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
       setDragActive(false);
       const file = e.dataTransfer.files[0];
-      handleUpload(file);
+      processFile(file);
     },
-    [handleUpload]
+    [processFile]
   );
 
   const handleDrag = useCallback((e: React.DragEvent) => {
@@ -174,7 +226,7 @@ export default function LibraryPage() {
           </p>
         </div>
         <Button
-          onClick={() => setUploadOpen(true)}
+          onClick={() => { resetUploadDialog(); setUploadOpen(true); }}
           className="rounded-xl h-10 font-medium text-sm"
         >
           <Plus className="size-4 mr-1.5" />
@@ -254,7 +306,7 @@ export default function LibraryPage() {
           </div>
           {!librarySearch && libraryFilter === "all" && (
             <Button
-              onClick={() => setUploadOpen(true)}
+              onClick={() => { resetUploadDialog(); setUploadOpen(true); }}
               variant="outline"
               className="rounded-xl h-10 font-medium text-sm"
             >
@@ -392,9 +444,9 @@ export default function LibraryPage() {
         </ScrollArea>
       )}
 
-      {/* ─── Upload Dialog ─── */}
-      <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl">
+      {/* ─── Upload Dialog (two-step) ─── */}
+      <Dialog open={uploadOpen} onOpenChange={(open) => { if (!open) resetUploadDialog(); setUploadOpen(open); }}>
+        <DialogContent className="sm:max-w-md rounded-2xl" onPointerDownOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold">Add a book</DialogTitle>
             <DialogDescription className="text-sm">
@@ -402,45 +454,140 @@ export default function LibraryPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div
-            className={cn(
-              "relative border-2 border-dashed rounded-2xl p-10 flex flex-col items-center gap-4 transition-colors duration-200",
-              dragActive
-                ? "border-foreground/30 bg-muted/50"
-                : "border-border hover:border-border/80 hover:bg-muted/30"
-            )}
-            onDragEnter={handleDrag}
-            onDragLeave={handleDrag}
-            onDragOver={handleDrag}
-            onDrop={handleFileDrop}
-            onClick={() => !uploading && fileInputRef.current?.click()}
-          >
-            <div className="w-12 h-12 rounded-xl bg-muted/60 flex items-center justify-center">
-              {uploading ? (
-                <Loader2 className="size-5 text-muted-foreground animate-spin" />
-              ) : (
-                <Upload className="size-5 text-muted-foreground" />
+          {/* Step 1: File selection */}
+          {!pendingInfo && (
+            <div
+              className={cn(
+                "relative border-2 border-dashed rounded-2xl p-10 flex flex-col items-center gap-4 transition-colors duration-200",
+                dragActive
+                  ? "border-foreground/30 bg-muted/50"
+                  : extracting
+                  ? "border-muted-foreground/20 bg-muted/20"
+                  : "border-border hover:border-border/80 hover:bg-muted/30 cursor-pointer"
               )}
+              onDragEnter={handleDrag}
+              onDragLeave={handleDrag}
+              onDragOver={handleDrag}
+              onDrop={handleFileDrop}
+              onClick={() => !extracting && fileInputRef.current?.click()}
+            >
+              <div className="w-12 h-12 rounded-xl bg-muted/60 flex items-center justify-center">
+                {extracting ? (
+                  <Loader2 className="size-5 text-muted-foreground animate-spin" />
+                ) : (
+                  <Upload className="size-5 text-muted-foreground" />
+                )}
+              </div>
+              <div className="text-center">
+                <p className="font-medium text-sm">
+                  {extracting ? "Reading PDF..." : dragActive ? "Drop PDF here" : "Drag & drop your PDF"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  or click to browse files · .pdf only
+                </p>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) processFile(file);
+                }}
+              />
             </div>
-            <div className="text-center">
-              <p className="font-medium text-sm">
-                {dragActive ? "Drop PDF here" : "Drag & drop your PDF"}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                or click to browse files · .pdf only
-              </p>
+          )}
+
+          {/* Step 2: Edit details & confirm */}
+          {pendingInfo && (
+            <div className="space-y-5">
+              {/* File info card */}
+              <div className="flex gap-4">
+                {/* Cover preview */}
+                <div className="w-16 h-20 rounded-lg overflow-hidden bg-muted/60 shrink-0 border border-border/40">
+                  {pendingInfo.coverImage ? (
+                    <img src={pendingInfo.coverImage} alt="Cover" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <FileText className="size-5 text-muted-foreground/30" />
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0 space-y-1">
+                  <p className="text-sm font-medium truncate">{pendingFile?.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {pendingInfo.totalPages} page{pendingInfo.totalPages !== 1 ? "s" : ""}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {pendingInfo.author ? `by ${pendingInfo.author}` : "No author in PDF metadata"}
+                  </p>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Editable fields */}
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="book-title" className="text-xs font-medium text-muted-foreground">
+                    Book title
+                  </Label>
+                  <div className="relative">
+                    <Pencil className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/50" />
+                    <Input
+                      id="book-title"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      placeholder="Enter book title..."
+                      className="pl-9 rounded-xl h-10"
+                      autoFocus
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="book-author" className="text-xs font-medium text-muted-foreground">
+                    Author
+                  </Label>
+                  <Input
+                    id="book-author"
+                    value={editAuthor}
+                    onChange={(e) => setEditAuthor(e.target.value)}
+                    placeholder="Enter author name..."
+                    className="rounded-xl h-10"
+                  />
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={resetUploadDialog}
+                  className="flex-1 rounded-xl h-10 font-medium text-sm"
+                >
+                  Change file
+                </Button>
+                <Button
+                  onClick={handleConfirmUpload}
+                  disabled={uploading || !editTitle.trim()}
+                  className="flex-1 rounded-xl h-10 font-medium text-sm"
+                >
+                  {uploading ? (
+                    <>
+                      <Loader2 className="size-4 mr-1.5 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="size-4 mr-1.5" />
+                      Add to Library
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleUpload(file);
-              }}
-            />
-          </div>
+          )}
         </DialogContent>
       </Dialog>
 

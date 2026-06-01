@@ -148,3 +148,42 @@
 
 ### Build Status
 ✅ Build successful — no errors.
+
+---
+
+## PDF.js v6 Compatibility + Page Fitting + Book Name Fix (2026-06-01)
+
+### Bug: `doc.destroy is not a function`
+- **Cause**: PDF.js v6 renamed `PDFDocumentProxy.destroy()` to `cleanup()` (returns Promise)
+- **Fix**: Replaced all 4 calls to `doc.destroy()` with `await doc.cleanup()` in `pdf-utils.ts`
+
+### Bug: `cancelled is not defined`
+- **Cause**: `renderSinglePage` callback referenced `cancelled` from wrong scope
+- **Fix**: `renderPageCancellable()` now returns `Promise<boolean>`; ReaderPage checks `if (success)`
+
+### Feature: DPR-Aware Crisp Page Rendering
+- `renderPageCancellable()` now accepts optional `dpr` parameter
+- Canvas buffer scaled by `devicePixelRatio`, CSS dimensions kept at logical size
+- `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` for sharp text on retina displays
+
+### Fix: Page Fitting (Native Reader Layout)
+- Removed `w-full` from canvas — replaced with explicit `style={{ width, height }}` matching pixel dimensions
+- Removed page number labels between pages — clean continuous scroll like native apps
+- Removed `px-4 py-3` padding from page container — pages fill full width
+- Removed 8px gap calculation from scroll tracking — seamless page-to-page
+- Added subtle `shadow-[0_-1px_4px_rgba(0,0,0,0.06)]` between pages for depth
+- Increased IntersectionObserver rootMargin to `300px` for smoother pre-rendering
+- Container width measured without manual padding subtraction
+
+### Feature: Smart Book Naming + Editable Upload Dialog
+- `extractPDFInfo()` now accepts optional `fileName` parameter
+- Title priority: PDF metadata Title → filename (without .pdf) → "Untitled"
+- Author defaults to empty string instead of "Unknown Author" when not in metadata
+- Upload dialog redesigned as two-step flow:
+  1. File selection (drag-and-drop)
+  2. Details form showing cover preview, editable title input, editable author input
+- User can change the file or customize the name before saving
+- "Add to Library" button only enabled when title is non-empty
+
+### Build Status
+✅ Build successful — no errors.

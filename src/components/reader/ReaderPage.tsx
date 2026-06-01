@@ -64,6 +64,13 @@ export default function ReaderPage() {
   const [pageDimensions, setPageDimensions] = useState<Array<{ width: number; height: number }>>([]);
   const [renderedPagesSet, setRenderedPagesSet] = useState<Set<number>>(new Set());
 
+  // ─── Measure container width ───
+  const getContainerWidth = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return 600;
+    return container.clientWidth;
+  }, []);
+
   // ─── Load PDF document ───
   useEffect(() => {
     if (!currentBookId) return;
@@ -73,7 +80,7 @@ export default function ReaderPage() {
       setLoading(true);
       renderedPages.current.clear();
       setRenderedPagesSet(new Set());
-      renderTasks.current.forEach((cancel) => cancel());
+      renderTasks.current.forEach((cancelFn) => cancelFn());
       renderTasks.current.clear();
 
       try {
@@ -95,9 +102,7 @@ export default function ReaderPage() {
         setTotalPages(doc.numPages);
 
         // Get dimensions for all pages to layout placeholders
-        const containerWidth = scrollContainerRef.current
-          ? scrollContainerRef.current.clientWidth - 32
-          : 600;
+        const containerWidth = getContainerWidth();
         const dims: Array<{ width: number; height: number }> = [];
         for (let i = 1; i <= doc.numPages; i++) {
           try {
@@ -140,7 +145,7 @@ export default function ReaderPage() {
       },
       {
         root: scrollContainerRef.current,
-        rootMargin: "200px 0px 200px 0px",
+        rootMargin: "300px 0px 300px 0px",
         threshold: 0.01,
       }
     );
@@ -169,9 +174,7 @@ export default function ReaderPage() {
       renderTasks.current.delete(pageNum);
     }
 
-    const containerWidth = scrollContainerRef.current
-      ? (scrollContainerRef.current.clientWidth - 32) * zoom
-      : 600;
+    const containerWidth = getContainerWidth() * zoom;
 
     const { promise, cancel } = renderPageCancellable(doc, pageNum, canvas, containerWidth);
     renderTasks.current.set(pageNum, cancel);
@@ -183,7 +186,7 @@ export default function ReaderPage() {
       renderedPages.current.add(pageNum);
       setRenderedPagesSet((prev) => new Set([...prev, pageNum]));
     }
-  }, [zoom]);
+  }, [zoom, getContainerWidth]);
 
   // ─── Render pages around a given page number ───
   const renderVisiblePages = useCallback((centerPage: number) => {
@@ -200,10 +203,8 @@ export default function ReaderPage() {
   // ─── Initial render after load ───
   useEffect(() => {
     if (!loading && pageDimensions.length > 0 && pdfDocRef.current) {
-      // Small delay to let DOM settle
       const timer = setTimeout(() => {
         renderVisiblePages(currentPage);
-        // Scroll to initial page position
         scrollToPage(currentPage, false);
       }, 100);
       return () => clearTimeout(timer);
@@ -214,16 +215,12 @@ export default function ReaderPage() {
   // ─── Re-render all visible pages when zoom changes ───
   useEffect(() => {
     if (!loading && pageDimensions.length > 0 && pdfDocRef.current) {
-      // Cancel all in-flight renders
-      renderTasks.current.forEach((cancel) => cancel());
+      renderTasks.current.forEach((cancelFn) => cancelFn());
       renderTasks.current.clear();
       renderedPages.current.clear();
       setRenderedPagesSet(new Set());
 
-      // Re-calculate dimensions
-      const containerWidth = scrollContainerRef.current
-        ? scrollContainerRef.current.clientWidth - 32
-        : 600;
+      const containerWidth = getContainerWidth();
       const dims = pageDimensions.map((_, i) => {
         const baseW = pageDimensions[i]?.width || containerWidth;
         const baseH = pageDimensions[i]?.height || containerWidth * 1.414;
@@ -234,7 +231,6 @@ export default function ReaderPage() {
       });
       setPageDimensions(dims);
 
-      // Re-render visible pages after dimensions update
       const timer = setTimeout(() => {
         renderVisiblePages(currentPage);
       }, 150);
@@ -253,13 +249,13 @@ export default function ReaderPage() {
 
       const scrollTop = container.scrollTop;
       const containerHeight = container.clientHeight;
-      const centerY = scrollTop + containerHeight / 3; // Upper third = "current"
+      const centerY = scrollTop + containerHeight / 3;
 
       let detectedPage = 1;
       let accumulatedHeight = 0;
 
       for (let i = 0; i < pageDimensions.length; i++) {
-        const pageH = (pageDimensions[i]?.height || 800) + 8; // 8px gap
+        const pageH = pageDimensions[i]?.height || 800;
         accumulatedHeight += pageH;
         if (centerY < accumulatedHeight) {
           detectedPage = i + 1;
@@ -269,7 +265,6 @@ export default function ReaderPage() {
 
       setCurrentPage((prev) => {
         if (prev !== detectedPage) {
-          // Debounce goToPage store update
           if (debounceRef.current) clearTimeout(debounceRef.current);
           debounceRef.current = setTimeout(() => {
             goToPage(detectedPage);
@@ -293,7 +288,7 @@ export default function ReaderPage() {
     scrollRestoring.current = true;
     let offset = 0;
     for (let i = 0; i < pageNum - 1 && i < pageDimensions.length; i++) {
-      offset += (pageDimensions[i]?.height || 800) + 8;
+      offset += pageDimensions[i]?.height || 800;
     }
 
     container.scrollTo({
@@ -301,7 +296,6 @@ export default function ReaderPage() {
       behavior: smooth ? "smooth" : "instant",
     });
 
-    // Reset restoring flag after scroll completes
     setTimeout(() => {
       scrollRestoring.current = false;
     }, smooth ? 400 : 50);
@@ -318,7 +312,7 @@ export default function ReaderPage() {
 
   // ─── Handlers ───
   const handleClose = useCallback(async () => {
-    renderTasks.current.forEach((cancel) => cancel());
+    renderTasks.current.forEach((cancelFn) => cancelFn());
     renderTasks.current.clear();
     if (currentBookId) {
       await goToPage(currentPage);
@@ -479,7 +473,7 @@ export default function ReaderPage() {
         )}
       </AnimatePresence>
 
-      {/* ─── Continuous Scroll PDF ─── */}
+      {/* ─── Continuous Scroll PDF — native reading layout ─── */}
       <div
         ref={scrollContainerRef}
         className={cn(
@@ -493,7 +487,7 @@ export default function ReaderPage() {
             <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
-          <div className="flex flex-col items-center py-3 px-4">
+          <div className="flex flex-col items-center">
             {pageDimensions.map((dim, idx) => {
               const pageNum = idx + 1;
               return (
@@ -501,43 +495,35 @@ export default function ReaderPage() {
                   key={`page-${pageNum}`}
                   ref={(el) => setPageRef(pageNum, el)}
                   data-page={pageNum}
-                  className="w-full flex justify-center"
-                  style={{
-                    height: dim ? dim.height + 8 : undefined,
-                    minHeight: dim ? dim.height + 8 : 200,
-                  }}
+                  className="w-full"
+                  style={{ height: dim?.height || undefined }}
                 >
-                  <div className="relative w-full" style={{ maxWidth: dim?.width || 600 }}>
-                    {/* Page number label */}
-                    <div className="flex justify-center py-1">
-                      <span className="text-[10px] text-muted-foreground/50 font-medium tabular-nums">
-                        {pageNum}
-                      </span>
-                    </div>
-                    {/* Canvas placeholder */}
-                    <div className="relative bg-muted/30 rounded-sm overflow-hidden">
-                      <canvas
-                        ref={(el) => setCanvasRef(pageNum, el)}
-                        className={cn(
-                          "w-full block",
-                          resolvedTheme === "dark" ? "brightness-[0.88]" : "",
-                        )}
-                        style={{
-                          height: dim ? dim.height - 4 : "auto",
-                        }}
-                      />
-                      {/* Loading indicator per page */}
-                      {!renderedPagesSet.has(pageNum) && (
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                          <Loader2 className="size-4 text-muted-foreground/30 animate-spin" />
-                        </div>
+                  <div className="relative w-full h-full mx-auto" style={{ maxWidth: dim?.width || 600 }}>
+                    {/* Page shadow — subtle depth between pages */}
+                    <div className="absolute inset-0 rounded-sm shadow-[0_-1px_4px_rgba(0,0,0,0.06)] pointer-events-none" />
+                    {/* Canvas — explicit dimensions to prevent distortion */}
+                    <canvas
+                      ref={(el) => setCanvasRef(pageNum, el)}
+                      className={cn(
+                        "block",
+                        resolvedTheme === "dark" ? "brightness-[0.88]" : "",
                       )}
-                    </div>
+                      style={{
+                        width: dim ? `${dim.width}px` : "100%",
+                        height: dim ? `${dim.height}px` : "auto",
+                      }}
+                    />
+                    {/* Loading spinner per page */}
+                    {!renderedPagesSet.has(pageNum) && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <Loader2 className="size-4 text-muted-foreground/30 animate-spin" />
+                      </div>
+                    )}
                   </div>
                 </div>
               );
             })}
-            {/* Bottom padding */}
+            {/* Bottom spacer */}
             <div className="h-20" />
           </div>
         )}

@@ -57,7 +57,8 @@ export async function getPDFMetadata(data: ArrayBuffer) {
 export async function extractPDFInfo(
   data: ArrayBuffer,
   pageNum: number = 1,
-  maxWidth: number = 300
+  maxWidth: number = 300,
+  fileName?: string
 ) {
   const doc = await loadPDFDocument(data);
   const metadata = await doc.getMetadata();
@@ -76,28 +77,35 @@ export async function extractPDFInfo(
 
   const coverImage = canvas.toDataURL("image/jpeg", 0.8);
 
+  // Title priority: PDF metadata Title > filename (without .pdf) > "Untitled"
+  const pdfTitle = metadata.info?.Title?.trim();
+  const fallbackTitle = fileName ? fileName.replace(/\.pdf$/i, "").trim() : "";
+  const title = pdfTitle || fallbackTitle || "Untitled";
+
+  const author = metadata.info?.Author?.trim() || "";
+
   await doc.cleanup();
   return {
-    title: metadata.info?.Title || "Untitled",
-    author: metadata.info?.Author || "Unknown Author",
+    title,
+    author,
     totalPages: doc.numPages,
     coverImage,
   };
 }
 
-// ─── Page rendering (cancellable) ───
+// ─── Page rendering (cancellable, DPR-aware) ───
 
 /**
  * Render a page from a cached doc onto a canvas.
  * Returns a cancel function that aborts the render in progress.
- * This is critical: PDF.js throws "Cannot use the same canvas during multiple render() operations"
- * if a new render starts before the old one finishes or is cancelled.
+ * Supports device pixel ratio for crisp rendering on retina displays.
  */
 export function renderPageCancellable(
   doc: Awaited<ReturnType<typeof loadPDFDocument>>,
   pageNum: number,
   canvas: HTMLCanvasElement,
-  maxWidth?: number
+  maxWidth?: number,
+  dpr?: number
 ): { promise: Promise<boolean>; cancel: () => void } {
   let cancelled = false;
   let renderTask: any;
@@ -107,15 +115,19 @@ export function renderPageCancellable(
       const page = await doc.getPage(pageNum);
       if (cancelled) return false;
 
+      const effectiveDpr = dpr || window.devicePixelRatio || 1;
       const viewport = page.getViewport({ scale: 1 });
       const scale = maxWidth ? maxWidth / viewport.width : viewport.scale;
       const scaledViewport = page.getViewport({ scale });
 
-      canvas.width = scaledViewport.width;
-      canvas.height = scaledViewport.height;
+      // Set canvas buffer to DPR-scaled dimensions for crisp rendering
+      canvas.width = Math.round(scaledViewport.width * effectiveDpr);
+      canvas.height = Math.round(scaledViewport.height * effectiveDpr);
 
       const ctx = canvas.getContext("2d")!;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // Reset transform and scale for DPR
+      ctx.setTransform(effectiveDpr, 0, 0, effectiveDpr, 0, 0);
+      ctx.clearRect(0, 0, scaledViewport.width, scaledViewport.height);
 
       const task = page.render({ canvasContext: ctx, viewport: scaledViewport });
       renderTask = task;
