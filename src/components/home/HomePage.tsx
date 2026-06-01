@@ -201,25 +201,8 @@ export default function HomePage() {
       <CelebrationAnimation show={hasCompletedBook} />
 
       {/* ═══════════════════════════════════════════════════════════════
-          PREMIUM GREETING HEADER
+          READING HERO
           ═══════════════════════════════════════════════════════════════ */}
-      <motion.div variants={item}>
-        <div className="flex items-end justify-between mb-1">
-          <div>
-            <p className="text-[13px] text-muted-foreground font-medium">
-              {new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-            </p>
-            <h1 className="text-[26px] font-bold tracking-tight mt-0.5">
-              {new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="size-9 rounded-full bg-gradient-to-br from-primary to-orange-400 flex items-center justify-center text-white shadow-lg shadow-primary/20">
-              <Flame className="size-4" />
-            </div>
-          </div>
-        </div>
-      </motion.div>
 
       {/* ═══════════════════════════════════════════════════════════════
           FEATURE 1: ONE-TAP CONTINUE HERO
@@ -227,7 +210,7 @@ export default function HomePage() {
       <motion.div variants={item}>
         {lastReadBook && lastReadBook.status !== "finished" ? (
           <div
-            className="card-lith p-5 md:p-6 cursor-pointer card-hover"
+            className="card-lith p-5 md:p-6 cursor-pointer"
             onClick={() => openBook(lastReadBook.id)}
           >
             <div className="flex gap-4 md:gap-5">
@@ -270,8 +253,8 @@ export default function HomePage() {
 
                 <button
                   className={cn(
-                    "mt-3 w-full brand-gradient text-white rounded-full font-bold text-[14px] py-2.5 px-5 transition-opacity hover:opacity-90 flex items-center justify-center gap-2",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    "mt-3 w-full bg-foreground text-background rounded-xl font-semibold text-[14px] py-2.5 px-5 hover:opacity-80 transition-opacity flex items-center justify-center gap-2",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2"
                   )}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -287,8 +270,8 @@ export default function HomePage() {
         ) : lastReadBook && lastReadBook.status === "finished" ? (
           /* Finished book — clean celebration state */
           <div className="card-lith p-8 flex flex-col items-center gap-4 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-peach flex items-center justify-center">
-              <Trophy className="size-6 text-primary" />
+            <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center">
+              <Trophy className="size-6 text-foreground" />
             </div>
             <div>
               <h3 className="text-base font-semibold">Well done!</h3>
@@ -297,7 +280,7 @@ export default function HomePage() {
               </p>
             </div>
             <button
-              className="brand-gradient text-white rounded-full font-semibold text-[13px] py-2 px-5"
+              className="bg-foreground text-background rounded-xl font-semibold text-[13px] py-2 px-5 hover:opacity-80 transition-opacity"
               onClick={() => setCurrentPage("library")}
             >
               <Library className="size-3.5 mr-1.5 inline" />
@@ -317,7 +300,7 @@ export default function HomePage() {
               </p>
             </div>
             <button
-              className="brand-gradient text-white rounded-full font-semibold text-[13px] py-2 px-5"
+              className="bg-foreground text-background rounded-xl font-semibold text-[13px] py-2 px-5 hover:opacity-80 transition-opacity"
               onClick={() => setCurrentPage("library")}
             >
               <Library className="size-3.5 mr-1.5 inline" />
@@ -374,7 +357,7 @@ export default function HomePage() {
               label: journey.pagesRemaining === 1 ? "Page remaining" : "Pages remaining",
             },
           ].map((stat) => (
-            <div key={stat.label} className="card-lith p-4 flex flex-col items-start gap-2">
+            <div key={stat.label} className="bg-muted/50 rounded-xl p-4 flex flex-col items-start gap-2">
               {stat.icon}
               <p className="text-[18px] font-semibold tracking-tight leading-none tabular-nums">
                 {stat.value}
@@ -393,9 +376,9 @@ export default function HomePage() {
       <motion.div variants={item}>
         <div className="card-lith p-5">
           <div className="flex items-center gap-2.5 mb-4">
-            <Calendar className="size-4 text-primary" />
+            <Calendar className="size-4 text-foreground" />
             <h3 className="text-[14px] font-semibold tracking-tight">Reading Activity</h3>
-            <span className="pill pill-orange ml-1">
+            <span className="pill ml-1">
               {streak.currentStreak} day streak
             </span>
           </div>
@@ -410,7 +393,7 @@ export default function HomePage() {
         {/* ── Feature 3: Reading Momentum ── */}
         <div className="card-lith p-5">
           <div className="flex items-center gap-2.5 mb-4">
-            <Flame className="size-4 text-primary" />
+            <Flame className="size-4 text-foreground" />
             <h3 className="text-[14px] font-semibold tracking-tight">Reading Momentum</h3>
             <span className="ml-auto">
               {momentum.level === "none" && <span className="pill pill-orange">None</span>}
@@ -499,7 +482,7 @@ export default function HomePage() {
                 <p
                   className={cn(
                     "text-[18px] font-semibold tabular-nums",
-                    debt.debt > 0 ? "text-primary" : "text-green-500"
+                    debt.debt > 0 ? "text-foreground font-semibold" : "text-green-500"
                   )}
                 >
                   {debt.debt}
@@ -559,7 +542,7 @@ export default function HomePage() {
           {/* ── Feature 6: Finish Coach ── */}
           <div className="card-lith p-5">
             <div className="flex items-center gap-2.5 mb-4">
-              <Megaphone className="size-4 text-primary" />
+              <Megaphone className="size-4 text-foreground" />
               <h3 className="text-[14px] font-semibold tracking-tight">Finish Coach</h3>
             </div>
 
@@ -596,7 +579,7 @@ export default function HomePage() {
       {abandoned.length > 0 && (
         <motion.div variants={item} className="space-y-3">
           <div className="flex items-center gap-2">
-            <Lightbulb className="size-4 text-primary" />
+            <Lightbulb className="size-4 text-foreground" />
             <h3 className="text-[14px] font-semibold tracking-tight">
               Pick up where you left off
             </h3>
@@ -630,7 +613,7 @@ export default function HomePage() {
                 </div>
 
                 <button
-                  className="pill pill-blue shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+                  className="text-[12px] font-semibold px-3 py-1.5 rounded-lg bg-foreground text-background hover:opacity-80 transition-opacity cursor-pointer"
                   onClick={() => openBook(book.id)}
                 >
                   <RotateCcw className="size-3" />
@@ -649,7 +632,7 @@ export default function HomePage() {
         <motion.div variants={item}>
           <div className="card-lith p-5 space-y-3">
             <div className="flex items-center gap-2.5">
-              <Sparkles className="size-4 text-primary" />
+              <Sparkles className="size-4 text-foreground" />
               <div>
                 <h3 className="text-[14px] font-semibold tracking-tight">Smart Session Resume</h3>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -663,8 +646,7 @@ export default function HomePage() {
             {!recapResult && !recapLoading && (
               <button
                 className={cn(
-                  "w-full py-2.5 rounded-full text-[13px] font-medium border border-primary/30 text-primary",
-                  "hover:bg-primary/5 transition-colors cursor-pointer",
+                  "w-full py-2.5 rounded-xl text-[13px] font-medium bg-muted hover:bg-muted/80 transition-colors cursor-pointer",
                   "flex items-center justify-center gap-2"
                 )}
                 onClick={handleRecap}
@@ -677,7 +659,7 @@ export default function HomePage() {
             {/* Loading state */}
             {recapLoading && (
               <div className="flex items-center justify-center gap-2 py-4">
-                <Loader2 className="size-4 animate-spin text-primary" />
+                <Loader2 className="size-4 animate-spin text-foreground" />
                 <span className="text-[12px] text-muted-foreground font-medium">
                   Generating recap...
                 </span>
@@ -686,11 +668,11 @@ export default function HomePage() {
 
             {/* Recap result — peach-tinted quote block */}
             {recapResult && !recapLoading && (
-              <div className={cn("rounded-2xl p-4 bg-peach border border-primary/10")}>
+              <div className={cn("rounded-2xl p-4 bg-muted")}>
                 <div className="flex items-start gap-2.5">
-                  <Sparkles className="size-4 text-primary mt-0.5 shrink-0" />
+                  <Sparkles className="size-4 text-foreground mt-0.5 shrink-0" />
                   <div className="flex-1">
-                    <p className="text-[11px] font-semibold text-primary uppercase tracking-wider mb-1.5">
+                    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
                       AI Recap
                     </p>
                     <p className="text-[13px] text-foreground leading-relaxed whitespace-pre-wrap">
@@ -794,7 +776,7 @@ export default function HomePage() {
         <div className="card-lith p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
-              <Target className="size-4 text-primary" />
+              <Target className="size-4 text-foreground" />
               <h3 className="text-[14px] font-semibold tracking-tight">Daily Goal</h3>
             </div>
             {goal && (
@@ -825,7 +807,7 @@ export default function HomePage() {
                     cy="50"
                     r={ringRadius}
                     fill="none"
-                    className="stroke-primary"
+                    className="stroke-foreground"
                     strokeWidth="6"
                     strokeLinecap="round"
                     strokeDasharray={ringCircumference}

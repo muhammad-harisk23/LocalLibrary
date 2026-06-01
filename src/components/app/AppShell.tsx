@@ -143,8 +143,8 @@ export default function AppShell() {
       <aside className="hidden lg:flex flex-col w-[260px] min-h-screen bg-card border-r border-border/40 shrink-0 sticky top-0 h-screen overflow-y-auto">
         {/* ── Logo / Brand ── */}
         <div className="flex items-center gap-3 px-6 pt-7 pb-2">
-          <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-sm">
-            <BookOpen className="size-[18px] text-primary-foreground" />
+          <div className="w-9 h-9 rounded-xl bg-foreground flex items-center justify-center">
+            <BookOpen className="size-[18px] text-background" />
           </div>
           <div>
             <h1 className="font-semibold text-[15px] tracking-tight text-foreground leading-none">
@@ -168,14 +168,14 @@ export default function AppShell() {
                 className={cn(
                   "w-full flex items-center gap-3 rounded-xl px-4 py-[10px] text-[13.5px] transition-all duration-150",
                   isActive
-                    ? "bg-primary/10 text-primary font-semibold"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground font-medium"
+                    ? "bg-foreground/[0.06] text-foreground font-semibold"
+                    : "text-muted-foreground hover:bg-foreground/[0.03] hover:text-foreground font-medium"
                 )}
               >
                 <Icon
                   className={cn(
                     "size-[18px] shrink-0 transition-colors",
-                    isActive && "text-primary"
+                    isActive && "text-foreground"
                   )}
                 />
                 <span className="truncate">{item.label}</span>
@@ -187,7 +187,7 @@ export default function AppShell() {
         {/* ── Bottom: Quick Stats ── */}
         <div className="px-4 pb-3">
           <div className="grid grid-cols-2 gap-2 px-1">
-            <div className="rounded-xl bg-muted/50 px-3 py-3">
+            <div className="rounded-xl bg-muted/40 px-3 py-3">
               <p className="text-lg font-bold tracking-tight text-foreground leading-none">
                 {books.length}
               </p>
@@ -195,7 +195,7 @@ export default function AppShell() {
                 Books
               </p>
             </div>
-            <div className="rounded-xl bg-muted/50 px-3 py-3">
+            <div className="rounded-xl bg-muted/40 px-3 py-3">
               <p className="text-lg font-bold tracking-tight text-foreground leading-none">
                 {streak.currentStreak}
               </p>
@@ -232,10 +232,10 @@ export default function AppShell() {
       <header className="lg:hidden sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border/30">
         <div className="flex items-center justify-between px-5 h-[52px]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-sm">
-              <BookOpen className="size-4 text-primary-foreground" />
+            <div className="w-8 h-8 rounded-lg bg-foreground flex items-center justify-center">
+              <BookOpen className="size-4 text-background" />
             </div>
-            <span className="font-semibold text-[15px] tracking-tight text-primary">
+            <span className="font-semibold text-[15px] tracking-tight text-foreground">
               ReadFlow
             </span>
           </div>

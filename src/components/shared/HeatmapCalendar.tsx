@@ -23,21 +23,21 @@ function getIntensity(minutes: number): number {
   return 4;
 }
 
-// Brand-aligned orange/amber heatmap colors
+// Purple-themed heatmap colors
 const CELL_COLORS_LIGHT: Record<number, string> = {
-  0: "#F1F5F9",
-  1: "#FED7AA",
-  2: "#FB923C",
-  3: "#EA580C",
-  4: "#C2410C",
+  0: "#F0F0F5",
+  1: "#E8E0F8",
+  2: "#D4BBF7",
+  3: "#B794F4",
+  4: "#8B5CF6",
 };
 
 const CELL_COLORS_DARK: Record<number, string> = {
-  0: "#292524",
-  1: "#78350F",
-  2: "#B45309",
-  3: "#D97706",
-  4: "#F59E0B",
+  0: "#1C1C1E",
+  1: "#2D1F3D",
+  2: "#3D2B5A",
+  3: "#5B3D8A",
+  4: "#7C4DFF",
 };
 
 export default function HeatmapCalendar({
@@ -149,7 +149,7 @@ export default function HeatmapCalendar({
                 key={i}
                 className="text-[10px] font-medium"
                 style={{
-                  color: isDark ? "#9A8A82" : "#94A3B8",
+                  color: isDark ? "#98989D" : "#8E8E93",
                   position: "relative",
                   left: `${m.col * (cellSize + gap)}px`,
                   width: "45px",
@@ -174,7 +174,7 @@ export default function HeatmapCalendar({
                     width: compact ? 16 : 20,
                     fontSize: compact ? 8 : 9,
                     lineHeight: `${cellSize}px`,
-                    color: isDark ? "#9A8A82" : "#94A3B8",
+                    color: isDark ? "#98989D" : "#8E8E93",
                     textAlign: "right",
                     paddingRight: 4,
                   }}
@@ -213,7 +213,7 @@ export default function HeatmapCalendar({
                             }}
                             onMouseEnter={(e) => {
                               e.currentTarget.style.transform = "scale(1.3)";
-                              e.currentTarget.style.boxShadow = `0 0 0 2px ${isDark ? "#3D302A" : "#E2E8F0"}`;
+                              e.currentTarget.style.boxShadow = `0 0 0 2px ${isDark ? "#38383A" : "#E5E5EA"}`;
                               e.currentTarget.style.zIndex = "10";
                               e.currentTarget.style.position = "relative";
                             }}
@@ -287,7 +287,7 @@ export default function HeatmapCalendar({
                 className="ml-auto font-medium"
                 style={{
                   fontSize: 10,
-                  color: isDark ? "#9A8A82" : "#94A3B8",
+                  color: isDark ? "#98989D" : "#8E8E93",
                 }}
               >
                 {totalDays} active days &middot; {Math.round(totalMinutes / 60)}h{" "}

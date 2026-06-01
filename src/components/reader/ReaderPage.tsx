@@ -102,9 +102,9 @@ function BookmarkPanel({
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
           className="absolute right-0 top-0 bottom-0 w-[300px] z-30 flex flex-col"
           style={{
-            backgroundColor: isDark ? "rgba(26,26,30,0.97)" : "rgba(255,255,255,0.97)",
+            backgroundColor: isDark ? "rgba(28,28,30,0.97)" : "rgba(255,255,255,0.98)",
             backdropFilter: "blur(24px)",
-            borderLeft: `1px solid ${isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"}`,
+            borderLeft: `1px solid ${isDark ? "rgba(56,56,58,0.5)" : "rgba(0,0,0,0.08)"}`,
             boxShadow: isDark
               ? "-8px 0 32px rgba(0,0,0,0.4)"
               : "-8px 0 32px rgba(0,0,0,0.08)",
@@ -882,7 +882,7 @@ export default function ReaderPage() {
         <div className="h-[3px] bg-muted/20">
           <div
             className="h-full transition-all duration-500 ease-out"
-            style={{ width: `${progress}%`, background: 'linear-gradient(90deg, #FF6B35, #FF8C5A)' }}
+            style={{ width: `${progress}%`, background: isDark ? 'linear-gradient(90deg, #F5F5F7, #98989D)' : 'linear-gradient(90deg, #1D1D1F, #636366)' }}
           />
         </div>
       </div>
@@ -1054,7 +1054,7 @@ export default function ReaderPage() {
         className={cn(
           "flex-1 min-w-0 w-full overflow-auto",
           // Reading surface background — visible only in gaps between pages
-          isDark ? "bg-[#1a1412]" : "bg-[#f0ebe6]",
+          isDark ? "bg-[#000000]" : "bg-[#E8E8ED]",
           showControls ? "pt-[46px]" : "pt-0",
           // Bottom padding for floating bottom bar
           "pb-[52px]"
@@ -1090,7 +1090,7 @@ export default function ReaderPage() {
                     <div
                       className="w-full h-full overflow-hidden relative rounded-sm"
                       style={{
-                        backgroundColor: isDark ? "#231c18" : "#ffffff",
+                        backgroundColor: isDark ? "#1C1C1E" : "#ffffff",
                         boxShadow: isDark
                           ? "0 1px 6px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.3)"
                           : "0 1px 3px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.03)",

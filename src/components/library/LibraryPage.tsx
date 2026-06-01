@@ -226,7 +226,7 @@ function BookCard({
                   style={{ width: `${book.progress}%` }}
                 />
               </div>
-              <span className="text-[10px] text-[#FF6B35] font-semibold tabular-nums mt-0.5 inline-block">
+              <span className="text-[10px] text-foreground font-semibold tabular-nums mt-0.5 inline-block">
                 {book.progress}%
               </span>
             </div>
@@ -288,7 +288,7 @@ function CategoryRow({
       {/* Section Header */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2.5">
-          <span className="flex items-center justify-center text-[#FF6B35] dark:text-[#FF8C5A]">
+          <span className="flex items-center justify-center text-foreground">
             {category.icon}
           </span>
           <h2 className="text-base font-semibold tracking-tight">{category.title}</h2>
@@ -296,7 +296,7 @@ function CategoryRow({
         </div>
         <button
           onClick={onSeeAll}
-          className="text-xs font-semibold text-[#FF6B35] dark:text-[#FF8C5A] hover:text-[#E85D2C] dark:hover:text-[#FFB088] transition-colors gap-1 h-8 px-2 inline-flex items-center"
+          className="text-xs font-semibold text-foreground hover:text-foreground/60 transition-colors gap-1 h-8 px-2 inline-flex items-center"
         >
           See All
           <ChevronRight className="size-3.5" />
@@ -400,7 +400,7 @@ function FullGridView({
       </div>
 
       <div className="flex items-center gap-2.5 px-1">
-        <span className="flex items-center justify-center text-[#FF6B35] dark:text-[#FF8C5A]">
+        <span className="flex items-center justify-center text-foreground">
           {category.icon}
         </span>
         <h2 className="text-base font-semibold tracking-tight">{category.title}</h2>
@@ -545,7 +545,7 @@ function GraveyardSection({
             variant="outline"
             size="sm"
             onClick={onCleanAll}
-            className="text-xs font-medium h-8 px-3 rounded-xl text-[#FF6B35] dark:text-[#FF8C5A] border-[#FF6B35]/30 dark:border-[#FF8C5A]/30 hover:bg-[#FFF0EB] dark:hover:bg-[#3D2A1E]"
+            className="text-xs font-medium h-8 px-3 rounded-xl text-foreground border-border hover:bg-muted"
           >
             <Archive className="size-3 mr-1.5" />
             Archive All
@@ -614,7 +614,7 @@ function GraveyardSection({
                       variant="outline"
                       size="sm"
                       onClick={() => onArchive(book.id, book.title)}
-                      className="text-[11px] h-7 w-7 p-0 rounded-lg text-[#FF6B35] dark:text-[#FF8C5A] border-[#FF6B35]/30 dark:border-[#FF8C5A]/30 hover:bg-[#FFF0EB] dark:hover:bg-[#3D2A1E]"
+                      className="text-[11px] h-7 w-7 p-0 rounded-lg text-foreground border-border hover:bg-muted"
                     >
                       <Archive className="size-3" />
                     </Button>
@@ -828,7 +828,7 @@ export default function LibraryPage() {
             resetUploadDialog();
             setUploadOpen(true);
           }}
-          className="brand-gradient text-white rounded-xl h-10 font-medium text-sm hover:opacity-90 transition-opacity"
+          className="bg-foreground text-background rounded-xl h-10 font-medium text-sm hover:opacity-80 transition-opacity"
         >
           <Plus className="size-4 mr-1.5" />
           Add Book
@@ -870,8 +870,8 @@ export default function LibraryPage() {
                 className={cn(
                   "text-xs font-medium rounded-full px-3.5 h-8 transition-all duration-200",
                   libraryFilter === f.value
-                    ? "brand-gradient text-white shadow-sm"
-                    : "text-muted-foreground hover:bg-[#F7FAFC] dark:hover:bg-[#2D221C]"
+                    ? "bg-foreground text-background shadow-sm"
+                    : "text-muted-foreground hover:bg-muted transition-colors"
                 )}
               >
                 {f.label}
@@ -880,13 +880,13 @@ export default function LibraryPage() {
           </div>
 
           {/* View Toggle */}
-          <div className="flex bg-[#F7FAFC] dark:bg-[#2D221C] rounded-xl p-0.5">
+          <div className="flex bg-muted/60 rounded-xl p-0.5">
             <button
               onClick={() => setLibraryView("grid")}
               className={cn(
                 "p-2 rounded-lg transition-all duration-150",
                 libraryView === "grid"
-                  ? "bg-white dark:bg-[#231C18] shadow-sm text-foreground"
+                  ? "bg-card shadow-sm text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -897,7 +897,7 @@ export default function LibraryPage() {
               className={cn(
                 "p-2 rounded-lg transition-all duration-150",
                 libraryView === "list"
-                  ? "bg-white dark:bg-[#231C18] shadow-sm text-foreground"
+                  ? "bg-card shadow-sm text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -915,8 +915,8 @@ export default function LibraryPage() {
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center justify-center py-20 gap-4"
         >
-          <div className="w-14 h-14 rounded-2xl bg-[#FFF0EB] dark:bg-[#3D2A1E] flex items-center justify-center">
-            <BookOpen className="size-6 text-[#FF6B35] dark:text-[#FF8C5A]" />
+          <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center">
+            <BookOpen className="size-6 text-foreground" />
           </div>
           <div className="text-center space-y-1">
             <h3 className="text-base font-semibold">No books yet</h3>
@@ -930,7 +930,7 @@ export default function LibraryPage() {
               setUploadOpen(true);
             }}
             variant="outline"
-            className="rounded-xl h-10 font-medium text-sm border-[#FF6B35]/30 text-[#FF6B35] dark:text-[#FF8C5A] hover:bg-[#FFF0EB] dark:hover:bg-[#3D2A1E]"
+            className="rounded-xl h-10 font-medium text-sm border-border text-foreground hover:bg-muted"
           >
             <Upload className="size-4 mr-2" />
             Upload PDF
@@ -1017,10 +1017,10 @@ export default function LibraryPage() {
               className={cn(
                 "card-lith border-2 border-dashed rounded-2xl p-10 flex flex-col items-center gap-4 transition-all duration-200",
                 dragActive
-                  ? "border-[#FF6B35]/40 bg-[#FFF0EB]/50 dark:bg-[#3D2A1E]/50"
+                  ? "border-foreground/20 bg-muted/50"
                   : extracting
-                    ? "border-[#E2E8F0]/60 dark:border-[#3D302A]/60 bg-[#F7FAFC]/30 dark:bg-[#2D221C]/30"
-                    : "border-[#E2E8F0] dark:border-[#3D302A] hover:border-[#FF6B35]/30 cursor-pointer"
+                    ? "border-border/60 bg-muted/30"
+                    : "border-border hover:border-foreground/20 cursor-pointer"
               )}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
@@ -1028,11 +1028,11 @@ export default function LibraryPage() {
               onDrop={handleFileDrop}
               onClick={() => !extracting && fileInputRef.current?.click()}
             >
-              <div className="w-12 h-12 rounded-xl bg-[#FFF0EB] dark:bg-[#3D2A1E] flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
                 {extracting ? (
-                  <Loader2 className="size-5 text-[#FF6B35] dark:text-[#FF8C5A] animate-spin" />
+                  <Loader2 className="size-5 text-foreground animate-spin" />
                 ) : (
-                  <Upload className="size-5 text-[#FF6B35] dark:text-[#FF8C5A]" />
+                  <Upload className="size-5 text-foreground" />
                 )}
               </div>
               <div className="text-center">

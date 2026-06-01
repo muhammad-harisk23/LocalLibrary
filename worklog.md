@@ -1,17 +1,21 @@
 ---
-Task ID: 1
+Task ID: 2
 Agent: main
-Task: Fix PDF page fitting, add heatmap to dashboard, premium dashboard styling
+Task: Complete UI redesign to remove AI-generated look, based on reference image
 
 Work Log:
-- Fixed ResizeObserver dependency loop in ReaderPage.tsx — replaced [containerWidth] dependency with ref-based approach
-- Fixed scroll container classes: added min-w-0 w-full to prevent flex overflow
-- Fixed page wrapper: replaced flex justify-center with w-full and added maxWidth: "100%"
-- Added HeatmapCalendar component import and section to HomePage.tsx dashboard
-- Updated .dark .card-lith in globals.css with glassmorphism effects, deeper shadows, warmer gradients
-- Added premium greeting header with time-based greeting and gradient avatar to HomePage
+- Analyzed reference image with VLM: cool gray bg (#F5F5F7), white cards with shadow-only (no borders), Apple-inspired dark mode (true black #000000)
+- Completely rewrote globals.css: new light theme (cool gray #F5F5F7 bg, #1D1D1F foreground), new dark theme (true black #000000, #1C1C1E cards), removed all Lith utilities, replaced with clean shadow-only cards, flat buttons, muted pills
+- Restyled HomePage.tsx: removed greeting header, flat CTA buttons (bg-foreground instead of gradients), foreground-colored icons, muted stat cards
+- Restyled AppShell.tsx: foreground-colored logo, neutral active nav states, clean sidebar
+- Restyled LibraryPage.tsx: flat "Add Book" button, neutral filter pills, foreground-colored category icons
+- Updated HeatmapCalendar.tsx: purple gradient cell colors (light/dark), cool hover ring colors
+- Updated ReaderPage.tsx: cool gray reading surface, dark/foreground progress bar, Apple-style dark bookmark panel
 
 Stage Summary:
 - Build passes with zero errors
-- All 3 issues fixed: page fitting, heatmap, premium dashboard
-- Files modified: ReaderPage.tsx, HomePage.tsx, globals.css
+- Complete UI redesign from warm orange Lith theme to cool gray Apple-inspired minimalist design
+- Key principle: foreground color (near-black/white) for interactions instead of orange accent everywhere
+- Cards use shadow-only (no borders) — key anti-AI-pattern
+- Flat buttons instead of gradients — another key anti-AI-pattern
+- Files modified: globals.css, HomePage.tsx, AppShell.tsx, LibraryPage.tsx, HeatmapCalendar.tsx, ReaderPage.tsx

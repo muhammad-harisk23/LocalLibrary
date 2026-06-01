@@ -42,103 +42,103 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  /* Lith-style brand colors */
+  /* Brand colors */
   --color-brand: #FF6B35;
   --color-brand-light: #FFF0EB;
   --color-brand-dark: #E85D2C;
   --color-blue: #3B82F6;
-  --color-blue-light: #EFF6FF;
+  --color-blue-light: #E8F0FE;
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Light Theme — Lith-inspired: warm peach bg, orange accent, clean whites
+   Light Theme — Apple-inspired: cool gray bg, clean whites
    ═══════════════════════════════════════════════════════════════ */
 :root {
   --radius: 0.75rem;
-  --background: #FFFAF7;
-  --foreground: #2D3748;
+  --background: #F5F5F7;
+  --foreground: #1D1D1F;
   --card: #FFFFFF;
-  --card-foreground: #2D3748;
+  --card-foreground: #1D1D1F;
   --popover: #FFFFFF;
-  --popover-foreground: #2D3748;
+  --popover-foreground: #1D1D1F;
   --primary: #FF6B35;
   --primary-foreground: #FFFFFF;
-  --secondary: #FFF0EB;
-  --secondary-foreground: #C05621;
-  --muted: #F7FAFC;
-  --muted-foreground: #718096;
-  --accent: #FFF0EB;
-  --accent-foreground: #C05621;
-  --destructive: #E53E3E;
-  --border: #E2E8F0;
-  --input: #E2E8F0;
+  --secondary: #F5F5F7;
+  --secondary-foreground: #1D1D1F;
+  --muted: #E8E8ED;
+  --muted-foreground: #8E8E93;
+  --accent: #F5F5F7;
+  --accent-foreground: #1D1D1F;
+  --destructive: #FF3B30;
+  --border: #E5E5EA;
+  --input: #E5E5EA;
   --ring: #FF6B35;
   --chart-1: #FF6B35;
   --chart-2: #3B82F6;
   --chart-3: #48BB78;
-  --chart-4: #ED8936;
-  --chart-5: #9F7AEA;
+  --chart-4: #8B5CF6;
+  --chart-5: #F59E0B;
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #2D3748;
-  --sidebar-primary: #FF6B35;
+  --sidebar-foreground: #1D1D1F;
+  --sidebar-primary: #1D1D1F;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #FFF0EB;
-  --sidebar-accent-foreground: #C05621;
-  --sidebar-border: #E2E8F0;
+  --sidebar-accent: #F5F5F7;
+  --sidebar-accent-foreground: #1D1D1F;
+  --sidebar-border: #E5E5EA;
   --sidebar-ring: #FF6B35;
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Dark Theme — Premium warm with subtle depth
+   Dark Theme — True dark, Apple-inspired
    ═══════════════════════════════════════════════════════════════ */
 .dark {
-  --background: #18120E;
-  --foreground: #F0E4DE;
-  --card: #221B16;
-  --card-foreground: #F0E4DE;
-  --popover: #221B16;
-  --popover-foreground: #F0E4DE;
+  --background: #000000;
+  --foreground: #F5F5F7;
+  --card: #1C1C1E;
+  --card-foreground: #F5F5F7;
+  --popover: #1C1C1E;
+  --popover-foreground: #F5F5F7;
   --primary: #FF8C5A;
-  --primary-foreground: #1A1412;
-  --secondary: #2C231C;
+  --primary-foreground: #000000;
+  --secondary: #2C2C2E;
   --secondary-foreground: #FF8C5A;
-  --muted: #2C231C;
-  --muted-foreground: #A89890;
-  --accent: #2C231C;
+  --muted: #2C2C2E;
+  --muted-foreground: #98989D;
+  --accent: #2C2C2E;
   --accent-foreground: #FF8C5A;
-  --destructive: #FC8181;
-  --border: #3A2E26;
-  --input: #3A2E26;
+  --destructive: #FF453A;
+  --border: #38383A;
+  --input: #38383A;
   --ring: #FF8C5A;
   --chart-1: #FF8C5A;
-  --chart-2: #63B3ED;
-  --chart-3: #68D391;
-  --chart-4: #F6AD55;
-  --chart-5: #B794F4;
-  --sidebar: #1C1511;
-  --sidebar-foreground: #F0E4DE;
-  --sidebar-primary: #FF8C5A;
-  --sidebar-primary-foreground: #1A1412;
-  --sidebar-accent: #2C231C;
-  --sidebar-accent-foreground: #FF8C5A;
-  --sidebar-border: #3A2E26;
+  --chart-2: #6CB4EE;
+  --chart-3: #34C759;
+  --chart-4: #B794F4;
+  --chart-5: #FFD60A;
+  --sidebar: #000000;
+  --sidebar-foreground: #F5F5F7;
+  --sidebar-primary: #F5F5F7;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #2C2C2E;
+  --sidebar-accent-foreground: #F5F5F7;
+  --sidebar-border: #38383A;
   --sidebar-ring: #FF8C5A;
 }
 
-/* ── Scrollbar — thin, warm ── */
-::-webkit-scrollbar { width: 5px; height: 5px; }
+/* ── Scrollbar — thin, cool ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #E2E8F0; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #CBD5E0; }
-.dark ::-webkit-scrollbar-thumb { background: #3D302A; }
-.dark ::-webkit-scrollbar-thumb:hover { background: #4A3D35; }
+::-webkit-scrollbar-thumb { background: #D1D1D6; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #A2A2A9; }
+.dark ::-webkit-scrollbar-thumb { background: #38383A; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #48484A; }
 
 /* ── Smooth scroll ── */
 html { scroll-behavior: smooth; }
 
-/* ── Warm orange selection ── */
-::selection { background: #FF6B3533; color: #2D3748; }
-.dark ::selection { background: #FF8C5A33; color: #F5E6E0; }
+/* ── Selection ── */
+::selection { background: rgba(255,107,53,0.15); color: #1D1D1F; }
+.dark ::selection { background: rgba(255,140,90,0.2); color: #F5F5F7; }
 
 @layer base {
   * {
@@ -152,159 +152,103 @@ html { scroll-behavior: smooth; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Lith-style Utilities
+   Utility Classes — Apple-inspired, clean, minimal
    ═══════════════════════════════════════════════════════════════ */
 @layer utilities {
-  /* Card with very soft shadow — Lith style */
+  /* Card — shadow only, NO border */
   .card-lith {
     background: #FFFFFF;
-    border-radius: 16px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-    border: 1px solid rgba(226, 232, 240, 0.5);
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03);
+    border: none;
   }
   .dark .card-lith {
-    background: linear-gradient(145deg, rgba(40, 32, 26, 0.85), rgba(30, 23, 18, 0.92));
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 160, 100, 0.06);
-    border-color: rgba(70, 55, 44, 0.5);
-    backdrop-filter: blur(12px);
+    background: #1C1C1E;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2), 0 4px 16px rgba(0,0,0,0.15);
+    border: 1px solid rgba(56, 56, 58, 0.5);
   }
 
-  /* Brand orange gradient */
+  /* Button — flat, no gradient */
   .brand-gradient {
-    background: linear-gradient(135deg, #FF6B35, #FF8C5A);
+    background: #1D1D1F;
+    color: #FFFFFF;
   }
   .dark .brand-gradient {
-    background: linear-gradient(135deg, #FF8C5A, #FFB088);
+    background: #F5F5F7;
+    color: #1D1D1F;
   }
 
-  /* Soft peach background for sections */
+  /* Secondary background */
   .bg-peach {
-    background: #FFF5F0;
+    background: #F5F5F7;
   }
   .dark .bg-peach {
-    background: #1E1714;
+    background: #1C1C1E;
   }
 
-  /* Progress bar — orange, rounded */
+  /* Progress bar */
   .progress-bar-lith {
-    background: linear-gradient(90deg, #FF6B35, #FF8C5A);
+    background: #1D1D1F;
     border-radius: 999px;
-    height: 4px;
+    height: 3px;
+  }
+  .dark .progress-bar-lith {
+    background: #F5F5F7;
   }
 
-  /* Subtle card hover lift */
+  /* Card hover — subtle lift */
   .card-hover {
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
   .card-hover:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
   }
   .dark .card-hover:hover {
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 140, 90, 0.05);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
   }
 
-  /* Rating stars orange */
-  .star-filled {
-    color: #F6AD55;
-  }
-  .star-empty {
-    color: #E2E8F0;
-  }
+  /* Tab active */
+  .tab-active { color: #1D1D1F; }
+  .dark .tab-active { color: #F5F5F7; }
+  .tab-inactive { color: #8E8E93; }
+  .dark .tab-inactive { color: #636366; }
 
-  /* Bottom tab bar active */
-  .tab-active {
-    color: #FF6B35;
-  }
-  .dark .tab-active {
-    color: #FF8C5A;
-  }
-  .tab-inactive {
-    color: #A0AEC0;
-  }
-  .dark .tab-inactive {
-    color: #9A8A82;
-  }
-
-  /* Floating Action Button */
-  .fab {
-    width: 48px;
-    height: 48px;
-    border-radius: 16px;
-    background: #3B82F6;
-    color: white;
-    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-  }
-  .fab:hover {
-    transform: scale(1.05);
-    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
-  }
-  .fab:active {
-    transform: scale(0.95);
-  }
-
-  /* Search bar — Lith style */
+  /* Search bar */
   .search-lith {
-    background: #F7FAFC;
-    border: 1px solid #E2E8F0;
+    background: #E8E8ED;
+    border: none;
     border-radius: 12px;
-    transition: border-color 0.2s, box-shadow 0.2s;
   }
   .search-lith:focus-within {
-    border-color: #FF6B35;
-    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+    background: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(0,0,0,0.06);
   }
   .dark .search-lith {
-    background: #2D221C;
-    border-color: #3D302A;
+    background: #2C2C2E;
   }
   .dark .search-lith:focus-within {
-    border-color: #FF8C5A;
-    box-shadow: 0 0 0 3px rgba(255, 140, 90, 0.15);
+    background: #1C1C1E;
+    box-shadow: 0 0 0 3px rgba(56,56,58,0.5);
   }
 
-  /* Badge/pill */
+  /* Pill/badge — muted, not colorful */
   .pill {
-    padding: 4px 10px;
-    border-radius: 8px;
-    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    background: #F5F5F7;
+    color: #636366;
   }
-  .pill-orange {
-    background: #FFF0EB;
-    color: #C05621;
-  }
-  .pill-blue {
-    background: #EFF6FF;
-    color: #2563EB;
-  }
-  .pill-green {
-    background: #F0FFF4;
-    color: #276749;
-  }
-  .dark .pill-orange { background: rgba(255, 140, 90, 0.12); color: #FF8C5A; }
-  .dark .pill-blue { background: rgba(99, 179, 237, 0.12); color: #63B3ED; }
-  .dark .pill-green { background: rgba(104, 211, 145, 0.12); color: #68D391; }
-
-  /* Premium dark card ambient glow */
-  .dark .card-glow {
-    box-shadow: 0 0 40px rgba(255, 140, 90, 0.03), 0 2px 12px rgba(0, 0, 0, 0.2);
-  }
-
-  /* Subtle noise texture overlay for dark mode depth */
-  .dark .card-lith::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: radial-gradient(ellipse at 20% 20%, rgba(255, 140, 90, 0.02) 0%, transparent 60%);
-    pointer-events: none;
-  }
+  .pill-orange { background: #FFF0EB; color: #C05621; }
+  .pill-blue { background: #E8F0FE; color: #1D63ED; }
+  .pill-green { background: #E8F9ED; color: #1B8A3D; }
+  .dark .pill { background: #2C2C2E; color: #98989D; }
+  .dark .pill-orange { background: rgba(255,140,90,0.12); color: #FF8C5A; }
+  .dark .pill-blue { background: rgba(59,130,246,0.12); color: #6CB4EE; }
+  .dark .pill-green { background: rgba(52,199,89,0.12); color: #34C759; }
 }
