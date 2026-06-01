@@ -42,3 +42,26 @@ Stage Summary:
 - UI has a distinctive warm personality with emerald-teal brand accents
 - All fake data concern resolved — all data is real from IndexedDB
 - Build passes successfully
+
+---
+Task ID: 2
+Agent: Super Z (main)
+Task: Fix PDF pages not fitting screen edge-to-edge + fix pages read inaccuracy
+
+Work Log:
+- Analyzed screenshot with VLM — confirmed pages have significant whitespace on left, right, top
+- Root cause: inner wrapper div had `px-2 md:px-4` horizontal padding and `py-3 md:py-4` vertical padding
+- Also had `mb-2 md:mb-3` between pages adding extra gap
+- Removed inner wrapper div entirely, pages now render directly inside scroll container
+- Pages use `margin: 0 auto` for centering if narrower than viewport (shouldn't happen normally)
+- Removed page number labels (were below pages with absolute positioning causing layout issues)
+- Removed `border-radius` from pages for cleaner native feel
+- Reduced top padding when controls hidden to `pt-0` (was `pt-1`)
+- Changed reading surface color to slightly darker `#d4d2cc` (was `#e8e6e1`) for better contrast
+- Fixed pages read accuracy: changed `Math.abs(page - book.currentPage)` to `Math.max(0, page - book.currentPage)` in goToPage
+- This ensures backward scrolling doesn't inflate pages read count — only forward movement counts
+
+Stage Summary:
+- PDF pages now fill entire screen edge-to-edge, no horizontal whitespace
+- Pages read count is now accurate — only forward navigation counts as pages read
+- Build passes successfully

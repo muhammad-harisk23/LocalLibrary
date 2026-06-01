@@ -19,8 +19,6 @@ import {
   RotateCw,
   RotateCcw,
   Pause,
-  Play,
-  BookOpen,
 } from "lucide-react";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
 
@@ -606,9 +604,9 @@ export default function ReaderPage() {
         ref={scrollContainerRef}
         className={cn(
           "flex-1 overflow-auto",
-          // Reading surface background — slightly different from page bg
-          isDark ? "bg-[#1a1a1e]" : "bg-[#e8e6e1]",
-          showControls ? "pt-12" : "pt-1"
+          // Reading surface background — visible only in gaps between pages
+          isDark ? "bg-[#1a1a1e]" : "bg-[#d4d2cc]",
+          showControls ? "pt-[46px]" : "pt-0"
         )}
       >
         {loading ? (
@@ -617,7 +615,7 @@ export default function ReaderPage() {
             <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
-          <div className="flex flex-col items-center py-3 md:py-4 px-2 md:px-4">
+          <>
             {pageDimensions.map((dim, idx) => {
               const pageNum = idx + 1;
               return (
@@ -625,21 +623,21 @@ export default function ReaderPage() {
                   key={`page-${pageNum}`}
                   ref={(el) => setPageRef(pageNum, el)}
                   data-page={pageNum}
-                  className="relative mb-2 md:mb-3"
+                  className="relative"
                   style={{
                     width: dim ? `${dim.width}px` : "100%",
                     height: dim ? `${dim.height}px` : undefined,
+                    margin: "0 auto", // center horizontally if page narrower than viewport
                   }}
                 >
                   {/* ─── Paper-like page with shadow ─── */}
                   <div
-                    className="w-full h-full overflow-hidden"
+                    className="w-full h-full overflow-hidden relative"
                     style={{
                       backgroundColor: isDark ? "#2a2a2e" : "#ffffff",
                       boxShadow: isDark
-                        ? "0 2px 8px rgba(0,0,0,0.4), 0 0 1px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.2)"
-                        : "0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04), 0 12px 28px rgba(0,0,0,0.06)",
-                      borderRadius: "2px",
+                        ? "0 1px 6px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.3)"
+                        : "0 1px 4px rgba(0,0,0,0.08), 0 3px 10px rgba(0,0,0,0.05), 0 8px 20px rgba(0,0,0,0.04)",
                     }}
                   >
                     <canvas
@@ -656,21 +654,11 @@ export default function ReaderPage() {
                       </div>
                     )}
                   </div>
-
-                  {/* Page number label */}
-                  <div
-                    className={cn(
-                      "absolute -bottom-5 left-1/2 -translate-x-1/2 text-[10px] font-medium tabular-nums pointer-events-none",
-                      isDark ? "text-white/15" : "text-black/15"
-                    )}
-                  >
-                    {pageNum}
-                  </div>
                 </div>
               );
             })}
-            <div className="h-16" />
-          </div>
+            <div className="h-12" />
+          </>
         )}
       </div>
 

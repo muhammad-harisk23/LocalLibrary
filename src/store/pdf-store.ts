@@ -292,7 +292,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!book) return;
 
     const progress = Math.round((page / book.totalPages) * 100);
-    const pagesRead = Math.abs(page - book.currentPage);
+    // Only count FORWARD page movement as "pages read"
+    // Backward navigation (re-reading) should not inflate the count
+    const pagesRead = Math.max(0, page - book.currentPage);
 
     const updated = {
       ...book,
