@@ -89,39 +89,39 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Dark Theme — Deep warm with orange glow
+   Dark Theme — Premium warm with subtle depth
    ═══════════════════════════════════════════════════════════════ */
 .dark {
-  --background: #1A1412;
-  --foreground: #F5E6E0;
-  --card: #231C18;
-  --card-foreground: #F5E6E0;
-  --popover: #231C18;
-  --popover-foreground: #F5E6E0;
+  --background: #18120E;
+  --foreground: #F0E4DE;
+  --card: #221B16;
+  --card-foreground: #F0E4DE;
+  --popover: #221B16;
+  --popover-foreground: #F0E4DE;
   --primary: #FF8C5A;
   --primary-foreground: #1A1412;
-  --secondary: #2D221C;
+  --secondary: #2C231C;
   --secondary-foreground: #FF8C5A;
-  --muted: #2D221C;
-  --muted-foreground: #9A8A82;
-  --accent: #2D221C;
+  --muted: #2C231C;
+  --muted-foreground: #A89890;
+  --accent: #2C231C;
   --accent-foreground: #FF8C5A;
   --destructive: #FC8181;
-  --border: #3D302A;
-  --input: #3D302A;
+  --border: #3A2E26;
+  --input: #3A2E26;
   --ring: #FF8C5A;
   --chart-1: #FF8C5A;
   --chart-2: #63B3ED;
   --chart-3: #68D391;
   --chart-4: #F6AD55;
   --chart-5: #B794F4;
-  --sidebar: #1E1714;
-  --sidebar-foreground: #F5E6E0;
+  --sidebar: #1C1511;
+  --sidebar-foreground: #F0E4DE;
   --sidebar-primary: #FF8C5A;
   --sidebar-primary-foreground: #1A1412;
-  --sidebar-accent: #2D221C;
+  --sidebar-accent: #2C231C;
   --sidebar-accent-foreground: #FF8C5A;
-  --sidebar-border: #3D302A;
+  --sidebar-border: #3A2E26;
   --sidebar-ring: #FF8C5A;
 }
 
@@ -163,9 +163,9 @@ html { scroll-behavior: smooth; }
     border: 1px solid rgba(226, 232, 240, 0.5);
   }
   .dark .card-lith {
-    background: #231C18;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
-    border-color: rgba(61, 48, 42, 0.5);
+    background: linear-gradient(145deg, rgba(34, 27, 22, 0.9), rgba(28, 21, 17, 0.95));
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 140, 90, 0.03);
+    border-color: rgba(58, 46, 38, 0.6);
   }
 
   /* Brand orange gradient */
@@ -200,7 +200,7 @@ html { scroll-behavior: smooth; }
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
   }
   .dark .card-hover:hover {
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 140, 90, 0.05);
   }
 
   /* Rating stars orange */
@@ -288,7 +288,22 @@ html { scroll-behavior: smooth; }
     background: #F0FFF4;
     color: #276749;
   }
-  .dark .pill-orange { background: #3D2A1E; color: #FF8C5A; }
-  .dark .pill-blue { background: #1A2535; color: #63B3ED; }
-  .dark .pill-green { background: #1A2D1A; color: #68D391; }
+  .dark .pill-orange { background: rgba(255, 140, 90, 0.12); color: #FF8C5A; }
+  .dark .pill-blue { background: rgba(99, 179, 237, 0.12); color: #63B3ED; }
+  .dark .pill-green { background: rgba(104, 211, 145, 0.12); color: #68D391; }
+
+  /* Premium dark card ambient glow */
+  .dark .card-glow {
+    box-shadow: 0 0 40px rgba(255, 140, 90, 0.03), 0 2px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Subtle noise texture overlay for dark mode depth */
+  .dark .card-lith::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(ellipse at 20% 20%, rgba(255, 140, 90, 0.02) 0%, transparent 60%);
+    pointer-events: none;
+  }
 }

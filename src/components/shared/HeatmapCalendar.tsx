@@ -1,13 +1,18 @@
 "use client";
 
-import { useMemo } from "react";
-import { format, subDays, startOfWeek, addDays, getDay } from "date-fns";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useMemo, useState } from "react";
+import { format, subDays, getDay } from "date-fns";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { DailyStats } from "@/lib/types";
 
 interface HeatmapCalendarProps {
   dailyStats: DailyStats[];
   days?: number;
+  compact?: boolean;
 }
 
 function getIntensity(minutes: number): number {
@@ -18,15 +23,47 @@ function getIntensity(minutes: number): number {
   return 4;
 }
 
-const INTENSITY_COLORS: Record<number, string> = {
-  0: "bg-muted/50 dark:bg-muted/20",
-  1: "bg-amber-200 dark:bg-amber-900/60",
-  2: "bg-amber-400 dark:bg-amber-700",
-  3: "bg-amber-600 dark:bg-amber-500",
-  4: "bg-amber-800 dark:bg-amber-300",
+// Brand-aligned orange/amber heatmap colors
+const CELL_COLORS_LIGHT: Record<number, string> = {
+  0: "#F1F5F9",
+  1: "#FED7AA",
+  2: "#FB923C",
+  3: "#EA580C",
+  4: "#C2410C",
 };
 
-export default function HeatmapCalendar({ dailyStats, days = 90 }: HeatmapCalendarProps) {
+const CELL_COLORS_DARK: Record<number, string> = {
+  0: "#292524",
+  1: "#78350F",
+  2: "#B45309",
+  3: "#D97706",
+  4: "#F59E0B",
+};
+
+export default function HeatmapCalendar({
+  dailyStats,
+  days = 90,
+  compact = false,
+}: HeatmapCalendarProps) {
+  const [isDark, setIsDark] = useState(false);
+
+  // Detect dark mode
+  useMemo(() => {
+    if (typeof window !== "undefined") {
+      setIsDark(document.documentElement.classList.contains("dark"));
+      const observer = new MutationObserver(() => {
+        setIsDark(document.documentElement.classList.contains("dark"));
+      });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+      return () => observer.disconnect();
+    }
+  }, []);
+
+  const colors = isDark ? CELL_COLORS_DARK : CELL_COLORS_LIGHT;
+
   const statsMap = useMemo(() => {
     const map: Record<string, number> = {};
     for (const s of dailyStats) {
@@ -88,77 +125,176 @@ export default function HeatmapCalendar({ dailyStats, days = 90 }: HeatmapCalend
     return result;
   }, [cells]);
 
-  const dayLabels = ["Mon", "", "Wed", "", "Fri", "", ""];
+  const cellSize = compact ? 10 : 13;
+  const gap = compact ? 2.5 : 3;
+  const dayLabels = ["M", "", "W", "", "F", "", ""];
+
+  // Count totals
+  const totalDays = useMemo(() => {
+    return cells.filter((c) => c.minutes > 0).length;
+  }, [cells]);
+
+  const totalMinutes = useMemo(() => {
+    return cells.reduce((sum, c) => sum + c.minutes, 0);
+  }, [cells]);
 
   return (
-    <div className="overflow-x-auto">
-      <div className="inline-flex flex-col gap-1 min-w-fit">
-        {/* Month labels */}
-        <div className="flex gap-[3px] ml-8">
-          {monthLabels.map((m, i) => (
-            <div
-              key={i}
-              className="text-[10px] text-muted-foreground"
+    <div className="w-full">
+      <div className="overflow-x-auto pb-1">
+        <div className="inline-flex flex-col gap-0.5 min-w-fit">
+          {/* Month labels row */}
+          <div className="flex gap-[3px]" style={{ marginLeft: compact ? 22 : 28 }}>
+            {monthLabels.map((m, i) => (
+              <div
+                key={i}
+                className="text-[10px] font-medium"
+                style={{
+                  color: isDark ? "#9A8A82" : "#94A3B8",
+                  position: "relative",
+                  left: `${m.col * (cellSize + gap)}px`,
+                  width: "45px",
+                  textAlign: "left",
+                  fontSize: compact ? 9 : 10,
+                }}
+              >
+                {m.label}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-1">
+            {/* Day labels column */}
+            <div className="flex flex-col" style={{ gap: `${gap}px` }}>
+              {dayLabels.map((d, i) => (
+                <div
+                  key={i}
+                  className="font-medium"
+                  style={{
+                    height: cellSize,
+                    width: compact ? 16 : 20,
+                    fontSize: compact ? 8 : 9,
+                    lineHeight: `${cellSize}px`,
+                    color: isDark ? "#9A8A82" : "#94A3B8",
+                    textAlign: "right",
+                    paddingRight: 4,
+                  }}
+                >
+                  {d}
+                </div>
+              ))}
+            </div>
+
+            {/* Grid */}
+            <div className="flex" style={{ gap: `${gap}px` }}>
+              {weeks.map((week, wi) => (
+                <div key={wi} className="flex flex-col" style={{ gap: `${gap}px` }}>
+                  {week.map((cell, di) => {
+                    if (!cell) {
+                      return (
+                        <div
+                          key={di}
+                          style={{ width: cellSize, height: cellSize }}
+                        />
+                      );
+                    }
+                    const intensity = getIntensity(cell.minutes);
+                    const cellColor = colors[intensity];
+                    return (
+                      <Tooltip key={di}>
+                        <TooltipTrigger asChild>
+                          <div
+                            style={{
+                              width: cellSize,
+                              height: cellSize,
+                              backgroundColor: cellColor,
+                              borderRadius: compact ? 2 : 3,
+                              transition: "transform 0.12s ease, box-shadow 0.12s ease",
+                              cursor: "default",
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.transform = "scale(1.3)";
+                              e.currentTarget.style.boxShadow = `0 0 0 2px ${isDark ? "#3D302A" : "#E2E8F0"}`;
+                              e.currentTarget.style.zIndex = "10";
+                              e.currentTarget.style.position = "relative";
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.transform = "scale(1)";
+                              e.currentTarget.style.boxShadow = "none";
+                              e.currentTarget.style.zIndex = "0";
+                              e.currentTarget.style.position = "static";
+                            }}
+                          />
+                        </TooltipTrigger>
+                        <TooltipContent
+                          side="top"
+                          className="text-xs rounded-lg"
+                        >
+                          <p className="font-semibold">
+                            {format(new Date(cell.date + "T00:00:00"), "EEE, MMM d, yyyy")}
+                          </p>
+                          <p className="text-muted-foreground">
+                            {cell.minutes > 0
+                              ? `${cell.minutes} min of reading`
+                              : "No reading activity"}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Legend row */}
+          <div
+            className="flex items-center gap-2 mt-2"
+            style={{ marginLeft: compact ? 22 : 28 }}
+          >
+            <span
+              className="font-medium"
               style={{
-                position: "relative",
-                left: `${m.col * 15}px`,
-                width: "50px",
-                textAlign: "left",
+                fontSize: compact ? 9 : 10,
+                color: isDark ? "#9A8A82" : "#94A3B8",
               }}
             >
-              {m.label}
-            </div>
-          ))}
-        </div>
-
-        <div className="flex gap-1">
-          {/* Day labels */}
-          <div className="flex flex-col gap-[3px]">
-            {dayLabels.map((d, i) => (
-              <div key={i} className="h-[11px] w-6 text-[10px] text-muted-foreground leading-[11px]">
-                {d}
-              </div>
+              Less
+            </span>
+            {[0, 1, 2, 3, 4].map((level) => (
+              <div
+                key={level}
+                style={{
+                  width: compact ? 10 : 12,
+                  height: compact ? 10 : 12,
+                  backgroundColor: colors[level],
+                  borderRadius: compact ? 2 : 3,
+                }}
+              />
             ))}
-          </div>
+            <span
+              className="font-medium"
+              style={{
+                fontSize: compact ? 9 : 10,
+                color: isDark ? "#9A8A82" : "#94A3B8",
+              }}
+            >
+              More
+            </span>
 
-          {/* Grid */}
-          <div className="flex gap-[3px]">
-            {weeks.map((week, wi) => (
-              <div key={wi} className="flex flex-col gap-[3px]">
-                {week.map((cell, di) => {
-                  if (!cell) {
-                    return <div key={di} className="h-[11px] w-[11px]" />;
-                  }
-                  const intensity = getIntensity(cell.minutes);
-                  return (
-                    <Tooltip key={di}>
-                      <TooltipTrigger asChild>
-                        <div
-                          className={`h-[11px] w-[11px] rounded-[2px] transition-colors ${INTENSITY_COLORS[intensity]}`}
-                        />
-                      </TooltipTrigger>
-                      <TooltipContent side="top" className="text-xs">
-                        <p>{format(new Date(cell.date + "T00:00:00"), "MMM d, yyyy")}</p>
-                        <p>{cell.minutes} min read</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  );
-                })}
-              </div>
-            ))}
+            {/* Summary */}
+            {!compact && (
+              <span
+                className="ml-auto font-medium"
+                style={{
+                  fontSize: 10,
+                  color: isDark ? "#9A8A82" : "#94A3B8",
+                }}
+              >
+                {totalDays} active days &middot; {Math.round(totalMinutes / 60)}h{" "}
+                {totalMinutes % 60}m total
+              </span>
+            )}
           </div>
-        </div>
-
-        {/* Legend */}
-        <div className="flex items-center gap-2 ml-8 mt-2">
-          <span className="text-[10px] text-muted-foreground">Less</span>
-          {[0, 1, 2, 3, 4].map((level) => (
-            <div
-              key={level}
-              className={`h-[11px] w-[11px] rounded-[2px] ${INTENSITY_COLORS[level]}`}
-            />
-          ))}
-          <span className="text-[10px] text-muted-foreground">More</span>
         </div>
       </div>
     </div>
