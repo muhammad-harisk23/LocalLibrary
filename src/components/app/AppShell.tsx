@@ -137,7 +137,7 @@ export default function AppShell() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background">
       {/* ═══════════════════════════════════════════════════════════
-          DESKTOP SIDEBAR — Narrow icon-only, #19191D
+          DESKTOP SIDEBAR — Narrow icon-only
           ═══════════════════════════════════════════════════════════ */}
       <aside className="hidden lg:flex flex-col w-[56px] min-h-screen bg-sidebar border-r border-border shrink-0 sticky top-0 h-screen overflow-y-auto items-center py-4">
         {/* ── Logo icon ── */}

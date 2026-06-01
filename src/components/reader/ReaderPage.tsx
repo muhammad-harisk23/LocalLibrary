@@ -102,15 +102,15 @@ function BookmarkPanel({
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
           className="absolute right-0 top-0 bottom-0 w-[300px] z-30 flex flex-col"
           style={{
-            backgroundColor: "#1C1C20",
-            borderLeft: "1px solid #333338",
-            boxShadow: "-8px 0 32px rgba(0,0,0,0.4)",
+            backgroundColor: isDark ? "#1C1C20" : "#FFFFFF",
+            borderLeft: `1px solid ${isDark ? "#333338" : "#DDDDD8"}`,
+            boxShadow: isDark ? "-8px 0 32px rgba(0,0,0,0.4)" : "-8px 0 32px rgba(0,0,0,0.1)",
           }}
         >
           {/* Header */}
           <div className="flex items-center justify-between px-4 pt-5 pb-3">
             <div className="flex items-center gap-2">
-              <div className="size-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: "rgba(255,255,255,0.08)" }}>
+              <div className="size-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)" }}>
                 <BookmarkIcon className="size-3.5" />
               </div>
               <div>
@@ -175,7 +175,7 @@ function BookmarkPanel({
             <div className="space-y-1 pt-2">
               {bookmarks.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <div className="size-12 rounded-full flex items-center justify-center mb-3" style={{ backgroundColor: "rgba(255,255,255,0.05)" }}>
+                  <div className="size-12 rounded-full flex items-center justify-center mb-3" style={{ backgroundColor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.03)" }}>
                     <BookmarkIcon className="size-5 text-muted-foreground/50" />
                   </div>
                   <p className="text-xs font-semibold text-muted-foreground/70">

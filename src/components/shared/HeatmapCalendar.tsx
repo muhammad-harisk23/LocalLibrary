@@ -44,7 +44,7 @@ export default function HeatmapCalendar({
   days = 90,
   compact = false,
 }: HeatmapCalendarProps) {
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(false);
 
   useMemo(() => {
     if (typeof window !== "undefined") {
@@ -209,7 +209,7 @@ export default function HeatmapCalendar({
                             }}
                             onMouseEnter={(e) => {
                               e.currentTarget.style.transform = "scale(1.3)";
-                              e.currentTarget.style.boxShadow = "0 0 0 2px #333338";
+                              e.currentTarget.style.boxShadow = `0 0 0 2px ${isDark ? '#333338' : '#DDDDD8'}`;
                               e.currentTarget.style.zIndex = "10";
                               e.currentTarget.style.position = "relative";
                             }}

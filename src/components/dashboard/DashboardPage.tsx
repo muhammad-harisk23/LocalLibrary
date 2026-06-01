@@ -156,7 +156,7 @@ export default function DashboardPage() {
       {/* ─── Page Header ─── */}
       <motion.div variants={item} className="flex items-center justify-between">
         <div>
-          <h1 className="text-[22px] md:text-[26px] font-bold tracking-tight text-[#FFFFFF]">
+          <h1 className="text-[22px] md:text-[26px] font-bold tracking-tight text-foreground">
             Dashboard
           </h1>
           <p className="text-[13px] text-muted-foreground font-medium mt-0.5">
@@ -185,7 +185,7 @@ export default function DashboardPage() {
                   <Calendar className="size-4 text-orange-400" />
                 </div>
                 <div>
-                  <h2 className="text-[14px] font-semibold tracking-tight text-[#FFFFFF]">
+                  <h2 className="text-[14px] font-semibold tracking-tight text-foreground">
                     Reading Activity
                   </h2>
                   <p className="text-[11px] text-muted-foreground font-medium">
@@ -273,7 +273,7 @@ export default function DashboardPage() {
                     {/* Background ring */}
                     <circle
                       cx="50" cy="50" r="42" fill="none"
-                      stroke="#333338"
+                      stroke="var(--border)"
                       strokeWidth="5"
                     />
                     {/* Progress ring */}
@@ -302,7 +302,7 @@ export default function DashboardPage() {
               {/* Streak Info */}
               <div className="flex-1 min-w-0 space-y-3">
                 <div>
-                  <h3 className="text-[15px] font-semibold tracking-tight text-[#FFFFFF]">
+                  <h3 className="text-[15px] font-semibold tracking-tight text-foreground">
                     Current Streak
                   </h3>
                   <p className="text-[12px] text-muted-foreground mt-0.5 leading-relaxed">
@@ -341,7 +341,7 @@ export default function DashboardPage() {
                 <Target className="size-4 text-emerald-400" />
               </div>
               <div>
-                <h3 className="text-[14px] font-semibold tracking-tight text-[#FFFFFF]">
+                <h3 className="text-[14px] font-semibold tracking-tight text-foreground">
                   Daily Goal
                 </h3>
                 <p className="text-[11px] text-muted-foreground font-medium">
@@ -357,7 +357,7 @@ export default function DashboardPage() {
                 {/* Goal Ring */}
                 <div className="relative w-20 h-20 shrink-0">
                   <svg className="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="42" fill="none" stroke="#333338" strokeWidth="6" />
+                    <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" strokeWidth="6" />
                     <circle
                       cx="50" cy="50" r="42" fill="none"
                       stroke="#34C759"
@@ -426,7 +426,7 @@ export default function DashboardPage() {
                   <TrendingUp className="size-4 text-blue-400" />
                 </div>
                 <div>
-                  <h3 className="text-[14px] font-semibold tracking-tight text-[#FFFFFF]">
+                  <h3 className="text-[14px] font-semibold tracking-tight text-foreground">
                     Weekly Reading
                   </h3>
                   <p className="text-[11px] text-muted-foreground font-medium">
@@ -464,7 +464,7 @@ export default function DashboardPage() {
                   <BookOpen className="size-4 text-rose-400" />
                 </div>
                 <div>
-                  <h3 className="text-[14px] font-semibold tracking-tight text-[#FFFFFF]">
+                  <h3 className="text-[14px] font-semibold tracking-tight text-foreground">
                     Active Books
                   </h3>
                   <p className="text-[11px] text-muted-foreground font-medium">
@@ -495,7 +495,7 @@ export default function DashboardPage() {
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-[13px] font-medium truncate group-hover:text-[#7BAF8E] transition-colors text-[#FFFFFF]">
+                          <p className="text-[13px] font-medium truncate group-hover:text-[#7BAF8E] transition-colors text-foreground">
                             {b.title}
                           </p>
                           <div className="flex items-center gap-2 mt-1">
@@ -540,7 +540,7 @@ export default function DashboardPage() {
                   <Award className="size-4 text-violet-400" />
                 </div>
                 <div>
-                  <h3 className="text-[14px] font-semibold tracking-tight text-[#FFFFFF]">
+                  <h3 className="text-[14px] font-semibold tracking-tight text-foreground">
                     Completion Rate
                   </h3>
                   <p className="text-[11px] text-muted-foreground font-medium">
@@ -553,7 +553,7 @@ export default function DashboardPage() {
                 {/* Ring */}
                 <div className="relative w-20 h-20 shrink-0">
                   <svg className="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="42" fill="none" stroke="#333338" strokeWidth="6" />
+                    <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" strokeWidth="6" />
                     <circle
                       cx="50" cy="50" r="42" fill="none"
                       stroke="#B794F4"
@@ -593,7 +593,7 @@ export default function DashboardPage() {
                   <Timer className="size-4 text-teal-400" />
                 </div>
                 <div>
-                  <h3 className="text-[14px] font-semibold tracking-tight text-[#FFFFFF]">
+                  <h3 className="text-[14px] font-semibold tracking-tight text-foreground">
                     Recent Sessions
                   </h3>
                   <p className="text-[11px] text-muted-foreground font-medium">
@@ -616,7 +616,7 @@ export default function DashboardPage() {
                             <div className="w-5 h-5 rounded-md bg-secondary flex items-center justify-center text-[9px] font-bold text-muted-foreground shrink-0">
                               {i + 1}
                             </div>
-                            <span className="text-[13px] font-medium truncate text-[#FFFFFF]">
+                            <span className="text-[13px] font-medium truncate text-foreground">
                               {sessionBook?.title || "Unknown"}
                             </span>
                           </div>

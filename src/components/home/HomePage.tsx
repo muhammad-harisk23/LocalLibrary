@@ -320,7 +320,7 @@ export default function HomePage() {
               </p>
             </div>
             <button
-              className="rounded-full font-semibold text-[13px] py-2 px-5 border border-border text-[#FFFFFF] hover:bg-secondary transition-colors"
+              className="rounded-full font-semibold text-[13px] py-2 px-5 border border-border text-foreground hover:bg-secondary transition-colors"
               onClick={() => setCurrentPage("library")}
             >
               <Upload className="size-3.5 mr-1.5 inline" />
@@ -741,7 +741,7 @@ export default function HomePage() {
                   {/* Actions */}
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
-                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-border text-[#FFFFFF] hover:bg-secondary transition-colors cursor-pointer"
+                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-border text-foreground hover:bg-secondary transition-colors cursor-pointer"
                       onClick={() => openBook(book.id)}
                       title="Revive"
                     >
@@ -799,7 +799,7 @@ export default function HomePage() {
                     cy="50"
                     r={ringRadius}
                     fill="none"
-                    stroke="#333338"
+                    stroke="var(--border)"
                     strokeWidth="6"
                   />
                   <circle
@@ -853,7 +853,7 @@ export default function HomePage() {
             </div>
           ) : (
             <button
-              className="w-full py-2.5 rounded-full text-[13px] font-medium border border-border text-[#FFFFFF] hover:bg-secondary transition-colors cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-full text-[13px] font-medium border border-border text-foreground hover:bg-secondary transition-colors cursor-pointer flex items-center justify-center gap-2"
               onClick={() => setCurrentPage("settings")}
             >
               <Target className="size-3.5" />
