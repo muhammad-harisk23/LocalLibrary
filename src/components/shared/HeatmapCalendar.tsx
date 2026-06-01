@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { format, subDays, getDay } from "date-fns";
 import {
   Tooltip,
@@ -46,18 +46,16 @@ export default function HeatmapCalendar({
 }: HeatmapCalendarProps) {
   const [isDark, setIsDark] = useState(false);
 
-  useMemo(() => {
-    if (typeof window !== "undefined") {
+  useEffect(() => {
+    setIsDark(document.documentElement.classList.contains("dark"));
+    const observer = new MutationObserver(() => {
       setIsDark(document.documentElement.classList.contains("dark"));
-      const observer = new MutationObserver(() => {
-        setIsDark(document.documentElement.classList.contains("dark"));
-      });
-      observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["class"],
-      });
-      return () => observer.disconnect();
-    }
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
   }, []);
 
   const colors = isDark ? CELL_COLORS_DARK : CELL_COLORS_LIGHT;

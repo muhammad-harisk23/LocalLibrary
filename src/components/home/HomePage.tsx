@@ -2,7 +2,6 @@
 
 import { useMemo, useState, useCallback } from "react";
 import { motion } from "framer-motion";
-import { useTheme } from "next-themes";
 import { useAppStore } from "@/store/pdf-store";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -74,8 +73,6 @@ function formatTime(minutes: number): string {
 // ─── MAIN HOMEPAGE — LITH STYLE ───
 // ═══════════════════════════════════════════════════════════════
 export default function HomePage() {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
 
   // ── Store selectors ──
   const books = useAppStore((s) => s.books);
@@ -748,14 +745,14 @@ export default function HomePage() {
                       <Zap className="size-3" />
                     </button>
                     <button
-                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-border text-[#B0B0B0] hover:bg-secondary transition-colors cursor-pointer"
+                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-border text-muted-foreground hover:bg-secondary transition-colors cursor-pointer"
                       onClick={() => archiveBook(book.id)}
                       title="Archive"
                     >
                       <Archive className="size-3" />
                     </button>
                     <button
-                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors cursor-pointer"
+                      className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-red-200 dark:border-red-800/40 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors cursor-pointer"
                       onClick={() => deleteBook(book.id)}
                       title="Delete"
                     >
