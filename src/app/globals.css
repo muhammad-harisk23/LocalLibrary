@@ -41,92 +41,104 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
+  /* Lith-style brand colors */
+  --color-brand: #FF6B35;
+  --color-brand-light: #FFF0EB;
+  --color-brand-dark: #E85D2C;
+  --color-blue: #3B82F6;
+  --color-blue-light: #EFF6FF;
 }
 
-/* ── Light Theme — Warm paper with subtle personality ── */
+/* ═══════════════════════════════════════════════════════════════
+   Light Theme — Lith-inspired: warm peach bg, orange accent, clean whites
+   ═══════════════════════════════════════════════════════════════ */
 :root {
-  --radius: 0.65rem;
-  --background: oklch(0.985 0.002 80);
-  --foreground: oklch(0.17 0.015 50);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.17 0.015 50);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.17 0.015 50);
-  --primary: oklch(0.22 0.02 50);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0.006 80);
-  --secondary-foreground: oklch(0.22 0.015 50);
-  --muted: oklch(0.955 0.006 80);
-  --muted-foreground: oklch(0.50 0.015 50);
-  --accent: oklch(0.96 0.006 80);
-  --accent-foreground: oklch(0.22 0.015 50);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0.006 80);
-  --input: oklch(0.91 0.006 80);
-  --ring: oklch(0.68 0.14 155);
-  --chart-1: oklch(0.65 0.18 155);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.65 0.2 350);
-  --sidebar: oklch(0.975 0.005 80);
-  --sidebar-foreground: oklch(0.17 0.015 50);
-  --sidebar-primary: oklch(0.22 0.02 50);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.96 0.005 80);
-  --sidebar-accent-foreground: oklch(0.22 0.015 50);
-  --sidebar-border: oklch(0.91 0.005 80);
-  --sidebar-ring: oklch(0.68 0.14 155);
+  --radius: 0.75rem;
+  --background: #FFFAF7;
+  --foreground: #2D3748;
+  --card: #FFFFFF;
+  --card-foreground: #2D3748;
+  --popover: #FFFFFF;
+  --popover-foreground: #2D3748;
+  --primary: #FF6B35;
+  --primary-foreground: #FFFFFF;
+  --secondary: #FFF0EB;
+  --secondary-foreground: #C05621;
+  --muted: #F7FAFC;
+  --muted-foreground: #718096;
+  --accent: #FFF0EB;
+  --accent-foreground: #C05621;
+  --destructive: #E53E3E;
+  --border: #E2E8F0;
+  --input: #E2E8F0;
+  --ring: #FF6B35;
+  --chart-1: #FF6B35;
+  --chart-2: #3B82F6;
+  --chart-3: #48BB78;
+  --chart-4: #ED8936;
+  --chart-5: #9F7AEA;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #2D3748;
+  --sidebar-primary: #FF6B35;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #FFF0EB;
+  --sidebar-accent-foreground: #C05621;
+  --sidebar-border: #E2E8F0;
+  --sidebar-ring: #FF6B35;
 }
 
-/* ── Dark Theme — Deep, warm, immersive ── */
+/* ═══════════════════════════════════════════════════════════════
+   Dark Theme — Deep warm with orange glow
+   ═══════════════════════════════════════════════════════════════ */
 .dark {
-  --background: oklch(0.145 0.006 50);
-  --foreground: oklch(0.93 0.008 80);
-  --card: oklch(0.19 0.008 50);
-  --card-foreground: oklch(0.93 0.008 80);
-  --popover: oklch(0.19 0.008 50);
-  --popover-foreground: oklch(0.93 0.008 80);
-  --primary: oklch(0.93 0.008 80);
-  --primary-foreground: oklch(0.19 0.008 50);
-  --secondary: oklch(0.255 0.008 50);
-  --secondary-foreground: oklch(0.93 0.008 80);
-  --muted: oklch(0.255 0.008 50);
-  --muted-foreground: oklch(0.63 0.015 60);
-  --accent: oklch(0.255 0.008 50);
-  --accent-foreground: oklch(0.93 0.008 80);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.27 0.008 50);
-  --input: oklch(0.27 0.008 50);
-  --ring: oklch(0.65 0.16 155);
-  --chart-1: oklch(0.7 0.16 155);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.65 0.2 350);
-  --sidebar: oklch(0.165 0.006 50);
-  --sidebar-foreground: oklch(0.93 0.008 80);
-  --sidebar-primary: oklch(0.93 0.008 80);
-  --sidebar-primary-foreground: oklch(0.19 0.008 50);
-  --sidebar-accent: oklch(0.255 0.008 50);
-  --sidebar-accent-foreground: oklch(0.93 0.008 80);
-  --sidebar-border: oklch(0.27 0.008 50);
-  --sidebar-ring: oklch(0.65 0.16 155);
+  --background: #1A1412;
+  --foreground: #F5E6E0;
+  --card: #231C18;
+  --card-foreground: #F5E6E0;
+  --popover: #231C18;
+  --popover-foreground: #F5E6E0;
+  --primary: #FF8C5A;
+  --primary-foreground: #1A1412;
+  --secondary: #2D221C;
+  --secondary-foreground: #FF8C5A;
+  --muted: #2D221C;
+  --muted-foreground: #9A8A82;
+  --accent: #2D221C;
+  --accent-foreground: #FF8C5A;
+  --destructive: #FC8181;
+  --border: #3D302A;
+  --input: #3D302A;
+  --ring: #FF8C5A;
+  --chart-1: #FF8C5A;
+  --chart-2: #63B3ED;
+  --chart-3: #68D391;
+  --chart-4: #F6AD55;
+  --chart-5: #B794F4;
+  --sidebar: #1E1714;
+  --sidebar-foreground: #F5E6E0;
+  --sidebar-primary: #FF8C5A;
+  --sidebar-primary-foreground: #1A1412;
+  --sidebar-accent: #2D221C;
+  --sidebar-accent-foreground: #FF8C5A;
+  --sidebar-border: #3D302A;
+  --sidebar-ring: #FF8C5A;
 }
 
-/* ── Scrollbar — subtle and refined ── */
-::-webkit-scrollbar { width: 6px; height: 6px; }
+/* ── Scrollbar — thin, warm ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: oklch(0.80 0.008 60); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: oklch(0.65 0.015 60); }
-.dark ::-webkit-scrollbar-thumb { background: oklch(0.30 0.008 50); }
-.dark ::-webkit-scrollbar-thumb:hover { background: oklch(0.40 0.01 50); }
+::-webkit-scrollbar-thumb { background: #E2E8F0; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #CBD5E0; }
+.dark ::-webkit-scrollbar-thumb { background: #3D302A; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #4A3D35; }
 
 /* ── Smooth scroll ── */
 html { scroll-behavior: smooth; }
 
-/* ── Warm selection ── */
-::selection { background: oklch(0.78 0.14 155); color: oklch(0.20 0.02 50); }
+/* ── Warm orange selection ── */
+::selection { background: #FF6B3533; color: #2D3748; }
+.dark ::selection { background: #FF8C5A33; color: #F5E6E0; }
 
 @layer base {
   * {
@@ -134,26 +146,149 @@ html { scroll-behavior: smooth; }
   }
   body {
     @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* ── Brand ring color for focus states ── */
+/* ═══════════════════════════════════════════════════════════════
+   Lith-style Utilities
+   ═══════════════════════════════════════════════════════════════ */
 @layer utilities {
-  .card-glass {
-    @apply bg-card/70 backdrop-blur-sm border border-border/60;
+  /* Card with very soft shadow — Lith style */
+  .card-lith {
+    background: #FFFFFF;
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(226, 232, 240, 0.5);
+  }
+  .dark .card-lith {
+    background: #231C18;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+    border-color: rgba(61, 48, 42, 0.5);
   }
 
-  /* Accent gradient for brand highlights */
+  /* Brand orange gradient */
   .brand-gradient {
-    background: linear-gradient(135deg, oklch(0.65 0.18 155), oklch(0.60 0.15 175));
+    background: linear-gradient(135deg, #FF6B35, #FF8C5A);
+  }
+  .dark .brand-gradient {
+    background: linear-gradient(135deg, #FF8C5A, #FFB088);
   }
 
-  /* Subtle inner shadow for depth */
-  .inner-shadow {
-    box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.05), inset 0 0 0 1px oklch(0 0 0 / 0.04);
+  /* Soft peach background for sections */
+  .bg-peach {
+    background: #FFF5F0;
+  }
+  .dark .bg-peach {
+    background: #1E1714;
   }
 
-  .dark .inner-shadow {
-    box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.04), inset 0 0 0 1px oklch(0 0 0 / 0.12);
+  /* Progress bar — orange, rounded */
+  .progress-bar-lith {
+    background: linear-gradient(90deg, #FF6B35, #FF8C5A);
+    border-radius: 999px;
+    height: 4px;
   }
+
+  /* Subtle card hover lift */
+  .card-hover {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  }
+  .dark .card-hover:hover {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Rating stars orange */
+  .star-filled {
+    color: #F6AD55;
+  }
+  .star-empty {
+    color: #E2E8F0;
+  }
+
+  /* Bottom tab bar active */
+  .tab-active {
+    color: #FF6B35;
+  }
+  .dark .tab-active {
+    color: #FF8C5A;
+  }
+  .tab-inactive {
+    color: #A0AEC0;
+  }
+  .dark .tab-inactive {
+    color: #9A8A82;
+  }
+
+  /* Floating Action Button */
+  .fab {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: #3B82F6;
+    color: white;
+    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .fab:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+  }
+  .fab:active {
+    transform: scale(0.95);
+  }
+
+  /* Search bar — Lith style */
+  .search-lith {
+    background: #F7FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .search-lith:focus-within {
+    border-color: #FF6B35;
+    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+  }
+  .dark .search-lith {
+    background: #2D221C;
+    border-color: #3D302A;
+  }
+  .dark .search-lith:focus-within {
+    border-color: #FF8C5A;
+    box-shadow: 0 0 0 3px rgba(255, 140, 90, 0.15);
+  }
+
+  /* Badge/pill */
+  .pill {
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pill-orange {
+    background: #FFF0EB;
+    color: #C05621;
+  }
+  .pill-blue {
+    background: #EFF6FF;
+    color: #2563EB;
+  }
+  .pill-green {
+    background: #F0FFF4;
+    color: #276749;
+  }
+  .dark .pill-orange { background: #3D2A1E; color: #FF8C5A; }
+  .dark .pill-blue { background: #1A2535; color: #63B3ED; }
+  .dark .pill-green { background: #1A2D1A; color: #68D391; }
 }

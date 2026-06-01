@@ -132,3 +132,26 @@ Stage Summary:
 - AI-powered Smart Session Resume via /api/recap endpoint
 - Psychological features: reading debt, momentum, graveyard, finish coach
 - Build passes successfully
+
+---
+Task ID: 5
+Agent: Super Z (main)
+Task: Redesign entire UI to match Lith e-reader reference (warm orange, clean, non-AI look)
+
+Work Log:
+- Completely rewrote globals.css with Lith-inspired design system:
+  - Primary accent: #FF6B35 (warm orange), secondary: #3B82F6 (blue)
+  - Light bg: #FFFAF7 (soft peach), dark bg: #1A1412 (deep warm brown)
+  - Cards: white bg, 16px radius, very soft shadows (card-lith class)
+  - Utility classes: brand-gradient, progress-bar-lith, pill/pill-orange/blue/green, card-hover, fab, search-lith
+- Rewrote AppShell.tsx: Desktop white sidebar + mobile iOS bottom tabs + orange active states
+- Rewrote HomePage.tsx: All 10 features with Lith styling (card-lith, orange buttons, colored pills)
+- Rewrote LibraryPage.tsx: Netflix categories with rounded book cards, orange progress bars, search-lith
+- Updated ReaderPage.tsx: Orange gradient progress bar, warm reading surface colors
+- Build verified: zero errors
+
+Stage Summary:
+- Entire UI redesigned to match Lith e-reader aesthetic
+- Warm orange (#FF6B35) primary, clean white cards, soft shadows
+- iOS-style bottom tab navigation on mobile
+- All 10 features preserved with new visual design

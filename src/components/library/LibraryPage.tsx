@@ -3,14 +3,10 @@
 import { useState, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/store/pdf-store";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@/components/ui/scroll-area";
 import {
   Dialog,
   DialogContent,
@@ -27,7 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 import { extractPDFInfo } from "@/lib/pdf-utils";
 import { savePDFFile } from "@/lib/pdf-db";
-import { format, differenceInDays } from "date-fns";
+import { differenceInDays } from "date-fns";
 import { toast } from "sonner";
 import {
   Plus,
@@ -49,8 +45,6 @@ import {
   ArrowLeft,
   Sparkles,
   Clock,
-  BookMarked,
-  Zap,
   Wind,
   Heart,
   Eye,
@@ -67,7 +61,6 @@ interface CategoryConfig {
   key: CategoryKey;
   title: string;
   icon: React.ReactNode;
-  accentColor: string;
   emptyMessage: string;
 }
 
@@ -76,28 +69,24 @@ const CATEGORIES: CategoryConfig[] = [
     key: "reading",
     title: "Reading Now",
     icon: <BookOpen className="size-4" />,
-    accentColor: "text-amber-500 dark:text-amber-400",
     emptyMessage: "No books being read",
   },
   {
     key: "unread",
     title: "Up Next",
     icon: <Sparkles className="size-4" />,
-    accentColor: "text-violet-500 dark:text-violet-400",
-    emptyMessage: "Queue is empty — add some books!",
+    emptyMessage: "Queue is empty - add some books!",
   },
   {
     key: "finished",
     title: "Completed",
     icon: <CheckCircle2 className="size-4" />,
-    accentColor: "text-emerald-500 dark:text-emerald-400",
     emptyMessage: "No completed books yet",
   },
   {
     key: "archived",
     title: "Archived",
     icon: <Archive className="size-4" />,
-    accentColor: "text-muted-foreground",
     emptyMessage: "No archived books",
   },
 ];
@@ -114,47 +103,8 @@ const FILTERS: { value: LibraryFilter; label: string }[] = [
 // Helpers
 // ═══════════════════════════════════════════════════════════════════
 
-function formatLastRead(timestamp: number): string {
-  return format(new Date(timestamp), "MMM d, yyyy");
-}
-
 function getDaysSinceLastRead(timestamp: number): number {
   return differenceInDays(Date.now(), timestamp);
-}
-
-function getStatusBadge(status: string) {
-  switch (status) {
-    case "reading":
-      return (
-        <Badge variant="secondary" className="text-[11px] font-medium gap-1">
-          <span className="relative flex size-1.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-            <span className="relative inline-flex rounded-full size-1.5 bg-amber-500" />
-          </span>
-          Reading
-        </Badge>
-      );
-    case "finished":
-      return (
-        <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[11px] font-medium gap-1">
-          <CheckCircle2 className="size-3" /> Done
-        </Badge>
-      );
-    case "unread":
-      return (
-        <Badge variant="outline" className="text-[11px] font-medium">
-          Unread
-        </Badge>
-      );
-    case "archived":
-      return (
-        <Badge variant="outline" className="text-[11px] font-medium text-muted-foreground">
-          Archived
-        </Badge>
-      );
-    default:
-      return null;
-  }
 }
 
 function filterBooksBySearch(books: Book[], search: string): Book[] {
@@ -166,7 +116,7 @@ function filterBooksBySearch(books: Book[], search: string): Book[] {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// Book Card (used in both row and grid views)
+// Book Card (Lith style — cover prominent, rounded corners, orange progress)
 // ═══════════════════════════════════════════════════════════════════
 
 function BookCard({
@@ -186,100 +136,109 @@ function BookCard({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: variant === "grid" ? 16 : 0, x: variant === "row" ? 20 : 0 }}
-      animate={{ opacity: 1, y: 0, x: 0 }}
-      transition={{ duration: 0.3, delay: variant === "grid" ? Math.min(index * 0.04, 0.4) : Math.min(index * 0.06, 0.3), ease: "easeOut" }}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.35,
+        delay: Math.min(index * 0.05, 0.5),
+        ease: "easeOut",
+      }}
     >
-      <Card
+      <div
         className={cn(
-          "overflow-hidden cursor-pointer border border-border/60 bg-card/70 backdrop-blur-sm transition-all duration-200 group",
-          "hover:shadow-md hover:border-border/80 hover:scale-[1.02]",
-          variant === "row" ? "min-w-[160px] w-[160px] sm:min-w-[180px] sm:w-[180px] md:min-w-[200px] md:w-[200px]" : ""
+          "card-lith card-hover cursor-pointer overflow-hidden group",
+          variant === "row"
+            ? "min-w-[160px] w-[160px] sm:min-w-[180px] sm:w-[180px] md:min-w-[200px] md:w-[200px]"
+            : ""
         )}
         onClick={() => onOpen(book.id)}
       >
-        <CardContent className="p-0">
-          {/* Cover */}
-          <div className="w-full aspect-[3/4] bg-muted/60 relative overflow-hidden">
-            {book.coverImage ? (
-              <img
-                src={book.coverImage}
-                alt={book.title}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.05]"
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-2">
-                <FileText className="size-8 text-muted-foreground/20" />
-                <span className="text-[10px] text-muted-foreground/40 font-medium">PDF</span>
-              </div>
-            )}
-
-            {/* Hover Actions Overlay */}
-            <div className="absolute top-0 left-0 right-0 p-2 flex justify-between items-start opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                  <Button
-                    variant="secondary"
-                    size="icon"
-                    className="size-7 bg-background/80 backdrop-blur-sm rounded-md shadow-sm border border-border/40"
-                  >
-                    <MoreVertical className="size-3" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                  <DropdownMenuItem onClick={() => onOpen(book.id)}>
-                    <BookOpen className="size-4 mr-2" />
-                    Open Book
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onArchive(book.id, book.title)}>
-                    <Archive className="size-4 mr-2" />
-                    Archive
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onDelete(book.id, book.title)} className="text-destructive">
-                    <Trash2 className="size-4 mr-2" />
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+        {/* Cover */}
+        <div className="w-full aspect-[2/3] bg-[#F7FAFC] relative overflow-hidden">
+          {book.coverImage ? (
+            <img
+              src={book.coverImage}
+              alt={book.title}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center gap-2">
+              <FileText className="size-8 text-[#CBD5E0]" />
+              <span className="text-[10px] text-[#A0AEC0] font-medium">PDF</span>
             </div>
+          )}
 
-            {/* Progress overlay for reading books */}
-            {book.status === "reading" && book.progress > 0 && (
-              <div className="absolute bottom-0 left-0 right-0">
-                <div className="w-full bg-black/30 h-1">
-                  <motion.div
-                    className="h-full bg-amber-500 rounded-full"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${book.progress}%` }}
-                    transition={{ duration: 0.6, delay: 0.2 + index * 0.05, ease: "easeOut" }}
-                  />
-                </div>
-              </div>
-            )}
+          {/* Hover Actions Overlay */}
+          <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="size-7 bg-white/90 dark:bg-[#231C18]/90 backdrop-blur-sm rounded-lg shadow-sm"
+                >
+                  <MoreVertical className="size-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                <DropdownMenuItem onClick={() => onOpen(book.id)}>
+                  <BookOpen className="size-4 mr-2" />
+                  Open Book
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onArchive(book.id, book.title)}>
+                  <Archive className="size-4 mr-2" />
+                  Archive
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onDelete(book.id, book.title)} className="text-destructive">
+                  <Trash2 className="size-4 mr-2" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
-          {/* Info */}
-          <div className="p-2.5 space-y-1">
-            <p className="text-[13px] font-semibold truncate leading-tight">{book.title}</p>
-            <p className="text-[11px] text-muted-foreground truncate">{book.author}</p>
-
-            <div className="flex items-center justify-between pt-0.5">
-              {getStatusBadge(book.status)}
-              {book.status === "reading" && book.currentPage > 0 && (
-                <span className="text-[10px] text-muted-foreground font-medium tabular-nums">
-                  {book.currentPage}/{book.totalPages}
-                </span>
-              )}
+          {/* Progress bar overlay for reading books */}
+          {book.status === "reading" && book.progress > 0 && (
+            <div className="absolute bottom-0 left-0 right-0 px-2 pb-2 pt-6 bg-gradient-to-t from-black/20 to-transparent">
+              <div className="w-full bg-black/20 h-1 rounded-full overflow-hidden">
+                <motion.div
+                  className="h-full progress-bar-lith"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${book.progress}%` }}
+                  transition={{ duration: 0.6, delay: 0.2 + index * 0.05, ease: "easeOut" }}
+                />
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          )}
+        </div>
+
+        {/* Info */}
+        <div className="p-3 space-y-1">
+          <p className="text-[14px] font-semibold truncate leading-tight">{book.title}</p>
+          <p className="text-[12px] text-muted-foreground truncate">{book.author}</p>
+
+          {/* Progress text for reading books */}
+          {book.status === "reading" && book.progress > 0 && (
+            <div className="pt-1">
+              <div className="w-full bg-secondary h-1 rounded-full overflow-hidden">
+                <div
+                  className="h-full progress-bar-lith"
+                  style={{ width: `${book.progress}%` }}
+                />
+              </div>
+              <span className="text-[10px] text-[#FF6B35] font-semibold tabular-nums mt-0.5 inline-block">
+                {book.progress}%
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
     </motion.div>
   );
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// Horizontal Scroll Row (Netflix-style)
+// Horizontal Scroll Row (Netflix-style, Lith themed)
 // ═══════════════════════════════════════════════════════════════════
 
 function CategoryRow({
@@ -329,30 +288,26 @@ function CategoryRow({
       {/* Section Header */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2.5">
-          <span className={cn("flex items-center justify-center", category.accentColor)}>
+          <span className="flex items-center justify-center text-[#FF6B35] dark:text-[#FF8C5A]">
             {category.icon}
           </span>
           <h2 className="text-base font-semibold tracking-tight">{category.title}</h2>
-          <Badge variant="secondary" className="text-[11px] font-medium tabular-nums h-5 min-w-5 justify-center px-1.5">
-            {books.length}
-          </Badge>
+          <span className="pill pill-orange tabular-nums">{books.length}</span>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
+        <button
           onClick={onSeeAll}
-          className="text-xs font-medium text-muted-foreground hover:text-foreground gap-1 h-8 px-2"
+          className="text-xs font-semibold text-[#FF6B35] dark:text-[#FF8C5A] hover:text-[#E85D2C] dark:hover:text-[#FFB088] transition-colors gap-1 h-8 px-2 inline-flex items-center"
         >
           See All
           <ChevronRight className="size-3.5" />
-        </Button>
+        </button>
       </div>
 
       {/* Horizontal Scroll Container */}
       <div className="relative group/scroll">
         {/* Fade Edges */}
-        <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none opacity-0 group-hover/scroll:opacity-100 transition-opacity" />
-        <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none opacity-0 group-hover/scroll:opacity-100 transition-opacity" />
+        <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none opacity-0 group-hover/scroll:opacity-100 transition-opacity" />
+        <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none opacity-0 group-hover/scroll:opacity-100 transition-opacity" />
 
         {/* Scroll Buttons */}
         <AnimatePresence>
@@ -362,9 +317,9 @@ function CategoryRow({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -8 }}
               onClick={() => scroll("left")}
-              className="absolute left-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-background/90 backdrop-blur-sm border border-border/60 shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-secondary"
+              className="absolute left-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-white/90 dark:bg-[#231C18]/90 backdrop-blur-sm shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-white dark:hover:bg-[#2D221C]"
             >
-              <ChevronLeft className="size-4" />
+              <ChevronLeft className="size-4 text-foreground" />
             </motion.button>
           )}
         </AnimatePresence>
@@ -375,9 +330,9 @@ function CategoryRow({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 8 }}
               onClick={() => scroll("right")}
-              className="absolute right-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-background/90 backdrop-blur-sm border border-border/60 shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-secondary"
+              className="absolute right-1 top-1/2 -translate-y-1/2 z-20 size-8 rounded-full bg-white/90 dark:bg-[#231C18]/90 backdrop-blur-sm shadow-sm flex items-center justify-center opacity-0 group-hover/scroll:opacity-100 transition-opacity hover:bg-white dark:hover:bg-[#2D221C]"
             >
-              <ChevronRight className="size-4" />
+              <ChevronRight className="size-4 text-foreground" />
             </motion.button>
           )}
         </AnimatePresence>
@@ -386,7 +341,7 @@ function CategoryRow({
         <div
           ref={scrollRef}
           onScroll={updateScrollState}
-          className="flex gap-3 overflow-x-auto scrollbar-none pb-2 scroll-smooth"
+          className="flex gap-4 overflow-x-auto scrollbar-none pb-2 scroll-smooth"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {books.map((book, i) => (
@@ -407,7 +362,7 @@ function CategoryRow({
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// Full Grid View (expanded category)
+// Full Grid View (expanded category, Lith themed)
 // ═══════════════════════════════════════════════════════════════════
 
 function FullGridView({
@@ -435,29 +390,27 @@ function FullGridView({
     >
       {/* Header with back button */}
       <div className="flex items-center gap-3 px-1">
-        <Button
-          variant="ghost"
-          size="sm"
+        <button
           onClick={onBack}
-          className="h-8 w-8 p-0"
+          className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1"
         >
           <ArrowLeft className="size-4" />
-        </Button>
-        <div className="flex items-center gap-2.5">
-          <span className={cn("flex items-center justify-center", category.accentColor)}>
-            {category.icon}
-          </span>
-          <h2 className="text-base font-semibold tracking-tight">{category.title}</h2>
-          <Badge variant="secondary" className="text-[11px] font-medium tabular-nums h-5 min-w-5 justify-center px-1.5">
-            {books.length}
-          </Badge>
-        </div>
+          Back to Library
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2.5 px-1">
+        <span className="flex items-center justify-center text-[#FF6B35] dark:text-[#FF8C5A]">
+          {category.icon}
+        </span>
+        <h2 className="text-base font-semibold tracking-tight">{category.title}</h2>
+        <span className="pill pill-orange tabular-nums">{books.length}</span>
       </div>
 
       {/* Grid */}
       {books.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
-          <BookOpen className="size-8 text-muted-foreground/30" />
+          <BookOpen className="size-8 text-[#CBD5E0]" />
           <p className="text-sm text-muted-foreground">{category.emptyMessage}</p>
         </div>
       ) : (
@@ -480,7 +433,7 @@ function FullGridView({
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// Reading Debt Bar
+// Reading Debt Quick Bar (Lith style — horizontal pill row)
 // ═══════════════════════════════════════════════════════════════════
 
 function ReadingDebtBar({
@@ -504,50 +457,44 @@ function ReadingDebtBar({
       initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: 0.1 }}
-      className="flex items-center gap-1 flex-wrap px-1"
+      className="flex items-center gap-1.5 flex-wrap px-1"
     >
       {reading > 0 && (
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <BookOpen className="size-3 text-amber-500" />
-          <span className="tabular-nums">Reading {reading}</span>
+        <span className="pill pill-orange tabular-nums">
+          <BookOpen className="size-3" />
+          Reading {reading}
         </span>
       )}
-      {reading > 0 && upNext > 0 && <span className="text-xs text-muted-foreground/40 mx-0.5">·</span>}
       {upNext > 0 && (
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <Sparkles className="size-3 text-violet-500" />
-          <span className="tabular-nums">Up Next {upNext}</span>
+        <span className="pill pill-blue tabular-nums">
+          <Sparkles className="size-3" />
+          Up Next {upNext}
         </span>
       )}
-      {upNext > 0 && completed > 0 && <span className="text-xs text-muted-foreground/40 mx-0.5">·</span>}
       {completed > 0 && (
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <CheckCircle2 className="size-3 text-emerald-500" />
-          <span className="tabular-nums">Completed {completed}</span>
+        <span className="pill pill-green tabular-nums">
+          <CheckCircle2 className="size-3" />
+          Completed {completed}
         </span>
       )}
-      {completed > 0 && archived > 0 && <span className="text-xs text-muted-foreground/40 mx-0.5">·</span>}
       {archived > 0 && (
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <span className="pill tabular-nums bg-[#F7FAFC] dark:bg-[#2D221C] text-muted-foreground">
           <Archive className="size-3" />
-          <span className="tabular-nums">Archived {archived}</span>
+          Archived {archived}
         </span>
       )}
       {debt > 0 && (
-        <>
-          <span className="text-xs text-muted-foreground/40 mx-0.5">·</span>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-500 dark:text-orange-400">
-            <Wind className="size-3" />
-            <span className="tabular-nums">{debt} unread</span>
-          </span>
-        </>
+        <span className="pill bg-[#FF6B35] text-white tabular-nums">
+          <Wind className="size-3" />
+          {debt} unread
+        </span>
       )}
     </motion.div>
   );
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// PDF Graveyard Section
+// PDF Graveyard Section (Lith style — muted, soft, no heavy borders)
 // ═══════════════════════════════════════════════════════════════════
 
 function GraveyardSection({
@@ -572,26 +519,23 @@ function GraveyardSection({
       transition={{ duration: 0.5, delay: 0.2 }}
       className="space-y-3"
     >
-      <Separator className="opacity-60" />
+      {/* Divider */}
+      <div className="h-px bg-[#E2E8F0] dark:bg-[#3D302A] mx-1" />
 
-      {/* Ominous Wrapper */}
-      <div className="rounded-2xl border border-destructive/20 dark:border-destructive/15 bg-destructive/[0.03] dark:bg-destructive/[0.06] p-5 space-y-4">
+      {/* Wrapper */}
+      <div className="card-lith p-5 space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="size-8 rounded-lg bg-destructive/10 flex items-center justify-center">
-              <Skull className="size-4 text-destructive/80" />
-            </div>
+            <Skull className="size-4 text-muted-foreground" />
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold tracking-tight text-destructive/80 dark:text-destructive/70">
+                <h2 className="text-base font-semibold tracking-tight text-muted-foreground">
                   PDF Graveyard
                 </h2>
-                <Badge variant="secondary" className="text-[11px] font-medium tabular-nums h-5 min-w-5 justify-center px-1.5 bg-destructive/10 text-destructive/70 border-destructive/20">
-                  {books.length}
-                </Badge>
+                <span className="pill pill-orange tabular-nums">{books.length} books</span>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-[11px] text-muted-foreground/70 mt-0.5">
                 Not opened for 90+ days
               </p>
             </div>
@@ -601,7 +545,7 @@ function GraveyardSection({
             variant="outline"
             size="sm"
             onClick={onCleanAll}
-            className="text-xs font-medium h-8 px-3 border-destructive/20 text-destructive/70 hover:bg-destructive/10 hover:text-destructive"
+            className="text-xs font-medium h-8 px-3 rounded-xl text-[#FF6B35] dark:text-[#FF8C5A] border-[#FF6B35]/30 dark:border-[#FF8C5A]/30 hover:bg-[#FFF0EB] dark:hover:bg-[#3D2A1E]"
           >
             <Archive className="size-3 mr-1.5" />
             Archive All
@@ -609,7 +553,10 @@ function GraveyardSection({
         </div>
 
         {/* Horizontal scroll of dead PDFs */}
-        <div className="flex gap-3 overflow-x-auto pb-1" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+        <div
+          className="flex gap-3 overflow-x-auto pb-1"
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        >
           {books.map((book, i) => {
             const daysAgo = getDaysSinceLastRead(book.lastReadAt);
             return (
@@ -618,58 +565,64 @@ function GraveyardSection({
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.3, delay: i * 0.06 }}
-                className="min-w-[240px] w-[240px] shrink-0"
+                className="min-w-[220px] w-[220px] shrink-0"
               >
-                <div className="rounded-xl border border-destructive/15 dark:border-destructive/10 bg-card/60 backdrop-blur-sm p-3 space-y-2.5 transition-colors hover:bg-card/80">
+                <div className="card-lith p-3 space-y-2.5 transition-colors hover:bg-white dark:hover:bg-[#2D221C]">
                   {/* Book info */}
                   <div className="flex items-start gap-3">
-                    <div className="size-10 rounded-lg overflow-hidden bg-muted/60 shrink-0 border border-border/40">
+                    <div className="size-10 rounded-xl overflow-hidden bg-[#F7FAFC] dark:bg-[#2D221C] shrink-0">
                       {book.coverImage ? (
-                        <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover opacity-60" />
+                        <img
+                          src={book.coverImage}
+                          alt={book.title}
+                          className="w-full h-full object-cover opacity-60 grayscale"
+                        />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <FileText className="size-4 text-muted-foreground/30" />
+                          <FileText className="size-4 text-[#CBD5E0] dark:text-[#9A8A82]" />
                         </div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-medium truncate leading-tight">{book.title}</p>
-                      <p className="text-[11px] text-muted-foreground truncate">{book.author}</p>
+                      <p className="text-[12px] font-medium truncate leading-tight text-muted-foreground">
+                        {book.title}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground/60 truncate">{book.author}</p>
                     </div>
                   </div>
 
                   {/* Days counter */}
                   <div className="flex items-center gap-1.5">
-                    <Clock className="size-3 text-destructive/50" />
-                    <span className="text-[11px] font-medium text-destructive/60 dark:text-destructive/50 tabular-nums">
-                      {daysAgo} days since last read
+                    <Clock className="size-3 text-muted-foreground/40" />
+                    <span className="text-[11px] font-medium text-muted-foreground/60 tabular-nums">
+                      {daysAgo} days ago
                     </span>
                   </div>
 
                   {/* Action buttons */}
-                  <div className="flex gap-2">
+                  <div className="flex gap-1.5">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => onRevive(book.id)}
-                      className="flex-1 text-[11px] font-medium h-7 px-2 gap-1"
+                      className="flex-1 text-[11px] font-medium h-7 px-2 gap-1 rounded-lg text-[#3B82F6] border-[#3B82F6]/30 hover:bg-[#EFF6FF] dark:hover:bg-[#1A2535]"
                     >
                       <Heart className="size-3" />
                       Revive
                     </Button>
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => onArchive(book.id, book.title)}
-                      className="text-[11px] h-7 w-7 p-0 text-muted-foreground"
+                      className="text-[11px] h-7 w-7 p-0 rounded-lg text-[#FF6B35] dark:text-[#FF8C5A] border-[#FF6B35]/30 dark:border-[#FF8C5A]/30 hover:bg-[#FFF0EB] dark:hover:bg-[#3D2A1E]"
                     >
                       <Archive className="size-3" />
                     </Button>
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => onDelete(book.id, book.title)}
-                      className="text-[11px] h-7 w-7 p-0 text-destructive/60 hover:text-destructive"
+                      className="text-[11px] h-7 w-7 p-0 rounded-lg text-destructive/60 border-destructive/20 hover:bg-destructive/5 hover:text-destructive"
                     >
                       <Trash2 className="size-3" />
                     </Button>
@@ -729,7 +682,7 @@ export default function LibraryPage() {
   const [editAuthor, setEditAuthor] = useState("");
   const [extracting, setExtracting] = useState(false);
 
-  // ─── Computed data ───
+  // --- Computed data ---
   const readingNow = useMemo(() => getReadingNow(), [books]);
   const upNext = useMemo(() => getUpNext(), [books]);
   const completed = useMemo(() => getCompletedBooks(), [books]);
@@ -750,7 +703,7 @@ export default function LibraryPage() {
     archived: filteredArchived,
   };
 
-  // ─── Process selected file ───
+  // --- Process selected file ---
   const processFile = useCallback(async (file: File) => {
     if (!file || !file.name.endsWith(".pdf")) {
       toast.error("Please select a valid PDF file");
@@ -776,7 +729,7 @@ export default function LibraryPage() {
     }
   }, []);
 
-  // ─── Final upload ───
+  // --- Final upload ---
   const handleConfirmUpload = useCallback(async () => {
     if (!pendingFile || !pendingInfo) return;
 
@@ -802,7 +755,7 @@ export default function LibraryPage() {
     }
   }, [pendingFile, pendingInfo, editTitle, editAuthor, addBook]);
 
-  // ─── Reset upload dialog ───
+  // --- Reset upload dialog ---
   const resetUploadDialog = useCallback(() => {
     setPendingFile(null);
     setPendingInfo(null);
@@ -858,29 +811,31 @@ export default function LibraryPage() {
     return CATEGORIES.filter((c) => c.key === libraryFilter);
   }, [libraryFilter]);
 
-  // ─── Empty state check ───
-  const totalBooks = filteredReadingNow.length + filteredUpNext.length + filteredCompleted.length + filteredArchived.length;
+  // --- Empty state check ---
+  const totalBooks =
+    filteredReadingNow.length +
+    filteredUpNext.length +
+    filteredCompleted.length +
+    filteredArchived.length;
 
   return (
     <div className="p-5 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
-      {/* ─── Header ─── */}
+      {/* --- Header --- */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tighter">Library</h1>
-          <p className="text-muted-foreground text-sm font-medium mt-0.5">
-            {books.length} book{books.length !== 1 ? "s" : ""} in collection
-          </p>
-        </div>
+        <h1 className="text-[24px] font-bold tracking-tight">Library</h1>
         <Button
-          onClick={() => { resetUploadDialog(); setUploadOpen(true); }}
-          className="rounded-xl h-10 font-medium text-sm"
+          onClick={() => {
+            resetUploadDialog();
+            setUploadOpen(true);
+          }}
+          className="brand-gradient text-white rounded-xl h-10 font-medium text-sm hover:opacity-90 transition-opacity"
         >
           <Plus className="size-4 mr-1.5" />
           Add Book
         </Button>
       </div>
 
-      {/* ─── Reading Debt Quick Stats Bar ─── */}
+      {/* --- Reading Debt Quick Bar --- */}
       <ReadingDebtBar
         reading={readingNow.length}
         upNext={upNext.length}
@@ -889,20 +844,22 @@ export default function LibraryPage() {
         debt={readingDebt.debt}
       />
 
-      {/* ─── Search + Filter Pills + View Toggle ─── */}
+      {/* --- Search + Filter Pills + View Toggle --- */}
       <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
+        {/* Search bar (search-lith class) */}
+        <div className="relative flex-1 search-lith">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             placeholder="Search by title or author..."
             value={librarySearch}
             onChange={(e) => setLibrarySearch(e.target.value)}
-            className="pl-10 rounded-xl h-10 bg-card border-border/60"
+            className="pl-10 h-10 rounded-[12px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
           />
         </div>
+
         <div className="flex items-center gap-2">
-          {/* Filter Pills */}
-          <div className="flex items-center bg-secondary/50 rounded-xl p-1 gap-0.5">
+          {/* Filter Pills — active = brand-gradient, inactive = transparent */}
+          <div className="flex items-center gap-1.5 flex-wrap">
             {FILTERS.map((f) => (
               <button
                 key={f.value}
@@ -911,10 +868,10 @@ export default function LibraryPage() {
                   setExpandedCategory(null);
                 }}
                 className={cn(
-                  "text-xs font-medium rounded-lg px-3 h-8 transition-colors duration-150",
+                  "text-xs font-medium rounded-full px-3.5 h-8 transition-all duration-200",
                   libraryFilter === f.value
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "brand-gradient text-white shadow-sm"
+                    : "text-muted-foreground hover:bg-[#F7FAFC] dark:hover:bg-[#2D221C]"
                 )}
               >
                 {f.label}
@@ -923,13 +880,13 @@ export default function LibraryPage() {
           </div>
 
           {/* View Toggle */}
-          <div className="flex border border-border/60 rounded-xl p-0.5">
+          <div className="flex bg-[#F7FAFC] dark:bg-[#2D221C] rounded-xl p-0.5">
             <button
               onClick={() => setLibraryView("grid")}
               className={cn(
-                "p-2 rounded-lg transition-colors duration-150",
+                "p-2 rounded-lg transition-all duration-150",
                 libraryView === "grid"
-                  ? "bg-secondary text-foreground"
+                  ? "bg-white dark:bg-[#231C18] shadow-sm text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -938,9 +895,9 @@ export default function LibraryPage() {
             <button
               onClick={() => setLibraryView("list")}
               className={cn(
-                "p-2 rounded-lg transition-colors duration-150",
+                "p-2 rounded-lg transition-all duration-150",
                 libraryView === "list"
-                  ? "bg-secondary text-foreground"
+                  ? "bg-white dark:bg-[#231C18] shadow-sm text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -950,16 +907,16 @@ export default function LibraryPage() {
         </div>
       </div>
 
-      {/* ─── Content ─── */}
+      {/* --- Content --- */}
       {totalBooks === 0 && !librarySearch && libraryFilter === "all" ? (
         /* Empty state — no books at all */
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center justify-center py-20 gap-4"
         >
-          <div className="w-14 h-14 rounded-2xl bg-muted/60 flex items-center justify-center">
-            <BookOpen className="size-6 text-muted-foreground/40" />
+          <div className="w-14 h-14 rounded-2xl bg-[#FFF0EB] dark:bg-[#3D2A1E] flex items-center justify-center">
+            <BookOpen className="size-6 text-[#FF6B35] dark:text-[#FF8C5A]" />
           </div>
           <div className="text-center space-y-1">
             <h3 className="text-base font-semibold">No books yet</h3>
@@ -968,9 +925,12 @@ export default function LibraryPage() {
             </p>
           </div>
           <Button
-            onClick={() => { resetUploadDialog(); setUploadOpen(true); }}
+            onClick={() => {
+              resetUploadDialog();
+              setUploadOpen(true);
+            }}
             variant="outline"
-            className="rounded-xl h-10 font-medium text-sm"
+            className="rounded-xl h-10 font-medium text-sm border-[#FF6B35]/30 text-[#FF6B35] dark:text-[#FF8C5A] hover:bg-[#FFF0EB] dark:hover:bg-[#3D2A1E]"
           >
             <Upload className="size-4 mr-2" />
             Upload PDF
@@ -979,11 +939,11 @@ export default function LibraryPage() {
       ) : totalBooks === 0 ? (
         /* Empty state — no results */
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center justify-center py-20 gap-4"
         >
-          <div className="w-14 h-14 rounded-2xl bg-muted/60 flex items-center justify-center">
+          <div className="w-14 h-14 rounded-2xl bg-[#F7FAFC] dark:bg-[#2D221C] flex items-center justify-center">
             <Eye className="size-6 text-muted-foreground/40" />
           </div>
           <div className="text-center space-y-1">
@@ -1008,7 +968,7 @@ export default function LibraryPage() {
         </AnimatePresence>
       ) : (
         /* Netflix-style category rows */
-        <div className="space-y-7">
+        <div className="space-y-8">
           {visibleCategories.map((category) => (
             <CategoryRow
               key={category.key}
@@ -1032,9 +992,18 @@ export default function LibraryPage() {
         </div>
       )}
 
-      {/* ─── Upload Dialog (two-step) ─── */}
-      <Dialog open={uploadOpen} onOpenChange={(open) => { if (!open) resetUploadDialog(); setUploadOpen(open); }}>
-        <DialogContent className="sm:max-w-md rounded-2xl" onPointerDownOutside={(e) => e.preventDefault()}>
+      {/* --- Upload Dialog (two-step, Lith themed) --- */}
+      <Dialog
+        open={uploadOpen}
+        onOpenChange={(open) => {
+          if (!open) resetUploadDialog();
+          setUploadOpen(open);
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md rounded-2xl"
+          onPointerDownOutside={(e) => e.preventDefault()}
+        >
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold">Add a book</DialogTitle>
             <DialogDescription className="text-sm">
@@ -1042,16 +1011,16 @@ export default function LibraryPage() {
             </DialogDescription>
           </DialogHeader>
 
-          {/* Step 1: File selection */}
+          {/* Step 1: File selection — drag and drop zone */}
           {!pendingInfo && (
             <div
               className={cn(
-                "relative border-2 border-dashed rounded-2xl p-10 flex flex-col items-center gap-4 transition-colors duration-200",
+                "card-lith border-2 border-dashed rounded-2xl p-10 flex flex-col items-center gap-4 transition-all duration-200",
                 dragActive
-                  ? "border-foreground/30 bg-muted/50"
+                  ? "border-[#FF6B35]/40 bg-[#FFF0EB]/50 dark:bg-[#3D2A1E]/50"
                   : extracting
-                  ? "border-muted-foreground/20 bg-muted/20"
-                  : "border-border hover:border-border/80 hover:bg-muted/30 cursor-pointer"
+                    ? "border-[#E2E8F0]/60 dark:border-[#3D302A]/60 bg-[#F7FAFC]/30 dark:bg-[#2D221C]/30"
+                    : "border-[#E2E8F0] dark:border-[#3D302A] hover:border-[#FF6B35]/30 cursor-pointer"
               )}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
@@ -1059,19 +1028,23 @@ export default function LibraryPage() {
               onDrop={handleFileDrop}
               onClick={() => !extracting && fileInputRef.current?.click()}
             >
-              <div className="w-12 h-12 rounded-xl bg-muted/60 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-[#FFF0EB] dark:bg-[#3D2A1E] flex items-center justify-center">
                 {extracting ? (
-                  <Loader2 className="size-5 text-muted-foreground animate-spin" />
+                  <Loader2 className="size-5 text-[#FF6B35] dark:text-[#FF8C5A] animate-spin" />
                 ) : (
-                  <Upload className="size-5 text-muted-foreground" />
+                  <Upload className="size-5 text-[#FF6B35] dark:text-[#FF8C5A]" />
                 )}
               </div>
               <div className="text-center">
                 <p className="font-medium text-sm">
-                  {extracting ? "Reading PDF..." : dragActive ? "Drop PDF here" : "Drag & drop your PDF"}
+                  {extracting
+                    ? "Reading PDF..."
+                    : dragActive
+                      ? "Drop your PDF here"
+                      : "Drop your PDF here or tap to browse"}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  or click to browse files · .pdf only
+                  .pdf files only
                 </p>
               </div>
               <input
@@ -1090,60 +1063,72 @@ export default function LibraryPage() {
           {/* Step 2: Edit details & confirm */}
           {pendingInfo && (
             <div className="space-y-5">
-              {/* File info card */}
-              <div className="flex gap-4">
+              {/* File info card with cover preview */}
+              <div className="card-lith p-4 flex gap-4">
                 {/* Cover preview */}
-                <div className="w-16 h-20 rounded-lg overflow-hidden bg-muted/60 shrink-0 border border-border/40">
+                <div className="w-16 h-20 rounded-xl overflow-hidden bg-[#F7FAFC] dark:bg-[#2D221C] shrink-0">
                   {pendingInfo.coverImage ? (
-                    <img src={pendingInfo.coverImage} alt="Cover" className="w-full h-full object-cover" />
+                    <img
+                      src={pendingInfo.coverImage}
+                      alt="Cover"
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
-                      <FileText className="size-5 text-muted-foreground/30" />
+                      <FileText className="size-5 text-[#CBD5E0] dark:text-[#9A8A82]" />
                     </div>
                   )}
                 </div>
                 <div className="flex-1 min-w-0 space-y-1">
                   <p className="text-sm font-medium truncate">{pendingFile?.name}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground tabular-nums">
                     {pendingInfo.totalPages} page{pendingInfo.totalPages !== 1 ? "s" : ""}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {pendingInfo.author ? `by ${pendingInfo.author}` : "No author in PDF metadata"}
+                  <p className="text-[11px] text-muted-foreground/70">
+                    {pendingInfo.author
+                      ? `by ${pendingInfo.author}`
+                      : "No author in PDF metadata"}
                   </p>
                 </div>
               </div>
 
-              <Separator />
-
               {/* Editable fields */}
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="book-title" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="book-title"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Book title
                   </Label>
-                  <div className="relative">
+                  <div className="search-lith">
                     <Pencil className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/50" />
                     <Input
                       id="book-title"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
                       placeholder="Enter book title..."
-                      className="pl-9 rounded-xl h-10"
+                      className="pl-9 h-10 rounded-[12px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
                       autoFocus
                     />
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="book-author" className="text-xs font-medium text-muted-foreground">
+                  <Label
+                    htmlFor="book-author"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Author
                   </Label>
-                  <Input
-                    id="book-author"
-                    value={editAuthor}
-                    onChange={(e) => setEditAuthor(e.target.value)}
-                    placeholder="Enter author name..."
-                    className="rounded-xl h-10"
-                  />
+                  <div className="search-lith">
+                    <Input
+                      id="book-author"
+                      value={editAuthor}
+                      onChange={(e) => setEditAuthor(e.target.value)}
+                      placeholder="Enter author name..."
+                      className="h-10 rounded-[12px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1159,7 +1144,7 @@ export default function LibraryPage() {
                 <Button
                   onClick={handleConfirmUpload}
                   disabled={uploading || !editTitle.trim()}
-                  className="flex-1 rounded-xl h-10 font-medium text-sm"
+                  className="flex-1 brand-gradient text-white rounded-xl h-10 font-medium text-sm hover:opacity-90 transition-opacity"
                 >
                   {uploading ? (
                     <>

@@ -878,8 +878,8 @@ export default function ReaderPage() {
       <div className="absolute top-0 left-0 right-0 z-30">
         <div className="h-[3px] bg-muted/20">
           <div
-            className="h-full bg-foreground/30 transition-all duration-500 ease-out"
-            style={{ width: `${progress}%` }}
+            className="h-full transition-all duration-500 ease-out"
+            style={{ width: `${progress}%`, background: 'linear-gradient(90deg, #FF6B35, #FF8C5A)' }}
           />
         </div>
       </div>
@@ -1051,7 +1051,7 @@ export default function ReaderPage() {
         className={cn(
           "flex-1 overflow-auto",
           // Reading surface background — visible only in gaps between pages
-          isDark ? "bg-[#1a1a1e]" : "bg-[#d4d2cc]",
+          isDark ? "bg-[#1a1412]" : "bg-[#f0ebe6]",
           showControls ? "pt-[46px]" : "pt-0",
           // Bottom padding for floating bottom bar
           "pb-[52px]"
@@ -1087,10 +1087,10 @@ export default function ReaderPage() {
                     <div
                       className="w-full h-full overflow-hidden relative rounded-sm"
                       style={{
-                        backgroundColor: isDark ? "#2a2a2e" : "#ffffff",
+                        backgroundColor: isDark ? "#231c18" : "#ffffff",
                         boxShadow: isDark
                           ? "0 1px 6px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.3)"
-                          : "0 1px 4px rgba(0,0,0,0.08), 0 3px 10px rgba(0,0,0,0.05), 0 8px 20px rgba(0,0,0,0.04)",
+                          : "0 1px 3px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.03)",
                       }}
                     >
                       <canvas
