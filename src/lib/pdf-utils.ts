@@ -36,7 +36,7 @@ export async function getCachedPDFDocument(bookId: string, data: ArrayBuffer) {
 export function releaseCachedDocument(bookId: string) {
   const doc = docCache.get(bookId);
   if (doc) {
-    doc.destroy();
+    doc.cleanup();
     docCache.delete(bookId);
   }
 }
@@ -50,7 +50,7 @@ export async function getPDFMetadata(data: ArrayBuffer) {
     author: metadata.info?.Author || "Unknown Author",
     totalPages: doc.numPages,
   };
-  doc.destroy();
+  await doc.cleanup();
   return result;
 }
 
@@ -76,7 +76,7 @@ export async function extractPDFInfo(
 
   const coverImage = canvas.toDataURL("image/jpeg", 0.8);
 
-  doc.destroy();
+  await doc.cleanup();
   return {
     title: metadata.info?.Title || "Untitled",
     author: metadata.info?.Author || "Unknown Author",
@@ -183,6 +183,6 @@ export async function renderPage(
 ): Promise<boolean> {
   const doc = await loadPDFDocument(data);
   const result = await renderPageFromDoc(doc, pageNum, canvas, maxWidth);
-  doc.destroy();
+  await doc.cleanup();
   return result;
 }
