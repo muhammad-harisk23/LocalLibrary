@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "next-themes";
 import { useAppStore } from "@/store/pdf-store";
@@ -53,10 +53,9 @@ export default function AppShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  // Prevent hydration mismatch for theme toggle
-  useState(() => {
+  useEffect(() => {
     setMounted(true);
-  });
+  }, []);
 
   const handleNav = (page: ViewPage) => {
     setCurrentPage(page);
@@ -234,17 +233,19 @@ export default function AppShell() {
 
                 <Separator className="mx-4" />
 
-                <div className="p-3">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={toggleTheme}
-                    className="w-full justify-start gap-3"
-                  >
-                    {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-                    <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
-                  </Button>
-                </div>
+                {mounted && (
+                  <div className="p-3">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={toggleTheme}
+                      className="w-full justify-start gap-3"
+                    >
+                      {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                      <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+                    </Button>
+                  </div>
+                )}
               </motion.aside>
             </>
           )}

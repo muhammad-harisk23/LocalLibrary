@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/store/pdf-store";
 import { useTheme } from "next-themes";
@@ -67,7 +67,9 @@ export default function SettingsPage() {
   const [mounted, setMounted] = useState(false);
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
 
-  useState(() => setMounted(true));
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleSaveGoal = useCallback(async () => {
     const target = parseInt(goalTarget, 10);
