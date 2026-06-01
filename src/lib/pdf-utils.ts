@@ -77,11 +77,9 @@ export async function extractPDFInfo(
 
   const coverImage = canvas.toDataURL("image/jpeg", 0.8);
 
-  // Title priority: PDF metadata Title > filename (without .pdf) > "Untitled"
   const pdfTitle = metadata.info?.Title?.trim();
   const fallbackTitle = fileName ? fileName.replace(/\.pdf$/i, "").trim() : "";
   const title = pdfTitle || fallbackTitle || "Untitled";
-
   const author = metadata.info?.Author?.trim() || "";
 
   await doc.cleanup();
@@ -93,19 +91,21 @@ export async function extractPDFInfo(
   };
 }
 
-// ─── Page rendering (cancellable, DPR-aware) ───
+// ─── Page rendering (cancellable, DPR-aware, rotation-aware) ───
 
 /**
  * Render a page from a cached doc onto a canvas.
  * Returns a cancel function that aborts the render in progress.
  * Supports device pixel ratio for crisp rendering on retina displays.
+ * Supports rotation (0, 90, 180, 270) for landscape-to-portrait conversion.
  */
 export function renderPageCancellable(
   doc: Awaited<ReturnType<typeof loadPDFDocument>>,
   pageNum: number,
   canvas: HTMLCanvasElement,
   maxWidth?: number,
-  dpr?: number
+  dpr?: number,
+  rotation?: number
 ): { promise: Promise<boolean>; cancel: () => void } {
   let cancelled = false;
   let renderTask: any;
@@ -116,16 +116,17 @@ export function renderPageCancellable(
       if (cancelled) return false;
 
       const effectiveDpr = dpr || window.devicePixelRatio || 1;
-      const viewport = page.getViewport({ scale: 1 });
-      const scale = maxWidth ? maxWidth / viewport.width : viewport.scale;
-      const scaledViewport = page.getViewport({ scale });
+
+      // PDF.js getViewport with rotation — handles landscape↔portrait natively
+      const baseViewport = page.getViewport({ scale: 1, rotation: rotation || 0 });
+      const scale = maxWidth ? maxWidth / baseViewport.width : 1;
+      const scaledViewport = page.getViewport({ scale, rotation: rotation || 0 });
 
       // Set canvas buffer to DPR-scaled dimensions for crisp rendering
       canvas.width = Math.round(scaledViewport.width * effectiveDpr);
       canvas.height = Math.round(scaledViewport.height * effectiveDpr);
 
       const ctx = canvas.getContext("2d")!;
-      // Reset transform and scale for DPR
       ctx.setTransform(effectiveDpr, 0, 0, effectiveDpr, 0, 0);
       ctx.clearRect(0, 0, scaledViewport.width, scaledViewport.height);
 
@@ -162,17 +163,18 @@ export function renderPageCancellable(
 
 /**
  * Get the viewport dimensions for a page without rendering.
- * Useful for sizing placeholders before actual render.
+ * Supports rotation for landscape↔portrait conversion.
  */
 export async function getPageViewport(
   doc: Awaited<ReturnType<typeof loadPDFDocument>>,
   pageNum: number,
-  maxWidth?: number
+  maxWidth?: number,
+  rotation?: number
 ): Promise<{ width: number; height: number }> {
   const page = await doc.getPage(pageNum);
-  const viewport = page.getViewport({ scale: 1 });
-  const scale = maxWidth ? maxWidth / viewport.width : viewport.scale;
-  const scaled = page.getViewport({ scale });
+  const viewport = page.getViewport({ scale: 1, rotation: rotation || 0 });
+  const scale = maxWidth ? maxWidth / viewport.width : 1;
+  const scaled = page.getViewport({ scale, rotation: rotation || 0 });
   return { width: scaled.width, height: scaled.height };
 }
 

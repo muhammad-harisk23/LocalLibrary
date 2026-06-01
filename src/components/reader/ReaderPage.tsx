@@ -16,6 +16,7 @@ import {
   Timer,
   ZoomIn,
   ZoomOut,
+  RotateCw,
   RotateCcw,
 } from "lucide-react";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
@@ -60,16 +61,32 @@ export default function ReaderPage() {
   const [showControls, setShowControls] = useState(true);
   const [sessionTime, setSessionTime] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [rotation, setRotation] = useState(0); // 0, 90, 180, 270
   const [showZoomControls, setShowZoomControls] = useState(false);
   const [pageDimensions, setPageDimensions] = useState<Array<{ width: number; height: number }>>([]);
   const [renderedPagesSet, setRenderedPagesSet] = useState<Set<number>>(new Set());
 
-  // ─── Measure container width ───
+  // ─── Measure container width (full width, no padding) ───
   const getContainerWidth = useCallback(() => {
     const container = scrollContainerRef.current;
     if (!container) return 600;
     return container.clientWidth;
   }, []);
+
+  // ─── Recalculate page dimensions from scratch ───
+  const recalcDimensions = useCallback(async (doc: Awaited<ReturnType<typeof getCachedPDFDocument>>, rotationAngle: number, zoomLevel: number) => {
+    const containerWidth = getContainerWidth() * zoomLevel;
+    const dims: Array<{ width: number; height: number }> = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      try {
+        const vp = await getPageViewport(doc, i, containerWidth, rotationAngle);
+        dims.push(vp);
+      } catch {
+        dims.push({ width: containerWidth, height: containerWidth * 1.414 });
+      }
+    }
+    return dims;
+  }, [getContainerWidth]);
 
   // ─── Load PDF document ───
   useEffect(() => {
@@ -101,17 +118,8 @@ export default function ReaderPage() {
         pdfDocRef.current = doc;
         setTotalPages(doc.numPages);
 
-        // Get dimensions for all pages to layout placeholders
-        const containerWidth = getContainerWidth();
-        const dims: Array<{ width: number; height: number }> = [];
-        for (let i = 1; i <= doc.numPages; i++) {
-          try {
-            const vp = await getPageViewport(doc, i, containerWidth);
-            dims.push(vp);
-          } catch {
-            dims.push({ width: containerWidth, height: containerWidth * 1.414 });
-          }
-        }
+        // Calculate dimensions for full-screen pages
+        const dims = await recalcDimensions(doc, rotation, 1);
         setPageDimensions(dims);
 
         // Set initial page from book
@@ -150,14 +158,13 @@ export default function ReaderPage() {
       }
     );
 
-    // Observe all page elements
     pageRefs.current.forEach((el) => {
       observer.observe(el);
     });
 
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, pageDimensions, zoom]);
+  }, [loading, pageDimensions]);
 
   // ─── Render a single page ───
   const renderSinglePage = useCallback(async (pageNum: number) => {
@@ -167,7 +174,6 @@ export default function ReaderPage() {
     const canvas = canvasRefs.current.get(pageNum);
     if (!canvas) return;
 
-    // Cancel any existing render for this page
     const existingCancel = renderTasks.current.get(pageNum);
     if (existingCancel) {
       existingCancel();
@@ -176,7 +182,7 @@ export default function ReaderPage() {
 
     const containerWidth = getContainerWidth() * zoom;
 
-    const { promise, cancel } = renderPageCancellable(doc, pageNum, canvas, containerWidth);
+    const { promise, cancel } = renderPageCancellable(doc, pageNum, canvas, containerWidth, undefined, rotation);
     renderTasks.current.set(pageNum, cancel);
 
     const success = await promise;
@@ -186,7 +192,7 @@ export default function ReaderPage() {
       renderedPages.current.add(pageNum);
       setRenderedPagesSet((prev) => new Set([...prev, pageNum]));
     }
-  }, [zoom, getContainerWidth]);
+  }, [zoom, getContainerWidth, rotation]);
 
   // ─── Render pages around a given page number ───
   const renderVisiblePages = useCallback((centerPage: number) => {
@@ -212,32 +218,47 @@ export default function ReaderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, pageDimensions]);
 
-  // ─── Re-render all visible pages when zoom changes ───
+  // ─── Handle zoom change ───
   useEffect(() => {
-    if (!loading && pageDimensions.length > 0 && pdfDocRef.current) {
-      renderTasks.current.forEach((cancelFn) => cancelFn());
-      renderTasks.current.clear();
-      renderedPages.current.clear();
-      setRenderedPagesSet(new Set());
+    if (!loading && pdfDocRef.current) {
+      (async () => {
+        renderTasks.current.forEach((cancelFn) => cancelFn());
+        renderTasks.current.clear();
+        renderedPages.current.clear();
+        setRenderedPagesSet(new Set());
 
-      const containerWidth = getContainerWidth();
-      const dims = pageDimensions.map((_, i) => {
-        const baseW = pageDimensions[i]?.width || containerWidth;
-        const baseH = pageDimensions[i]?.height || containerWidth * 1.414;
-        return {
-          width: baseW * zoom,
-          height: baseH * zoom,
-        };
-      });
-      setPageDimensions(dims);
+        const dims = await recalcDimensions(pdfDocRef.current!, rotation, zoom);
+        setPageDimensions(dims);
 
-      const timer = setTimeout(() => {
-        renderVisiblePages(currentPage);
-      }, 150);
-      return () => clearTimeout(timer);
+        setTimeout(() => {
+          renderVisiblePages(currentPage);
+        }, 50);
+      })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoom]);
+
+  // ─── Handle rotation change ───
+  useEffect(() => {
+    if (!loading && pdfDocRef.current) {
+      (async () => {
+        renderTasks.current.forEach((cancelFn) => cancelFn());
+        renderTasks.current.clear();
+        renderedPages.current.clear();
+        setRenderedPagesSet(new Set());
+
+        const dims = await recalcDimensions(pdfDocRef.current!, rotation, zoom);
+        setPageDimensions(dims);
+
+        // After rotation, scroll back to current page
+        setTimeout(() => {
+          renderVisiblePages(currentPage);
+          scrollToPage(currentPage, false);
+        }, 50);
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rotation]);
 
   // ─── Track current page from scroll position ───
   useEffect(() => {
@@ -332,6 +353,10 @@ export default function ReaderPage() {
   const handleZoomOut = useCallback(() => setZoom((z) => Math.max(z - 0.25, 0.5)), []);
   const handleZoomReset = useCallback(() => setZoom(1), []);
 
+  const handleRotate = useCallback(() => {
+    setRotation((r) => (r + 90) % 360);
+  }, []);
+
   const handleSliderChange = useCallback((value: number) => {
     scrollToPage(value, true);
   }, [scrollToPage]);
@@ -349,10 +374,11 @@ export default function ReaderPage() {
       else if (e.key === "f" || e.key === "F") toggleFullscreen();
       else if (e.key === "+" || e.key === "=") handleZoomIn();
       else if (e.key === "-") handleZoomOut();
+      else if (e.key === "r" || e.key === "R") handleRotate();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleClose, toggleFullscreen, handleZoomIn, handleZoomOut]);
+  }, [handleClose, toggleFullscreen, handleZoomIn, handleZoomOut, handleRotate]);
 
   // Controls auto-hide
   const handleMouseMove = useCallback(() => {
@@ -426,10 +452,22 @@ export default function ReaderPage() {
                     </p>
                     <p className="text-[11px] text-muted-foreground font-medium tabular-nums">
                       Page {currentPage} of {totalPages} · {progress}%
+                      {rotation > 0 && <span className="ml-1.5 text-muted-foreground/60">Rotated {rotation}°</span>}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-0.5 shrink-0">
+                  {/* Rotate button — rotate landscape PDFs to portrait */}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleRotate}
+                    className="size-8 rounded-lg"
+                    title="Rotate page (R)"
+                  >
+                    <RotateCw className={cn("size-3.5 transition-transform", rotation > 0 && "text-foreground")} />
+                  </Button>
+
                   <div className="relative">
                     <Button
                       variant="ghost"
@@ -473,7 +511,7 @@ export default function ReaderPage() {
         )}
       </AnimatePresence>
 
-      {/* ─── Continuous Scroll PDF — native reading layout ─── */}
+      {/* ─── Continuous Scroll PDF — full-screen native reader layout ─── */}
       <div
         ref={scrollContainerRef}
         className={cn(
@@ -495,13 +533,11 @@ export default function ReaderPage() {
                   key={`page-${pageNum}`}
                   ref={(el) => setPageRef(pageNum, el)}
                   data-page={pageNum}
-                  className="w-full"
+                  className="w-full flex justify-center"
                   style={{ height: dim?.height || undefined }}
                 >
-                  <div className="relative w-full h-full mx-auto" style={{ maxWidth: dim?.width || 600 }}>
-                    {/* Page shadow — subtle depth between pages */}
-                    <div className="absolute inset-0 rounded-sm shadow-[0_-1px_4px_rgba(0,0,0,0.06)] pointer-events-none" />
-                    {/* Canvas — explicit dimensions to prevent distortion */}
+                  {/* Each page fills the full width of the container */}
+                  <div className="relative w-full" style={{ maxWidth: dim?.width || 600 }}>
                     <canvas
                       ref={(el) => setCanvasRef(pageNum, el)}
                       className={cn(

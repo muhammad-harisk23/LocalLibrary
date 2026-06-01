@@ -187,3 +187,40 @@
 
 ### Build Status
 ✅ Build successful — no errors.
+
+---
+
+## Full-Screen Page Fitting + Rotation Support (2026-06-01)
+
+### Feature: Full-Screen Native Reader Layout
+- Pages now fill the full screen width edge-to-edge, no margins or padding
+- Container width measured directly from `scrollContainerRef.current.clientWidth` — no manual subtraction
+- Canvas uses explicit `style={{ width, height }}` in pixels matching PDF viewport exactly
+- No gaps between pages — seamless continuous scroll like iBooks / Google Play Books
+- DPR-aware rendering for crisp text on retina/high-DPI screens
+
+### Feature: Page Rotation (Landscape ↔ Portrait)
+- New `RotateCw` button in top toolbar (also keyboard shortcut `R`)
+- Cycles through 0° → 90° → 180° → 270° → 0°
+- Uses PDF.js native `getViewport({ rotation })` for proper rotation
+- Landscape PDFs rotated to portrait fit vertically on screen for easy reading
+- Rotation indicator shown in top bar ("Rotated 90°")
+- All page dimensions, scroll tracking, and rendering automatically update on rotation
+- `recalcDimensions()` async helper re-calculates all page sizes with rotation + zoom
+
+### Changes in `pdf-utils.ts`:
+- `getPageViewport()` — added `rotation` parameter, passes to `page.getViewport({ scale, rotation })`
+- `renderPageCancellable()` — added `rotation` parameter, viewport calculated with rotation
+- Both functions handle width/height swap automatically through PDF.js
+
+### Changes in `ReaderPage.tsx`:
+- Added `rotation` state (0/90/180/270)
+- Added `RotateCw` icon button in toolbar
+- Added `handleRotate` — cycles 90° at a time
+- Added `recalcDimensions()` — async function that calculates all page dims with rotation + zoom
+- Rotation `useEffect` — cancels renders, recalculates dims, re-renders, scrolls to current page
+- Keyboard shortcut `R` added to keydown handler
+- Rotation angle shown in page info line
+
+### Build Status
+✅ Build successful — no errors.
