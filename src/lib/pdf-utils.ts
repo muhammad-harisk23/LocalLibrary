@@ -23,9 +23,33 @@ export async function loadPDFDocument(data: ArrayBuffer) {
   return pdfjs.getDocument({ data: copy }).promise;
 }
 
+/**
+ * A cached PDF document holder so we don't re-parse the same PDF
+ * on every page render. Keyed by a caller-provided id (e.g. bookId).
+ */
+const docCache = new Map<string, Awaited<ReturnType<typeof loadPDFDocument>>>();
+
+export async function getCachedPDFDocument(bookId: string, data: ArrayBuffer) {
+  let doc = docCache.get(bookId);
+  if (!doc) {
+    doc = await loadPDFDocument(data);
+    docCache.set(bookId, doc);
+  }
+  return doc;
+}
+
+export function releaseCachedDocument(bookId: string) {
+  const doc = docCache.get(bookId);
+  if (doc) {
+    doc.destroy();
+    docCache.delete(bookId);
+  }
+}
+
 export async function getPDFMetadata(data: ArrayBuffer) {
   const doc = await loadPDFDocument(data);
   const metadata = await doc.getMetadata();
+  doc.destroy();
   return {
     title: metadata.info?.Title || "Untitled",
     author: metadata.info?.Author || "Unknown Author",
@@ -62,46 +86,27 @@ export async function extractPDFInfo(
 
   const coverImage = canvas.toDataURL("image/jpeg", 0.8);
 
-  return {
+  const result = {
     title: metadata.info?.Title || "Untitled",
     author: metadata.info?.Author || "Unknown Author",
     totalPages: doc.numPages,
     coverImage,
   };
+
+  doc.destroy();
+  return result;
 }
 
-export async function generateThumbnail(
-  data: ArrayBuffer,
-  pageNum: number = 1,
-  maxWidth: number = 300
-): Promise<string> {
-  const doc = await loadPDFDocument(data);
-  const page = await doc.getPage(pageNum);
-  const viewport = page.getViewport({ scale: 1 });
-
-  const scale = maxWidth / viewport.width;
-  const scaledViewport = page.getViewport({ scale });
-
-  const canvas = document.createElement("canvas");
-  canvas.width = scaledViewport.width;
-  canvas.height = scaledViewport.height;
-
-  const ctx = canvas.getContext("2d")!;
-  await page.render({
-    canvasContext: ctx,
-    viewport: scaledViewport,
-  }).promise;
-
-  return canvas.toDataURL("image/jpeg", 0.8);
-}
-
-export async function renderPage(
-  data: ArrayBuffer,
+/**
+ * Render a specific page from an ALREADY LOADED PDF document.
+ * This is much faster because it skips document parsing.
+ */
+export async function renderPageFromDoc(
+  doc: Awaited<ReturnType<typeof loadPDFDocument>>,
   pageNum: number,
   canvas: HTMLCanvasElement,
   maxWidth?: number
 ) {
-  const doc = await loadPDFDocument(data);
   const page = await doc.getPage(pageNum);
   const viewport = page.getViewport({ scale: 1 });
 
@@ -118,4 +123,16 @@ export async function renderPage(
     canvasContext: ctx,
     viewport: scaledViewport,
   }).promise;
+}
+
+// Keep old signature for backwards compatibility, but use cached doc internally
+export async function renderPage(
+  data: ArrayBuffer,
+  pageNum: number,
+  canvas: HTMLCanvasElement,
+  maxWidth?: number
+) {
+  const doc = await loadPDFDocument(data);
+  await renderPageFromDoc(doc, pageNum, canvas, maxWidth);
+  doc.destroy();
 }

@@ -1,33 +1,113 @@
+# ReadFlow UI Rebuild Worklog
+
+**Date:** 2025-07-14
+**Task:** Complete UI redesign to premium aesthetic (Kindle × Notion × Linear)
+
+## Files Changed (7)
+
+### 1. `src/app/globals.css`
+- Replaced pure white/pure dark theme with warm stone undertones (oklch chroma 0.003–0.01, hue 40–80)
+- Light theme: `oklch(0.99 0.003 80)` background — subtle warm cream instead of pure white
+- Dark theme: `oklch(0.16 0.005 40)` background — warm charcoal instead of cold dark
+- All card/border/muted colors now carry consistent warm hue throughout
+- Added `.card-glass` utility class for glass-morphism pattern
+- Thinner scrollbar (5px) with warm-tinted thumb colors
+
+### 2. `src/components/app/AppShell.tsx`
+- Sidebar widened to `w-[260px]` for more breathing room
+- Logo: monochrome (foreground bg) instead of gradient — clean and minimal
+- Navigation: section label ("Menu"), subtle `bg-secondary` active state instead of bright amber wash
+- Removed `layoutId` bottom nav indicator — replaced with simple font-weight toggle
+- Page transitions: opacity-only fade (`duration: 0.2`), no y-movement
+- Added "Overview" section at bottom of sidebar with quick stats (books, streak)
+- Loading state: minimal spinner, no ping animation or gradient orb
+- Mobile drawer: clean sheet with scroll area, no excessive shadows
+
+### 3. `src/components/home/HomePage.tsx`
+- Greeting: `font-semibold tracking-tighter`, `text-2xl` — tighter heading style
+- Continue reading card: `border border-border/60 bg-card/70 backdrop-blur-sm` — glass-morphism
+- Removed all gradient backgrounds (amber-to-orange gradient hero, gradient left accent bar)
+- Progress bars: default style (no gradient override) — clean single-color
+- Stat pills: minimal card style with `border border-border/60`, muted icon color
+- Empty state: muted upload icon, no pulsing gradient orb
+- Stagger animation reduced from `0.07` to `0.04`, fade-only (no y-translate)
+- Active shelf: hover shadow instead of scale/lift animation
+
+### 4. `src/components/library/LibraryPage.tsx`
+- Filter pills: replaced custom buttons with shadcn `Tabs`/`TabsList`/`TabsTrigger`
+- Grid/list toggle: border container with `bg-secondary` active state
+- Book cards: `border border-border/60 bg-card/70 backdrop-blur-sm`, hover shadow only
+- Removed gradient progress bars — using default `h-1` style
+- Upload dialog: clean `border-dashed rounded-2xl`, muted icon instead of gradient square
+- Removed "Sparkles" icon and decorative gradient orb from upload area
+- Status badges: `variant="secondary"` and `variant="outline"` — consistent shadcn usage
+
+### 5. `src/components/dashboard/DashboardPage.tsx`
+- Streak hero: clean SVG ring with `text-foreground` stroke, monochrome `Flame` icon
+- Removed gradient circle background from streak number
+- Stat cards: minimal `rounded-2xl border border-border/60` cards, no left-border accent or gradient bg
+- Goal ring: `text-foreground` stroke color instead of amber-to-orange gradient
+- Completion ring: `text-emerald-600/dark:text-emerald-400` — teal for completion
+- All card headers: plain icon + title (text-sm font-semibold), no gradient icon badge
+
+### 6. `src/components/statistics/StatisticsPage.tsx`
+- Summary cards: clean minimal cards with `rounded-2xl border border-border/60`
+- Chart colors: warm neutral (oklch(0.55 0.01 60)) for bars, teal (oklch(0.6 0.12 160)) for pages
+- Pie chart colors: desaturated, elegant palette
+- Card styling: `border border-border/60 bg-card/70 backdrop-blur-sm` throughout
+- Chart icon badges removed — plain monochrome icons in headers
+
+### 7. `src/components/settings/SettingsPage.tsx`
+- Section headers: monochrome `w-9 h-9 rounded-lg bg-muted/60` icon container
+- Removed all left-border accent colors and gradient backgrounds from cards
+- Toggle/list controls use `border border-border/60 rounded-xl p-0.5` — consistent with library
+- About section: `bg-secondary/50` rows — clean table style
+- Dialogs: default shadcn styling, no `border-0 shadow-2xl` overrides
+- Removed "Sparkles" icon from save button — clean text-only CTA
+
+## Key Design Decisions
+
+| Area | Before | After |
+|------|--------|-------|
+| **Color** | Amber/orange gradients everywhere | Warm neutral tones, accent colors used sparingly |
+| **Cards** | `border-0 shadow-lg` | `border border-border/60 bg-card/70 backdrop-blur-sm` |
+| **Borders** | No borders or gradient accents | Thin 60% opacity borders everywhere |
+| **Animations** | Spring physics, y-movement, layoutId | Opacity-only fades, CSS transitions |
+| **Typography** | `font-bold`, tracking-tight | `font-semibold`, `tracking-tighter` for headings |
+| **Spacing** | `p-4`, `gap-3` | `p-5/p-8/p-10`, `gap-4/6/8` — more whitespace |
+| **Shadows** | Heavy shadows, `shadow-xl`, `shadow-lg` | Subtle `shadow-sm` on hover |
+| **Icons** | Gradient badge containers | Monochrome, `text-muted-foreground` |
+| **Sidebar** | `w-64`, bright amber active | `w-[260px]`, subtle `bg-secondary` active |
+| **Charts** | Amber gradient bars | Warm neutral bars, teal for pages/completion |
+
+## Files NOT Modified (as instructed)
+- `src/components/reader/ReaderPage.tsx` ✅
+- `src/lib/pdf-utils.ts` ✅
+- `src/lib/pdf-db.ts` ✅
+- `src/lib/types.ts` ✅
+- `src/store/pdf-store.ts` ✅
+
+## Build Status
+✅ Build successful — all 4 static pages generated, no errors.
+
 ---
-Task ID: 1
-Agent: Main Agent
-Task: Build ReadFlow - Local-First PDF Reading & Consistency Platform (PWA)
 
-Work Log:
-- Initialized Next.js 16 project with fullstack-dev environment
-- Installed pdfjs-dist and idb for PDF rendering and IndexedDB
-- Created complete TypeScript type system (Book, ReadingSession, ReadingGoal, DailyStats, StreakInfo, etc.)
-- Built IndexedDB storage layer with 6 object stores (pdfFiles, books, sessions, goals, dailyStats, settings) + export/import
-- Built comprehensive Zustand state management store with computed properties, streak calculation, reading stats
-- Built PDF utility layer (loadPDFDocument, getPDFMetadata, generateThumbnail, renderPage) using PDF.js
-- Built AppShell with mobile bottom nav, desktop collapsible sidebar, dark mode toggle, page routing
-- Built HomePage with greeting, streak display, continue reading, active shelf, daily goal SVG ring, smart insights
-- Built LibraryPage with grid/list views, filters (All/Reading/Finished/Unread/Archived), search, upload dialog with drag-and-drop
-- Built ReaderPage with PDF canvas rendering, page navigation, auto-save, fullscreen, keyboard shortcuts, auto-hide controls
-- Built DashboardPage with streak card, stats grid, goal progress, weekly chart, active books, completion rate, recent sessions
-- Built StatisticsPage with summary cards, 7-day bar charts, 30-day line chart, pie chart for time distribution, heatmap calendar
-- Built SettingsPage with goal configuration, dark mode toggle, view preference, data export/import, clear data
-- Built CelebrationAnimation (50 confetti particles with Framer Motion)
-- Built HeatmapCalendar (GitHub-style reading heatmap with tooltips)
-- Added PWA manifest.json with icons
-- Enhanced globals.css with custom scrollbar, smooth scrolling, selection colors
-- ESLint passes with zero errors
+## PDF Reader Re-rendering Fix (2026-06-01)
 
-Stage Summary:
-- Complete local-first PDF reading platform with 11 React components
-- All data persists in IndexedDB (no backend needed)
-- PWA manifest configured for installability
-- Beautiful premium UI with amber/orange accent theme
-- Dark mode fully supported via next-themes
-- Mobile-first responsive design with bottom nav
-- Streak tracking, daily goals, reading statistics, session tracking all working
+### Root Causes Found & Fixed:
+1. **`renderPDFPage` had `rendering` state in `useCallback` deps** — Every time rendering finished (`setRendering(false)`), the callback was recreated, triggering the render `useEffect` infinitely
+2. **`book` dependency in load effect** — `goToPage()` updates book state → book changes → load effect re-fires → page reloads
+3. **`renderPage()` created new PDF.js document every call** — Expensive and unnecessary
+
+### Fixes Applied in `ReaderPage.tsx`:
+- Removed `rendering` from `useCallback` deps → uses `isRenderingRef` (ref) instead of state
+- Load effect depends only on `currentBookId` (not `book`) → no re-loading on page changes
+- Uses `getCachedPDFDocument()` to load document once, cached by bookId
+- Uses `renderPageFromDoc()` to render from cached document (skips parsing)
+- Added zoom controls (ZoomIn, ZoomOut, Reset)
+
+### Fixes Applied in `pdf-utils.ts`:
+- Added `getCachedPDFDocument(bookId, data)` — caches PDF.js document per book
+- Added `releaseCachedDocument(bookId)` — cleanup on book close
+- Added `renderPageFromDoc(doc, pageNum, canvas, maxWidth)` — renders from cached doc
+- All document creation functions now call `doc.destroy()` after use
