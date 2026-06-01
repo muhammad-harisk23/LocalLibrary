@@ -25,6 +25,12 @@ import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
 const RENDER_AHEAD = 2;
 const RENDER_BEHIND = 1;
 
+// A tracked render task — stores both the cancel fn and the promise
+interface RenderTask {
+  cancel: () => void;
+  promise: Promise<boolean>;
+}
+
 export default function ReaderPage() {
   const currentBookId = useAppStore((s) => s.currentBookId);
   const books = useAppStore((s) => s.books);
@@ -47,7 +53,7 @@ export default function ReaderPage() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
-  const renderTasks = useRef<Map<number, () => void>>(new Map());
+  const renderTasks = useRef<Map<number, RenderTask>>(new Map());
   const renderedPages = useRef<Set<number>>(new Set());
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
   const controlsTimer = useRef<ReturnType<typeof setTimeout>>(null);
@@ -61,7 +67,7 @@ export default function ReaderPage() {
   const [showControls, setShowControls] = useState(true);
   const [sessionTime, setSessionTime] = useState(0);
   const [zoom, setZoom] = useState(1);
-  const [rotation, setRotation] = useState(0); // 0, 90, 180, 270
+  const [rotation, setRotation] = useState(0);
   const [showZoomControls, setShowZoomControls] = useState(false);
   const [pageDimensions, setPageDimensions] = useState<Array<{ width: number; height: number }>>([]);
   const [renderedPagesSet, setRenderedPagesSet] = useState<Set<number>>(new Set());
@@ -88,6 +94,25 @@ export default function ReaderPage() {
     return dims;
   }, [getContainerWidth]);
 
+  // ─── Cancel all in-flight renders AND wait for them to finish ───
+  // This is critical: we must await all promises before starting new renders
+  // on the same canvases, otherwise PDF.js throws "Cannot use the same canvas
+  // during multiple render() operations"
+  const cancelAllAndAwait = useCallback(async () => {
+    const tasks = Array.from(renderTasks.current.entries());
+    renderTasks.current.clear();
+
+    // Cancel all tasks first
+    tasks.forEach(([, task]) => task.cancel());
+
+    // Wait for every cancelled render to actually finish releasing the canvas
+    await Promise.allSettled(tasks.map(([, task]) => task.promise));
+
+    // Now safe to clear rendered pages
+    renderedPages.current.clear();
+    setRenderedPagesSet(new Set());
+  }, []);
+
   // ─── Load PDF document ───
   useEffect(() => {
     if (!currentBookId) return;
@@ -95,10 +120,7 @@ export default function ReaderPage() {
 
     async function loadPDF() {
       setLoading(true);
-      renderedPages.current.clear();
-      setRenderedPagesSet(new Set());
-      renderTasks.current.forEach((cancelFn) => cancelFn());
-      renderTasks.current.clear();
+      await cancelAllAndAwait();
 
       try {
         if (currentBookIdRef.current && currentBookIdRef.current !== currentBookId) {
@@ -118,11 +140,9 @@ export default function ReaderPage() {
         pdfDocRef.current = doc;
         setTotalPages(doc.numPages);
 
-        // Calculate dimensions for full-screen pages
         const dims = await recalcDimensions(doc, rotation, 1);
         setPageDimensions(dims);
 
-        // Set initial page from book
         const currentBook = books.find((b) => b.id === currentBookId);
         const startPage = currentBook?.currentPage && currentBook.currentPage > 0 ? currentBook.currentPage : 1;
         setCurrentPage(startPage);
@@ -167,6 +187,9 @@ export default function ReaderPage() {
   }, [loading, pageDimensions]);
 
   // ─── Render a single page ───
+  // KEY RULE: If a page already has an active render task, SKIP.
+  // Never cancel + immediately re-render the same canvas — PDF.js needs
+  // time to release the canvas lock after cancellation.
   const renderSinglePage = useCallback(async (pageNum: number) => {
     const doc = pdfDocRef.current;
     if (!doc || renderedPages.current.has(pageNum)) return;
@@ -174,16 +197,12 @@ export default function ReaderPage() {
     const canvas = canvasRefs.current.get(pageNum);
     if (!canvas) return;
 
-    const existingCancel = renderTasks.current.get(pageNum);
-    if (existingCancel) {
-      existingCancel();
-      renderTasks.current.delete(pageNum);
-    }
+    // If already rendering this page, don't start another — prevents the error
+    if (renderTasks.current.has(pageNum)) return;
 
     const containerWidth = getContainerWidth() * zoom;
-
     const { promise, cancel } = renderPageCancellable(doc, pageNum, canvas, containerWidth, undefined, rotation);
-    renderTasks.current.set(pageNum, cancel);
+    renderTasks.current.set(pageNum, { cancel, promise });
 
     const success = await promise;
     renderTasks.current.delete(pageNum);
@@ -218,43 +237,37 @@ export default function ReaderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, pageDimensions]);
 
-  // ─── Handle zoom change ───
+  // ─── Handle zoom change — cancel all, await, then re-render ───
   useEffect(() => {
     if (!loading && pdfDocRef.current) {
       (async () => {
-        renderTasks.current.forEach((cancelFn) => cancelFn());
-        renderTasks.current.clear();
-        renderedPages.current.clear();
-        setRenderedPagesSet(new Set());
+        await cancelAllAndAwait();
 
         const dims = await recalcDimensions(pdfDocRef.current!, rotation, zoom);
         setPageDimensions(dims);
 
-        setTimeout(() => {
-          renderVisiblePages(currentPage);
-        }, 50);
+        // Small delay to ensure canvases are fully released
+        await new Promise((r) => setTimeout(r, 20));
+
+        renderVisiblePages(currentPage);
       })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoom]);
 
-  // ─── Handle rotation change ───
+  // ─── Handle rotation change — cancel all, await, then re-render ───
   useEffect(() => {
     if (!loading && pdfDocRef.current) {
       (async () => {
-        renderTasks.current.forEach((cancelFn) => cancelFn());
-        renderTasks.current.clear();
-        renderedPages.current.clear();
-        setRenderedPagesSet(new Set());
+        await cancelAllAndAwait();
 
         const dims = await recalcDimensions(pdfDocRef.current!, rotation, zoom);
         setPageDimensions(dims);
 
-        // After rotation, scroll back to current page
-        setTimeout(() => {
-          renderVisiblePages(currentPage);
-          scrollToPage(currentPage, false);
-        }, 50);
+        await new Promise((r) => setTimeout(r, 20));
+
+        renderVisiblePages(currentPage);
+        scrollToPage(currentPage, false);
       })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -333,13 +346,12 @@ export default function ReaderPage() {
 
   // ─── Handlers ───
   const handleClose = useCallback(async () => {
-    renderTasks.current.forEach((cancelFn) => cancelFn());
-    renderTasks.current.clear();
+    await cancelAllAndAwait();
     if (currentBookId) {
       await goToPage(currentPage);
     }
     closeBook();
-  }, [currentBookId, currentPage, goToPage, closeBook]);
+  }, [currentBookId, currentPage, goToPage, closeBook, cancelAllAndAwait]);
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -457,7 +469,6 @@ export default function ReaderPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-0.5 shrink-0">
-                  {/* Rotate button — rotate landscape PDFs to portrait */}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -536,7 +547,6 @@ export default function ReaderPage() {
                   className="w-full flex justify-center"
                   style={{ height: dim?.height || undefined }}
                 >
-                  {/* Each page fills the full width of the container */}
                   <div className="relative w-full" style={{ maxWidth: dim?.width || 600 }}>
                     <canvas
                       ref={(el) => setCanvasRef(pageNum, el)}
@@ -549,7 +559,6 @@ export default function ReaderPage() {
                         height: dim ? `${dim.height}px` : "auto",
                       }}
                     />
-                    {/* Loading spinner per page */}
                     {!renderedPagesSet.has(pageNum) && (
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                         <Loader2 className="size-4 text-muted-foreground/30 animate-spin" />
@@ -559,7 +568,6 @@ export default function ReaderPage() {
                 </div>
               );
             })}
-            {/* Bottom spacer */}
             <div className="h-20" />
           </div>
         )}
@@ -577,7 +585,6 @@ export default function ReaderPage() {
           >
             <div className="bg-background/85 backdrop-blur-2xl border-t border-border/20">
               <div className="flex items-center gap-3 px-4 py-2.5">
-                {/* Slider */}
                 <input
                   type="range"
                   min={1}
@@ -592,7 +599,6 @@ export default function ReaderPage() {
                     [&::-moz-range-thumb]:bg-foreground [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
                 />
 
-                {/* Page info */}
                 <div className="flex items-center gap-1 shrink-0 tabular-nums">
                   <input
                     type="number"
@@ -609,7 +615,6 @@ export default function ReaderPage() {
                   <span className="text-xs text-muted-foreground">{totalPages}</span>
                 </div>
 
-                {/* Timer */}
                 <span className="flex items-center gap-1 text-xs text-muted-foreground font-medium shrink-0 tabular-nums">
                   <Timer className="size-3" />
                   {formatSessionTime(sessionTime)}
