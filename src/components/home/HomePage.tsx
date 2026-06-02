@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { useAppStore } from "@/store/pdf-store";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { format, isToday, isYesterday } from "date-fns";
+import { format, isToday, isYesterday, differenceInDays } from "date-fns";
 import {
   Flame,
   Trophy,
@@ -30,6 +30,11 @@ import {
   Loader2,
   Hourglass,
   RotateCcw,
+  BookMarked,
+  Play,
+  Sun,
+  Moon,
+  TrendingUp,
 } from "lucide-react";
 import { getPDFFile } from "@/lib/pdf-db";
 import { getCachedPDFDocument, extractPageText } from "@/lib/pdf-utils";
@@ -61,12 +66,38 @@ function formatLastRead(timestamp: number): string {
   return format(timestamp, "MMM d");
 }
 
+function formatTimeAgo(timestamp: number): string {
+  const now = Date.now();
+  const diffMs = now - timestamp;
+  const diffMin = Math.floor(diffMs / 60000);
+  const diffHr = Math.floor(diffMs / 3600000);
+  const diffDay = Math.floor(diffMs / 86400000);
+
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffHr < 24) return `${diffHr}h ago`;
+  if (diffDay === 1) return "Yesterday";
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return format(timestamp, "MMM d");
+}
+
 function formatTime(minutes: number): string {
   if (minutes < 1) return "<1m";
   if (minutes < 60) return `${Math.round(minutes)}m`;
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
+function getGreeting(): { text: string; icon: React.ReactNode } {
+  const hour = new Date().getHours();
+  if (hour < 12) {
+    return { text: "Good morning", icon: <Sun className="size-5" /> };
+  }
+  if (hour < 18) {
+    return { text: "Good afternoon", icon: <Sun className="size-5" /> };
+  }
+  return { text: "Good evening", icon: <Moon className="size-5" /> };
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -76,6 +107,7 @@ export default function HomePage() {
 
   // ── Store selectors ──
   const books = useAppStore((s) => s.books);
+  const sessions = useAppStore((s) => s.sessions);
   const streak = useAppStore((s) => s.streak);
   const goal = useAppStore((s) => s.goal);
   const dailyStats = useAppStore((s) => s.dailyStats);
@@ -100,6 +132,14 @@ export default function HomePage() {
   const [recapBookId, setRecapBookId] = useState<string | null>(null);
 
   // ── Derived data ──
+  const greeting = useMemo(() => getGreeting(), []);
+
+  const librarySummary = useMemo(() => {
+    const total = books.length;
+    const finished = books.filter((b) => b.status === "finished").length;
+    const inProgress = books.filter((b) => b.status === "reading").length;
+    return { total, finished, inProgress };
+  }, [books]);
 
   const lastReadBook = useMemo(() => getLastReadBook(), [books, getLastReadBook]);
 
@@ -143,6 +183,62 @@ export default function HomePage() {
     () => books.some((b) => b.progress >= 100),
     [books]
   );
+
+  // ── Reading Timeline entries ──
+  const timelineEntries = useMemo(() => {
+    const entries: {
+      id: string;
+      type: "session" | "finished" | "started";
+      bookId: string;
+      bookTitle: string;
+      coverImage: string;
+      timestamp: number;
+      pages?: number;
+      startPage?: number;
+      endPage?: number;
+      duration?: number;
+    }[] = [];
+
+    // Build book lookup
+    const bookMap = new Map<string, typeof books[number]>();
+    for (const b of books) bookMap.set(b.id, b);
+
+    // Add finished books
+    for (const b of books) {
+      if (b.status === "finished" && b.finishedAt) {
+        entries.push({
+          id: `finished-${b.id}`,
+          type: "finished",
+          bookId: b.id,
+          bookTitle: b.title,
+          coverImage: b.coverImage,
+          timestamp: b.finishedAt,
+        });
+      }
+    }
+
+    // Add completed sessions (most recent first)
+    for (const session of sessions) {
+      if (session.endedAt > 0 && session.pagesRead > 0) {
+        const book = bookMap.get(session.bookId);
+        entries.push({
+          id: `session-${session.id}`,
+          type: "session",
+          bookId: session.bookId,
+          bookTitle: book?.title || "Unknown",
+          coverImage: book?.coverImage || "",
+          timestamp: session.endedAt,
+          pages: session.pagesRead,
+          startPage: session.startPage,
+          endPage: session.endPage,
+          duration: session.duration,
+        });
+      }
+    }
+
+    // Sort by timestamp descending and take top entries
+    return entries.sort((a, b) => b.timestamp - a.timestamp).slice(0, 8);
+  }, [books, sessions]);
 
   // ── Feature 8: Recap handler ──
   const handleRecap = useCallback(async () => {
@@ -198,21 +294,67 @@ export default function HomePage() {
       <CelebrationAnimation show={hasCompletedBook} />
 
       {/* ═══════════════════════════════════════════════════════════════
-          READING HERO
+          SECTION 1: HERO / GREETING
           ═══════════════════════════════════════════════════════════════ */}
+      <motion.div variants={item}>
+        <div className="flex items-center gap-2.5 mb-1">
+          <span className="text-muted-foreground">{greeting.icon}</span>
+          <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-foreground">
+            {greeting.text}
+          </h1>
+        </div>
+
+        {books.length === 0 ? (
+          <div className="card-lith p-6 md:p-8 flex flex-col items-center gap-5 text-center mt-3">
+            <div className="w-14 h-14 rounded-2xl bg-secondary flex items-center justify-center">
+              <BookOpen className="size-7 text-muted-foreground/40" />
+            </div>
+            <div className="space-y-1.5 max-w-sm">
+              <h2 className="text-lg font-semibold tracking-tight">
+                Stop Collecting PDFs. Start Finishing Them.
+              </h2>
+              <p className="text-[13px] text-muted-foreground leading-relaxed">
+                Most people download books, PDFs, research papers they never finish. Reading OS
+                helps you organize, continue, remember, and complete what you read.
+              </p>
+            </div>
+            <button
+              className="brand-gradient rounded-xl font-semibold text-[14px] py-2.5 px-6 flex items-center gap-2 transition-all cursor-pointer"
+              onClick={() => setCurrentPage("library")}
+            >
+              <Upload className="size-4" />
+              Upload Your First Book
+            </button>
+          </div>
+        ) : (
+          <p className="text-[13px] text-muted-foreground mt-1">
+            You have{" "}
+            <span className="font-semibold text-foreground">{librarySummary.total}</span> books
+            in your library.{" "}
+            <span className="font-semibold text-foreground">{librarySummary.finished}</span>{" "}
+            finished.{" "}
+            {librarySummary.inProgress > 0 && (
+              <>
+                <span className="font-semibold text-foreground">{librarySummary.inProgress}</span>{" "}
+                in progress.
+              </>
+            )}
+          </p>
+        )}
+      </motion.div>
 
       {/* ═══════════════════════════════════════════════════════════════
-          FEATURE 1: ONE-TAP CONTINUE HERO
+          SECTION 2: CONTINUE READING — Most Important Action
           ═══════════════════════════════════════════════════════════════ */}
       <motion.div variants={item}>
         {lastReadBook && lastReadBook.status !== "finished" ? (
           <div
-            className="card-lith p-5 md:p-6 cursor-pointer"
+            className="card-lith p-5 md:p-6 cursor-pointer group"
             onClick={() => openBook(lastReadBook.id)}
           >
             <div className="flex gap-4 md:gap-5">
-              {/* Cover — left side, small */}
-              <div className="w-20 h-28 md:w-24 md:h-32 rounded-xl overflow-hidden bg-secondary shrink-0">
+              {/* Cover — large, prominent */}
+              <div className="w-24 h-36 md:w-28 md:h-40 rounded-xl overflow-hidden bg-secondary shrink-0">
                 {lastReadBook.coverImage ? (
                   <img
                     src={lastReadBook.coverImage}
@@ -221,7 +363,7 @@ export default function HomePage() {
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-card">
-                    <BookOpen className="size-8 text-muted-foreground/20" />
+                    <BookOpen className="size-10 text-muted-foreground/20" />
                   </div>
                 )}
               </div>
@@ -229,14 +371,14 @@ export default function HomePage() {
               {/* Text — right side */}
               <div className="flex-1 flex flex-col justify-between min-w-0 py-0.5">
                 <div>
-                  <h2 className="text-base md:text-[16px] font-semibold tracking-tight truncate leading-snug">
+                  <h2 className="text-base md:text-[17px] font-semibold tracking-tight truncate leading-snug">
                     {lastReadBook.title}
                   </h2>
                   <p className="text-[13px] text-muted-foreground mt-0.5">{lastReadBook.author}</p>
 
-                  {/* Orange progress bar */}
+                  {/* Progress bar */}
                   <div className="mt-3">
-                    <div className="h-1 bg-border rounded-full overflow-hidden">
+                    <div className="h-1.5 bg-border rounded-full overflow-hidden">
                       <div
                         className="progress-bar-lith h-full"
                         style={{ width: `${lastReadBook.progress}%` }}
@@ -244,14 +386,30 @@ export default function HomePage() {
                     </div>
                   </div>
                   <p className="text-[12px] text-muted-foreground mt-1.5 tabular-nums">
-                    Page {lastReadBook.currentPage} of {lastReadBook.totalPages} &middot; {lastReadBook.progress}%
+                    Page {lastReadBook.currentPage} of {lastReadBook.totalPages} &middot;{" "}
+                    {lastReadBook.progress}%
                   </p>
                 </div>
 
+                {/* Last session info */}
+                {(() => {
+                  const lastSess = sessions
+                    .filter((s) => s.bookId === lastReadBook.id && s.endedAt > 0)
+                    .sort((a, b) => b.endedAt - a.endedAt)[0];
+                  return lastSess ? (
+                    <p className="text-[11px] text-muted-foreground mt-2">
+                      Last session: {lastSess.pagesRead} pages read &middot;{" "}
+                      {formatTimeAgo(lastSess.endedAt)}
+                    </p>
+                  ) : null;
+                })()}
+
                 <button
                   className={cn(
-                    "mt-3 w-full bg-[#7BAF8E] text-white rounded-xl font-semibold text-[14px] py-2.5 px-5 hover:bg-[#5D8F72] transition-colors flex items-center justify-center gap-2",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2"
+                    "mt-3 w-full bg-[#7BAF8E] text-white rounded-xl font-semibold text-[14px] py-2.5 px-5 transition-all flex items-center justify-center gap-2",
+                    "hover:bg-[#5D8F72] active:scale-[0.98]",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2",
+                    "group-hover:shadow-md group-hover:shadow-[#7BAF8E]/10"
                   )}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -273,14 +431,15 @@ export default function HomePage() {
             <div>
               <h3 className="text-base font-semibold">Well done!</h3>
               <p className="text-[13px] text-muted-foreground mt-1">
-                You finished <span className="font-medium text-foreground">{lastReadBook.title}</span>
+                You finished{" "}
+                <span className="font-medium text-foreground">{lastReadBook.title}</span>
               </p>
             </div>
             <button
-              className="bg-[#7BAF8E] text-white rounded-xl font-semibold text-[13px] py-2 px-5 hover:bg-[#5D8F72] transition-colors"
+              className="brand-gradient rounded-xl font-semibold text-[13px] py-2 px-5 flex items-center gap-1.5 cursor-pointer"
               onClick={() => setCurrentPage("library")}
             >
-              <Library className="size-3.5 mr-1.5 inline" />
+              <Library className="size-3.5" />
               Browse your library
             </button>
           </div>
@@ -297,97 +456,118 @@ export default function HomePage() {
               </p>
             </div>
             <button
-              className="bg-[#7BAF8E] text-white rounded-xl font-semibold text-[13px] py-2 px-5 hover:bg-[#5D8F72] transition-colors"
+              className="brand-gradient rounded-xl font-semibold text-[13px] py-2 px-5 flex items-center gap-1.5 cursor-pointer"
               onClick={() => setCurrentPage("library")}
             >
-              <Library className="size-3.5 mr-1.5 inline" />
+              <Library className="size-3.5" />
               Go to Library
             </button>
           </div>
-        ) : (
-          /* No books at all */
-          <div className="card-lith p-10 flex flex-col items-center gap-4 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center">
-              <Upload className="size-5 text-muted-foreground/40" />
-            </div>
-            <div>
-              <h3 className="text-base font-semibold">Start your first book</h3>
-              <p className="text-[13px] text-muted-foreground mt-1 max-w-xs">
-                Upload a PDF to begin your reading journey
-              </p>
-            </div>
-            <button
-              className="rounded-full font-semibold text-[13px] py-2 px-5 border border-border text-foreground hover:bg-secondary transition-colors"
-              onClick={() => setCurrentPage("library")}
-            >
-              <Upload className="size-3.5 mr-1.5 inline" />
-              Upload PDF
-            </button>
-          </div>
-        )}
+        ) : null}
       </motion.div>
 
       {/* ═══════════════════════════════════════════════════════════════
-          FEATURE 2: READING JOURNEY — 4 compact stat cards
+          SECTION 3: READING TIMELINE (NEW)
           ═══════════════════════════════════════════════════════════════ */}
-      {journey && readingBook && (
-        <motion.div variants={item} className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {[
-            {
-              icon: <Calendar className="size-4 text-muted-foreground" />,
-              value: `${journey.daysSinceStart}`,
-              label: journey.daysSinceStart === 1 ? "Day since start" : "Days since start",
-            },
-            {
-              icon: <Clock className="size-4 text-muted-foreground" />,
-              value: formatTime(journey.totalReadingMinutes),
-              label: "Total reading time",
-            },
-            {
-              icon: <Target className="size-4 text-muted-foreground" />,
-              value: `${journey.progress}%`,
-              label: "Complete",
-            },
-            {
-              icon: <BookOpen className="size-4 text-muted-foreground" />,
-              value: `${journey.pagesRemaining}`,
-              label: journey.pagesRemaining === 1 ? "Page remaining" : "Pages remaining",
-            },
-          ].map((stat) => (
-            <div key={stat.label} className="bg-secondary rounded-xl p-4 border border-border flex flex-col items-start gap-2">
-              {stat.icon}
-              <p className="text-[18px] font-semibold tracking-tight leading-none tabular-nums">
-                {stat.value}
-              </p>
-              <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">
-                {stat.label}
-              </p>
+      {timelineEntries.length > 0 && (
+        <motion.div variants={item}>
+          <div className="card-lith p-5">
+            <div className="flex items-center gap-2.5 mb-4">
+              <TrendingUp className="size-4 text-foreground" />
+              <h3 className="text-[14px] font-semibold tracking-tight">Reading Timeline</h3>
+              <span className="pill ml-1">{timelineEntries.length} entries</span>
             </div>
-          ))}
+
+            <div className="relative">
+              {/* Timeline left border line */}
+              <div className="absolute left-[15px] top-2 bottom-2 w-[2px] bg-border" />
+
+              <div className="space-y-3">
+                {timelineEntries.map((entry, idx) => (
+                  <div key={entry.id} className="relative flex items-start gap-3 pl-1">
+                    {/* Timeline dot */}
+                    <div
+                      className={cn(
+                        "relative z-10 mt-1 w-[10px] h-[10px] rounded-full border-2 shrink-0",
+                        entry.type === "finished"
+                          ? "bg-[#7BAF8E] border-[#7BAF8E]"
+                          : entry.type === "started"
+                            ? "bg-foreground border-foreground"
+                            : "bg-background border-muted-foreground"
+                      )}
+                    />
+
+                    {/* Content */}
+                    <div className="flex-1 min-w-0 flex items-start gap-2.5">
+                      {/* Mini book cover */}
+                      <div className="w-8 h-11 rounded-md overflow-hidden bg-secondary shrink-0">
+                        {entry.coverImage ? (
+                          <img
+                            src={entry.coverImage}
+                            alt=""
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <FileText className="size-2.5 text-muted-foreground/20" />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0 pt-px">
+                        <p className="text-[13px] text-foreground leading-snug">
+                          {entry.type === "finished" && (
+                            <>
+                              Finished{" "}
+                              <span className="font-semibold">{entry.bookTitle}</span>
+                            </>
+                          )}
+                          {entry.type === "session" && (
+                            <>
+                              Read{" "}
+                              <span className="font-semibold tabular-nums">
+                                {entry.pages} page{entry.pages !== 1 ? "s" : ""}
+                              </span>{" "}
+                              of <span className="font-semibold">{entry.bookTitle}</span>
+                            </>
+                          )}
+                        </p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[11px] text-muted-foreground">
+                            {formatTimeAgo(entry.timestamp)}
+                          </span>
+                          {entry.type === "session" && entry.duration > 0 && (
+                            <>
+                              <span className="text-[11px] text-muted-foreground/40">&middot;</span>
+                              <span className="text-[11px] text-muted-foreground">
+                                {formatTime(entry.duration)}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Action icon for the entry */}
+                      {entry.type === "finished" && (
+                        <Trophy className="size-3.5 text-[#7BAF8E] mt-1 shrink-0" />
+                      )}
+                      {entry.type === "session" && (
+                        <Play className="size-3 text-muted-foreground/40 mt-1.5 shrink-0" />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </motion.div>
       )}
 
       {/* ═══════════════════════════════════════════════════════════════
-          READING ACTIVITY HEATMAP
-          ═══════════════════════════════════════════════════════════════ */}
-      <motion.div variants={item}>
-        <div className="card-lith p-5">
-          <div className="flex items-center gap-2.5 mb-4">
-            <Calendar className="size-4 text-foreground" />
-            <h3 className="text-[14px] font-semibold tracking-tight">Reading Activity</h3>
-            <span className="pill ml-1">
-              {streak.currentStreak} day streak
-            </span>
-          </div>
-          <HeatmapCalendar dailyStats={dailyStats} days={120} />
-        </div>
-      </motion.div>
-
-      {/* ═══════════════════════════════════════════════════════════════
-          FEATURE 3: MOMENTUM + FEATURE 4: DEBT (side by side)
+          SECTION 4: MOMENTUM + DEBT (side by side)
           ═══════════════════════════════════════════════════════════════ */}
       <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {/* ── Feature 3: Reading Momentum ── */}
+        {/* ── Reading Momentum ── */}
         <div className="card-lith p-5">
           <div className="flex items-center gap-2.5 mb-4">
             <Flame className="size-4 text-foreground" />
@@ -396,11 +576,11 @@ export default function HomePage() {
               {momentum.level === "none" && <span className="pill pill-orange">None</span>}
               {momentum.level === "low" && <span className="pill pill-orange">Low</span>}
               {momentum.level === "medium" && <span className="pill pill-blue">Medium</span>}
-              {momentum.level === "high" && <span className="pill pill-green">High</span>}
+              {momentum.level === "high" && <span className="pill pill-green">Excellent</span>}
             </span>
           </div>
 
-          {/* 4-segment momentum bar: gray, yellow, teal, green */}
+          {/* 4-segment momentum bar */}
           <div className="flex gap-1.5 mb-3">
             {[
               { color: "bg-gray-300 dark:bg-gray-600", activeLevel: "none" },
@@ -433,13 +613,13 @@ export default function HomePage() {
 
           <p className="text-[12px] text-muted-foreground mt-2 italic">
             {momentum.level === "none" && "Start a session to build momentum"}
-            {momentum.level === "low" && "Warming up -- keep going!"}
+            {momentum.level === "low" && "Warming up — keep going!"}
             {momentum.level === "medium" && "You are building a habit"}
-            {momentum.level === "high" && "On fire -- do not break the streak!"}
+            {momentum.level === "high" && "On fire — do not break the streak!"}
           </p>
         </div>
 
-        {/* ── Feature 4: Reading Debt ── */}
+        {/* ── Reading Debt ── */}
         <div className="card-lith p-5">
           <div className="flex items-center gap-2.5 mb-4">
             {debt.debt === 0 ? (
@@ -469,22 +649,21 @@ export default function HomePage() {
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="bg-secondary rounded-xl p-3 border border-border">
                 <p className="text-[18px] font-semibold tabular-nums">{debt.uploaded}</p>
-                <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">Uploaded</p>
+                <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">
+                  Uploaded
+                </p>
               </div>
               <div className="bg-secondary rounded-xl p-3 border border-border">
                 <p className="text-[18px] font-semibold tabular-nums">{debt.completed}</p>
-                <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">Completed</p>
+                <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">
+                  Completed
+                </p>
               </div>
               <div className="bg-secondary rounded-xl p-3 border border-border">
-                <p
-                  className={cn(
-                    "text-[18px] font-semibold tabular-nums",
-                    debt.debt > 0 ? "text-foreground font-semibold" : "text-green-500"
-                  )}
-                >
-                  {debt.debt}
+                <p className="text-[18px] font-semibold tabular-nums">{debt.debt}</p>
+                <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">
+                  Debt
                 </p>
-                <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">Debt</p>
               </div>
             </div>
           )}
@@ -492,14 +671,33 @@ export default function HomePage() {
       </motion.div>
 
       {/* ═══════════════════════════════════════════════════════════════
-          FEATURE 5: FINISH PREDICTOR + FEATURE 6: COACH (side by side)
+          SECTION 5: READING ACTIVITY CALENDAR (Heatmap)
+          ═══════════════════════════════════════════════════════════════ */}
+      <motion.div variants={item}>
+        <div className="card-lith p-5">
+          <div className="flex items-center gap-2.5 mb-4">
+            <Calendar className="size-4 text-foreground" />
+            <h3 className="text-[14px] font-semibold tracking-tight">Reading Activity</h3>
+            {streak.currentStreak > 0 && (
+              <span className="pill pill-green ml-1">
+                <Flame className="size-3" />
+                {streak.currentStreak} day streak
+              </span>
+            )}
+          </div>
+          <HeatmapCalendar dailyStats={dailyStats} days={120} />
+        </div>
+      </motion.div>
+
+      {/* ═══════════════════════════════════════════════════════════════
+          SECTION 6: FINISH PREDICTOR + FINISH COACH (side by side)
           ═══════════════════════════════════════════════════════════════ */}
       {readingBook && readingBook.status === "reading" && predictor && coach && (
         <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {/* ── Feature 5: Finish Predictor ── */}
+          {/* ── Finish Predictor ── */}
           <div className="card-lith p-5">
             <div className="flex items-center gap-2.5 mb-4">
-              <Crosshair className="size-4 text-blue-500" />
+              <Crosshair className="size-4 text-foreground" />
               <h3 className="text-[14px] font-semibold tracking-tight">Finish Predictor</h3>
             </div>
 
@@ -507,7 +705,9 @@ export default function HomePage() {
               <div className="flex items-center justify-between text-[13px]">
                 <span className="text-muted-foreground">Pace</span>
                 <span className="font-semibold tabular-nums">
-                  {predictor.pagesPerDay > 0 ? `${predictor.pagesPerDay} pages/day` : "No data yet"}
+                  {predictor.pagesPerDay > 0
+                    ? `${predictor.pagesPerDay} pages/day`
+                    : "No data yet"}
                 </span>
               </div>
 
@@ -525,7 +725,9 @@ export default function HomePage() {
                     className={cn(
                       "pill",
                       predictor.probability >= 60 && "pill-green",
-                      predictor.probability >= 30 && predictor.probability < 60 && "pill-orange",
+                      predictor.probability >= 30 &&
+                        predictor.probability < 60 &&
+                        "pill-orange",
                       predictor.probability < 30 && "pill-orange"
                     )}
                   >
@@ -536,7 +738,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* ── Feature 6: Finish Coach ── */}
+          {/* ── Finish Coach ── */}
           <div className="card-lith p-5">
             <div className="flex items-center gap-2.5 mb-4">
               <Megaphone className="size-4 text-foreground" />
@@ -547,8 +749,8 @@ export default function HomePage() {
               <p className="text-[14px] text-foreground leading-relaxed">
                 <span className="font-semibold tabular-nums">{coach.pagesRemaining}</span>{" "}
                 {coach.pagesRemaining === 1 ? "page" : "pages"} left. At{" "}
-                <span className="font-semibold tabular-nums">{coach.minutesPerDay}</span> min/day,
-                finish in{" "}
+                <span className="font-semibold tabular-nums">{coach.minutesPerDay}</span>{" "}
+                min/day, finish in{" "}
                 <span className="font-semibold tabular-nums">
                   {coach.daysToFinish >= 365
                     ? "a while"
@@ -571,7 +773,7 @@ export default function HomePage() {
       )}
 
       {/* ═══════════════════════════════════════════════════════════════
-          FEATURE 7: ABANDONED RECOVERY
+          SECTION 7: ABANDONED BOOK RECOVERY
           ═══════════════════════════════════════════════════════════════ */}
       {abandoned.length > 0 && (
         <motion.div variants={item} className="space-y-3">
@@ -585,11 +787,18 @@ export default function HomePage() {
 
           <div className="space-y-2">
             {abandoned.slice(0, 3).map(({ book, daysAgo, estTimeRemaining }) => (
-              <div key={book.id} className="card-lith card-hover p-3.5 flex items-center gap-3">
+              <div
+                key={book.id}
+                className="card-lith card-hover p-3.5 flex items-center gap-3"
+              >
                 {/* Mini cover */}
-                <div className="w-9 h-13 rounded-lg overflow-hidden bg-secondary shrink-0">
+                <div className="w-9 h-12 rounded-lg overflow-hidden bg-secondary shrink-0">
                   {book.coverImage ? (
-                    <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
+                    <img
+                      src={book.coverImage}
+                      alt={book.title}
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
                       <FileText className="size-3 text-muted-foreground/20" />
@@ -599,18 +808,30 @@ export default function HomePage() {
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-semibold truncate leading-tight">{book.title}</p>
+                  <p className="text-[13px] font-semibold truncate leading-tight">
+                    {book.title}
+                  </p>
                   <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted-foreground">
-                    <span className="tabular-nums">Page {book.currentPage}/{book.totalPages}</span>
+                    <span className="tabular-nums">
+                      Page {book.currentPage}/{book.totalPages}
+                    </span>
                     <span>&middot;</span>
                     <span>{daysAgo}d ago</span>
                     <span>&middot;</span>
                     <span>~{estTimeRemaining} left</span>
                   </div>
+
+                  {/* Mini progress */}
+                  <div className="mt-1.5 h-1 bg-border rounded-full overflow-hidden w-24">
+                    <div
+                      className="progress-bar-lith h-full"
+                      style={{ width: `${book.progress}%` }}
+                    />
+                  </div>
                 </div>
 
                 <button
-                  className="text-[12px] font-semibold px-3 py-1.5 rounded-lg bg-[#7BAF8E] text-white hover:bg-[#5D8F72] transition-colors cursor-pointer"
+                  className="text-[12px] font-semibold px-3 py-1.5 rounded-lg bg-[#7BAF8E] text-white hover:bg-[#5D8F72] transition-colors cursor-pointer flex items-center gap-1"
                   onClick={() => openBook(book.id)}
                 >
                   <RotateCcw className="size-3" />
@@ -623,7 +844,7 @@ export default function HomePage() {
       )}
 
       {/* ═══════════════════════════════════════════════════════════════
-          FEATURE 8: AI SMART RESUME
+          SECTION 8: AI SMART RESUME
           ═══════════════════════════════════════════════════════════════ */}
       {readingBook && readingBook.status === "reading" && lastSession && (
         <motion.div variants={item}>
@@ -663,9 +884,9 @@ export default function HomePage() {
               </div>
             )}
 
-            {/* Recap result — peach-tinted quote block */}
+            {/* Recap result */}
             {recapResult && !recapLoading && (
-              <div className={cn("rounded-2xl p-4 bg-secondary border border-border")}>
+              <div className="rounded-2xl p-4 bg-secondary border border-border">
                 <div className="flex items-start gap-2.5">
                   <Sparkles className="size-4 text-foreground mt-0.5 shrink-0" />
                   <div className="flex-1">
@@ -693,7 +914,104 @@ export default function HomePage() {
       )}
 
       {/* ═══════════════════════════════════════════════════════════════
-          FEATURE 9: GRAVEYARD
+          SECTION 9: DAILY GOAL RING
+          ═══════════════════════════════════════════════════════════════ */}
+      <motion.div variants={item}>
+        <div className="card-lith p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2.5">
+              <Target className="size-4 text-foreground" />
+              <h3 className="text-[14px] font-semibold tracking-tight">Daily Goal</h3>
+            </div>
+            {goal && (
+              <button
+                className="text-[12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                onClick={() => setCurrentPage("settings")}
+              >
+                Edit
+              </button>
+            )}
+          </div>
+
+          {goal ? (
+            <div className="flex items-center gap-6">
+              {/* SVG Ring */}
+              <div className="relative w-20 h-20 shrink-0">
+                <svg className="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r={ringRadius}
+                    fill="none"
+                    stroke="var(--border)"
+                    strokeWidth="6"
+                  />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r={ringRadius}
+                    fill="none"
+                    stroke="#7BAF8E"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringCircumference * (1 - goalPercent / 100)}
+                    style={{
+                      transition:
+                        "stroke-dashoffset 0.8s cubic-bezier(0.25, 0.1, 0.25, 1)",
+                    }}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-[18px] font-semibold tracking-tight tabular-nums">
+                    {goalPercent}%
+                  </span>
+                  <span className="text-[9px] text-muted-foreground font-medium">
+                    {goalProgress.unit}
+                  </span>
+                </div>
+              </div>
+
+              {/* Goal details */}
+              <div className="flex-1 space-y-2.5">
+                {/* Mini progress bar */}
+                <div className="h-1 bg-border rounded-full overflow-hidden">
+                  <div
+                    className="progress-bar-lith h-full"
+                    style={{ width: `${goalPercent}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] text-muted-foreground font-medium tabular-nums">
+                    {goalProgress.current} / {goalProgress.target} {goalProgress.unit}
+                  </span>
+                  {goalPercent >= 100 ? (
+                    <span className="pill pill-green">
+                      <CheckCircle2 className="size-3" />
+                      Done
+                    </span>
+                  ) : (
+                    <span className="text-[12px] text-muted-foreground font-medium tabular-nums">
+                      {goalProgress.target - goalProgress.current} to go
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <button
+              className="w-full py-2.5 rounded-full text-[13px] font-medium border border-border text-foreground hover:bg-secondary transition-colors cursor-pointer flex items-center justify-center gap-2"
+              onClick={() => setCurrentPage("settings")}
+            >
+              <Target className="size-3.5" />
+              Set a reading goal
+            </button>
+          )}
+        </div>
+      </motion.div>
+
+      {/* ═══════════════════════════════════════════════════════════════
+          SECTION 10: PDF GRAVEYARD
           ═══════════════════════════════════════════════════════════════ */}
       {graveyard.length > 0 && (
         <motion.div variants={item} className="space-y-3">
@@ -702,16 +1020,20 @@ export default function HomePage() {
             <h3 className="text-[14px] font-semibold tracking-tight text-muted-foreground">
               PDF Graveyard
             </h3>
-            <span className="pill ml-1 bg-secondary text-muted-foreground">{graveyard.length}</span>
+            <span className="pill ml-1 bg-secondary text-muted-foreground">
+              {graveyard.length}
+            </span>
           </div>
 
           <div className="space-y-2">
             {graveyard.slice(0, 5).map((book) => {
-              const daysSince = Math.floor((Date.now() - book.lastReadAt) / (1000 * 60 * 60 * 24));
+              const daysSince = Math.floor(
+                (Date.now() - book.lastReadAt) / (1000 * 60 * 60 * 24)
+              );
               return (
                 <div key={book.id} className="card-lith p-3.5 flex items-center gap-3">
                   {/* Mini cover */}
-                  <div className="w-9 h-13 rounded-lg overflow-hidden bg-secondary shrink-0">
+                  <div className="w-9 h-12 rounded-lg overflow-hidden bg-secondary shrink-0">
                     {book.coverImage ? (
                       <img
                         src={book.coverImage}
@@ -765,100 +1087,6 @@ export default function HomePage() {
           </div>
         </motion.div>
       )}
-
-      {/* ═══════════════════════════════════════════════════════════════
-          FEATURE 10: DAILY GOAL RING
-          ═══════════════════════════════════════════════════════════════ */}
-      <motion.div variants={item}>
-        <div className="card-lith p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2.5">
-              <Target className="size-4 text-foreground" />
-              <h3 className="text-[14px] font-semibold tracking-tight">Daily Goal</h3>
-            </div>
-            {goal && (
-              <button
-                className="text-[12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                onClick={() => setCurrentPage("settings")}
-              >
-                Edit
-              </button>
-            )}
-          </div>
-
-          {goal ? (
-            <div className="flex items-center gap-6">
-              {/* SVG Ring with orange stroke */}
-              <div className="relative w-20 h-20 shrink-0">
-                <svg className="w-20 h-20 -rotate-90" viewBox="0 0 100 100">
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r={ringRadius}
-                    fill="none"
-                    stroke="var(--border)"
-                    strokeWidth="6"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r={ringRadius}
-                    fill="none"
-                    stroke="#7BAF8E"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    strokeDasharray={ringCircumference}
-                    strokeDashoffset={ringCircumference * (1 - goalPercent / 100)}
-                    style={{ transition: "stroke-dashoffset 0.8s cubic-bezier(0.25, 0.1, 0.25, 1)" }}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[18px] font-semibold tracking-tight tabular-nums">
-                    {goalPercent}%
-                  </span>
-                  <span className="text-[9px] text-muted-foreground font-medium">
-                    {goalProgress.unit}
-                  </span>
-                </div>
-              </div>
-
-              {/* Goal details */}
-              <div className="flex-1 space-y-2.5">
-                {/* Mini progress bar */}
-                <div className="h-1 bg-border rounded-full overflow-hidden">
-                  <div
-                    className="progress-bar-lith h-full"
-                    style={{ width: `${goalPercent}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] text-muted-foreground font-medium tabular-nums">
-                    {goalProgress.current} / {goalProgress.target} {goalProgress.unit}
-                  </span>
-                  {goalPercent >= 100 ? (
-                    <span className="pill pill-green">
-                      <CheckCircle2 className="size-3" />
-                      Done
-                    </span>
-                  ) : (
-                    <span className="text-[12px] text-muted-foreground font-medium tabular-nums">
-                      {goalProgress.target - goalProgress.current} to go
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <button
-              className="w-full py-2.5 rounded-full text-[13px] font-medium border border-border text-foreground hover:bg-secondary transition-colors cursor-pointer flex items-center justify-center gap-2"
-              onClick={() => setCurrentPage("settings")}
-            >
-              <Target className="size-3.5" />
-              Set a reading goal
-            </button>
-          )}
-        </div>
-      </motion.div>
 
       {/* Bottom safe spacer */}
       <div className="h-3 lg:hidden" />

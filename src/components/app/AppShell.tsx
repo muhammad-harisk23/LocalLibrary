@@ -217,7 +217,7 @@ export default function AppShell() {
               <BookOpen className="size-3.5 text-white" />
             </div>
             <span className="font-semibold text-[14px] tracking-tight text-foreground">
-              ReadFlow
+              Reading OS
             </span>
           </div>
           <div className="flex items-center">

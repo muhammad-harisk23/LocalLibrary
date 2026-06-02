@@ -53,3 +53,25 @@ Stage Summary:
 - All code is clean and working
 - Dev server running on port 3000
 - App renders fully with light theme, sage green accents, all navigation
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix bugs, rebrand to Reading OS, rebuild HomePage and DashboardPage per spec
+
+Work Log:
+- Fixed LibraryPage.tsx wrong import (Separator from scroll-area → separator)
+- Updated manifest.json: name → "Reading OS", theme_color → "#5D8E72"
+- Rebranded layout.tsx metadata: title, description, keywords, authors
+- Rebranded AppShell.tsx: "ReadFlow" → "Reading OS"
+- Rebuilt HomePage.tsx (1095 lines) with all 10 sections from spec: Hero/Greeting, Continue Reading, Reading Timeline (NEW), Momentum+Debt, Heatmap Calendar, Finish Predictor+Coach, Abandoned Recovery, AI Smart Resume, Daily Goal Ring, PDF Graveyard
+- Rebuilt DashboardPage.tsx (1244 lines) with all metrics from spec: Completion Score (NEW), Stats Grid (6 cards), Reading Health Dashboard (NEW, 8 metrics), Heatmap, Streak+Goal, Weekly Chart, Active Books, Completion Rate+Sessions, Return Rate (NEW)
+- Verified build compiles successfully with zero errors
+- Verified dev server starts and serves correct HTML with "Reading OS" branding
+
+Stage Summary:
+- App rebranded from ReadFlow to Reading OS
+- All critical bugs fixed
+- Two major pages rebuilt with new features: Reading Timeline, Completion Score, Return Rate, Reading Health Dashboard
+- App builds and runs at http://localhost:3000
+- Light/dark mode theming works via next-themes with CSS variables

@@ -14,10 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ReadFlow - Your Reading Companion",
-  description: "A premium local-first PDF reading platform with streak tracking, daily goals, and beautiful statistics. Your personal reading companion.",
-  keywords: ["ReadFlow", "PDF reader", "reading tracker", "reading goals", "reading statistics"],
-  authors: [{ name: "ReadFlow" }],
+  title: "Reading OS - Personal Reading Operating System",
+  description: "A Personal Reading Operating System. Organize, continue, remember, and finish everything you read.",
+  keywords: ["Reading OS", "PDF reader", "reading tracker", "reading completion", "reading companion", "reading goals"],
+  authors: [{ name: "Reading OS" }],
   manifest: "/manifest.json",
   icons: {
     icon: "/icons/icon-192.png",

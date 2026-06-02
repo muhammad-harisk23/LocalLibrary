@@ -1,11 +1,11 @@
 {
-  "name": "ReadFlow - PDF Reading Companion",
-  "short_name": "ReadFlow",
-  "description": "A premium local-first PDF reading platform with streak tracking, daily goals, and beautiful statistics.",
+  "name": "Reading OS - Personal Reading Operating System",
+  "short_name": "Reading OS",
+  "description": "A Personal Reading Operating System. Organize, continue, remember, and finish everything you read.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#f59e0b",
+  "theme_color": "#5D8E72",
   "orientation": "any",
   "icons": [
     {
