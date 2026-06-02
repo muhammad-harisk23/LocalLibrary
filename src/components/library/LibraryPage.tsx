@@ -1000,7 +1000,7 @@ export default function LibraryPage() {
         }}
       >
         <DialogContent
-          className="max-w-[calc(100%-1.5rem)] sm:max-w-xl rounded-2xl p-4 sm:p-6"
+          className="max-w-[calc(100%-1.5rem)] sm:max-w-xl rounded-2xl p-4 sm:p-6 max-h-[90dvh] overflow-y-auto"
           onPointerDownOutside={(e) => e.preventDefault()}
         >
           <DialogHeader>
@@ -1063,7 +1063,7 @@ export default function LibraryPage() {
           {pendingInfo && (
             <div className="space-y-5">
               {/* File info card with cover preview */}
-              <div className="card-lith p-3 flex gap-3 items-center">
+              <div className="card-lith p-3 flex gap-3 items-center w-full min-w-0 overflow-hidden">
                 {/* Cover preview */}
                 <div className="w-12 h-16 rounded-xl overflow-hidden bg-secondary shrink-0 border border-border">
                   {pendingInfo.coverImage ? (
@@ -1090,7 +1090,7 @@ export default function LibraryPage() {
               </div>
 
               {/* Editable fields — full width, clean layout */}
-              <div className="space-y-3 w-full">
+              <div className="space-y-3 w-full min-w-0">
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="book-title"

@@ -38,3 +38,25 @@ Stage Summary:
 - All numbers, stats, timers, streaks, scores come exclusively from IndexedDB via Zustand store
 - When no data exists, components show proper empty states or zeros
 - The app is clean for real PWA launch
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix PDF upload failure + improve dialog layout
+
+Work Log:
+- User reported "i can upload pdf it failed" - upload was broken
+- Investigated and found `.next/standalone/` was missing the `public/` directory entirely
+- This meant `pdf.worker.min.mjs` (required by pdfjs-dist) returned 404
+- Root cause: Previous build did not include `cp -r public .next/standalone/` step
+- Ran full `npm run build` which includes the copy steps
+- Verified `pdf.worker.min.mjs` now exists in `.next/standalone/public/` (200 response)
+- Improved upload dialog layout: added `w-full min-w-0 overflow-hidden` to file info card
+- Added `min-w-0` to editable fields container for better mobile text handling
+- Confirmed no fake/mock data exists anywhere (all data from IndexedDB via Zustand)
+
+Stage Summary:
+- PDF upload now works because the PDF.js worker is properly served from standalone build
+- Upload dialog has improved mobile layout with proper overflow handling
+- Server running on port 3000, all assets accessible (verified 200 responses)
+- App is production-ready with zero fake data
