@@ -1045,7 +1045,7 @@ export default function ReaderPage() {
       <div
         ref={scrollContainerRef}
         className={cn(
-          "flex-1 min-w-0 w-full overflow-auto",
+          "flex-1 min-w-0 overflow-auto",
           // Reading surface background — visible only in gaps between pages
           isDark ? "bg-[#000000]" : "bg-[#E8E8ED]",
           showControls ? "pt-[46px]" : "pt-0",
@@ -1059,8 +1059,13 @@ export default function ReaderPage() {
             <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
-          <div className="w-full">
-            <div style={{ width: containerWidth > 0 ? `${containerWidth * zoom}px` : undefined, maxWidth: "100%" }}>
+          <div className="min-h-full flex justify-center">
+            <div
+              style={{
+                width: containerWidth > 0 ? `${containerWidth * zoom}px` : undefined,
+                flexShrink: 0,
+              }}
+            >
               {pageDimensions.map((dim, idx) => {
                 const pageNum = idx + 1;
                 const bm = bookmarkedPageMap.get(pageNum);
@@ -1071,18 +1076,18 @@ export default function ReaderPage() {
                     key={`page-${pageNum}`}
                     ref={(el) => setPageRef(pageNum, el)}
                     data-page={pageNum}
-                    className="relative"
+                    className="relative flex justify-center"
                     style={{
-                      width: "100%",
-                      height: dim ? `${dim.height}px` : undefined,
-                      paddingTop: "8px",
-                      paddingBottom: "8px",
+                      paddingTop: "10px",
+                      paddingBottom: "10px",
                     }}
                   >
                     {/* ─── Paper-like page with shadow ─── */}
                     <div
-                      className="w-full h-full overflow-hidden relative rounded-sm"
+                      className="overflow-hidden relative rounded-sm"
                       style={{
+                        width: dim ? `${dim.width}px` : "100%",
+                        height: dim ? `${dim.height}px` : undefined,
                         backgroundColor: isDark ? "#1C1C1E" : "#ffffff",
                         boxShadow: isDark
                           ? "0 1px 6px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.3)"
@@ -1091,9 +1096,9 @@ export default function ReaderPage() {
                     >
                       <canvas
                         ref={(el) => setCanvasRef(pageNum, el)}
-                        className="block w-full h-full"
+                        className="block"
                         style={{
-                          width: "100%",
+                          width: dim ? `${dim.width}px` : "100%",
                           height: dim ? `${dim.height}px` : "auto",
                         }}
                       />
@@ -1150,6 +1155,7 @@ export default function ReaderPage() {
                         "text-center text-[10px] font-medium py-1 select-none",
                         isDark ? "text-white/25" : "text-black/20"
                       )}
+                      style={{ width: dim ? `${dim.width}px` : "100%" }}
                     >
                       {pageNum}
                     </div>
