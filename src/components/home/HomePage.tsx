@@ -40,6 +40,8 @@ import { getPDFFile } from "@/lib/pdf-db";
 import { getCachedPDFDocument, extractPageText } from "@/lib/pdf-utils";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
 import HeatmapCalendar from "@/components/shared/HeatmapCalendar";
+import SmartSessionResume from "@/components/memory/SmartSessionResume";
+import SessionMemoryCard from "@/components/memory/SessionMemoryCard";
 import MemoryDashboard from "@/components/memory/MemoryDashboard";
 
 // ─── Animation variants ─── Lith: clean ease-out, 0.06s stagger ───
@@ -126,6 +128,10 @@ export default function HomePage() {
   const getLastSessionForBook = useAppStore((s) => s.getLastSessionForBook);
   const getFinishCoach = useAppStore((s) => s.getFinishCoach);
   const getLastReadBook = useAppStore((s) => s.getLastReadBook);
+  const getSessionMemoryCards = useAppStore((s) => s.getSessionMemoryCards);
+  const highlights = useAppStore((s) => s.highlights);
+  const bookmarks = useAppStore((s) => s.bookmarks);
+  const reflections = useAppStore((s) => s.reflections);
 
   // ── Feature 8 state ──
   const [recapLoading, setRecapLoading] = useState(false);
@@ -184,6 +190,8 @@ export default function HomePage() {
     () => books.some((b) => b.progress >= 100),
     [books]
   );
+
+  const sessionCards = useMemo(() => getSessionMemoryCards(), [getSessionMemoryCards, books, sessions, highlights, bookmarks, reflections]);
 
   // ── Reading Timeline entries ──
   const timelineEntries = useMemo(() => {
@@ -468,6 +476,20 @@ export default function HomePage() {
       </motion.div>
 
       {/* ═══════════════════════════════════════════════════════════════
+          SECTION 2b: SMART SESSION RESUME (Memory Component)
+          ═══════════════════════════════════════════════════════════════ */}
+      {readingBook && readingBook.status === "reading" && lastSession && (
+        <motion.div variants={item}>
+          <SmartSessionResume
+            bookId={readingBook.id}
+            bookTitle={readingBook.title}
+            coverImage={readingBook.coverImage}
+            onContinue={() => openBook(readingBook.id)}
+          />
+        </motion.div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
           SECTION 3: READING TIMELINE (NEW)
           ═══════════════════════════════════════════════════════════════ */}
       {timelineEntries.length > 0 && (
@@ -559,6 +581,26 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          SECTION 3b: READING SESSIONS (Session Memory Cards)
+          ═══════════════════════════════════════════════════════════════ */}
+      {sessionCards.length > 0 && (
+        <motion.div variants={item}>
+          <div className="card-lith p-5">
+            <div className="flex items-center gap-2.5 mb-4">
+              <BookOpen className="size-4 text-foreground" />
+              <h3 className="text-[14px] font-semibold tracking-tight">Recent Sessions</h3>
+              <span className="pill ml-1">{sessionCards.length} sessions</span>
+            </div>
+            <div className="space-y-2">
+              {sessionCards.slice(0, 5).map((card) => (
+                <SessionMemoryCard key={card.id} card={card} onClick={() => openBook(card.bookId)} />
+              ))}
             </div>
           </div>
         </motion.div>

@@ -79,6 +79,7 @@ export default function TimelinePage() {
   const isDark = resolvedTheme === "dark";
 
   const getTimelineEvents = useAppStore((s) => s.getTimelineEvents);
+  const getBookTimeline = useAppStore((s) => s.getBookTimeline);
   const books = useAppStore((s) => s.books);
   const sessions = useAppStore((s) => s.sessions);
   const highlights = useAppStore((s) => s.highlights);
@@ -87,8 +88,20 @@ export default function TimelinePage() {
   const bookmarks = useAppStore((s) => s.bookmarks);
 
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
+  const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
 
-  const allEvents = useMemo(() => getTimelineEvents(), [getTimelineEvents, books, sessions, highlights, notes, reflections, bookmarks]);
+  // Derive a list of books that are actively being read or finished
+  const bookOptions = useMemo(
+    () => books.filter((b) => b.status === "reading" || b.status === "finished"),
+    [books]
+  );
+
+  const allEvents = useMemo(() => {
+    if (selectedBookId) {
+      return getBookTimeline(selectedBookId);
+    }
+    return getTimelineEvents();
+  }, [getTimelineEvents, getBookTimeline, selectedBookId, books, sessions, highlights, notes, reflections, bookmarks]);
 
   const filteredEvents = useMemo(() => {
     const allowed = EVENT_TYPE_FILTER[activeFilter];
@@ -135,6 +148,31 @@ export default function TimelinePage() {
               Your reading journey in chronological order
             </p>
           </div>
+        </div>
+
+        {/* Book Filter */}
+        <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1">
+          <button
+            onClick={() => setSelectedBookId(null)}
+            className={cn(
+              "pill cursor-pointer shrink-0 transition-colors",
+              !selectedBookId && "ring-1 ring-[#7BAF8E]/30 bg-[#E8F5EC] dark:bg-[#7BAF8E]/15 text-[#5D8E72] dark:text-[#7BAF8E]"
+            )}
+          >
+            All Books
+          </button>
+          {bookOptions.map((book) => (
+            <button
+              key={book.id}
+              onClick={() => setSelectedBookId(book.id)}
+              className={cn(
+                "pill cursor-pointer shrink-0 transition-colors truncate max-w-[150px]",
+                selectedBookId === book.id && "ring-1 ring-[#7BAF8E]/30 bg-[#E8F5EC] dark:bg-[#7BAF8E]/15 text-[#5D8E72] dark:text-[#7BAF8E]"
+              )}
+            >
+              {book.title}
+            </button>
+          ))}
         </div>
 
         {/* Filter Tabs */}
