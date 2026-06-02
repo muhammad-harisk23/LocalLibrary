@@ -1000,7 +1000,7 @@ export default function LibraryPage() {
         }}
       >
         <DialogContent
-          className="max-w-[calc(100%-1.5rem)] sm:max-w-[400px] rounded-2xl p-0 overflow-hidden max-h-[92dvh]"
+          className="rounded-2xl p-0 max-h-[92dvh]"
           onPointerDownOutside={(e) => e.preventDefault()}
         >
           {/* Inner scrollable content area with proper padding */}
