@@ -228,3 +228,32 @@ Stage Summary:
 - PDF pages now fill the screen width correctly
 - Added prev/next navigation buttons and keyboard arrows
 - Semi-transparent controls with backdrop blur
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix PDF page fitting and make entire Reading OS app fully responsive across all devices
+
+Work Log:
+- Analyzed all 62+ component files in the ReadingOS codebase
+- Identified root cause: `containerWidth` measured scroll container (full screen width) but pages were rendered inside a `max-w-[900px]` wrapper — causing width mismatch
+- Added `pageWrapperRef` to measure the actual inner wrapper width for accurate PDF rendering
+- Fixed `measureWidth()` to use wrapper's clientWidth instead of scroll container's
+- Made ResizeObserver observe the wrapper div directly
+- Capped initial containerWidth to `Math.min(window.innerWidth, 900)` for correct first render
+- Made toolbar responsive: hidden panels/highlight/notes/rotate/fullscreen buttons on mobile, kept bookmark+zoom always visible
+- Added `onTouchStart={handleMouseMove}` so mobile tap toggles controls (was mousemove-only before)
+- Made bottom bar responsive: hidden page number input on mobile, adjusted padding
+- Reduced page wrapper padding from `px-2 py-2` to `px-1 sm:px-2 py-1 sm:py-2` for more page width on mobile
+- Changed scroll container bottom padding to responsive `pb-14 sm:pb-[56px]`
+- Added proper viewport meta tag: `viewportFit: 'cover'` for notched devices
+- Added `overscroll-behavior: none` to prevent iOS bounce
+- Added `-webkit-text-size-adjust: 100%` for consistent text sizing
+- Title truncation made responsive: `max-w-[120px] sm:max-w-[180px] md:max-w-md`
+
+Stage Summary:
+- PDF pages now fit the screen properly on ALL devices (phone, tablet, laptop, desktop)
+- Width mismatch bug fixed — pages render at the correct width matching their visible container
+- Mobile toolbar shows only essential buttons (close, bookmark, zoom)
+- Touch support added for controls toggle
+- Safe area support added for notched phones
+- Build succeeds, server returns HTTP 200

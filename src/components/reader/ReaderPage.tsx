@@ -258,6 +258,7 @@ export default function ReaderPage() {
   const pdfDocRef = useRef<Awaited<ReturnType<typeof getCachedPDFDocument>> | null>(null);
   const currentBookIdRef = useRef(currentBookId);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const pageWrapperRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
   const renderTasks = useRef<Map<number, RenderTask>>(new Map());
@@ -289,7 +290,7 @@ export default function ReaderPage() {
   const [showNotesPanel, setShowNotesPanel] = useState(false);
   // Use window.innerWidth as initial value — critical for correct first render
   const [containerWidth, setContainerWidth] = useState(
-    typeof window !== "undefined" ? window.innerWidth : 800
+    typeof window !== "undefined" ? Math.min(window.innerWidth, 900) : 800
   );
 
   const closeAllPanels = useCallback(() => {
@@ -317,16 +318,20 @@ export default function ReaderPage() {
   }, [currentBookmarks, currentPage]);
 
   // ─── Robust width measurement ───
+  // CRITICAL: Measure the actual inner wrapper (pageWrapperRef), not the scroll container.
+  // The wrapper has max-w-[900px], so on wide screens containerWidth must be capped.
   const measureWidth = useCallback(() => {
+    const wrapper = pageWrapperRef.current;
+    if (wrapper && wrapper.clientWidth > 0) return wrapper.clientWidth;
     const el = scrollContainerRef.current;
-    if (el && el.clientWidth > 0) return el.clientWidth;
-    if (typeof window !== "undefined") return window.innerWidth;
+    if (el && el.clientWidth > 0) return Math.min(el.clientWidth - 16, 884);
+    if (typeof window !== "undefined") return Math.min(window.innerWidth - 16, 884);
     return 800;
   }, []);
 
   useEffect(() => {
+    const wrapper = pageWrapperRef.current;
     const container = scrollContainerRef.current;
-    if (!container) return;
 
     const updateWidth = () => {
       const w = measureWidth();
@@ -337,7 +342,10 @@ export default function ReaderPage() {
     updateWidth();
 
     const resizeObserver = new ResizeObserver(updateWidth);
-    resizeObserver.observe(container);
+    // Observe the wrapper for accurate inner width
+    if (wrapper) resizeObserver.observe(wrapper);
+    // Also observe the scroll container as fallback
+    else if (container) resizeObserver.observe(container);
     return () => resizeObserver.disconnect();
   }, [measureWidth]);
 
@@ -772,7 +780,7 @@ export default function ReaderPage() {
   const isDark = resolvedTheme === "dark";
 
   return (
-    <div className="fixed inset-0 bg-background flex flex-col z-50" onMouseMove={handleMouseMove}>
+    <div className="fixed inset-0 bg-background flex flex-col z-50" onMouseMove={handleMouseMove} onTouchStart={handleMouseMove}>
       <CelebrationAnimation show={progress >= 100} />
 
       {/* ─── Slim Progress Bar ─── */}
@@ -796,16 +804,15 @@ export default function ReaderPage() {
             className="absolute top-[3px] left-0 right-0 z-20"
           >
             <div className="bg-background/95 backdrop-blur-sm border-b border-border/50">
-              <div className="flex items-center justify-between px-3 py-2">
-                <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center justify-between px-2 sm:px-3 py-1.5 sm:py-2">
+                <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                   <Button variant="ghost" size="icon" onClick={handleClose} className="shrink-0 size-8 rounded-lg">
                     <X className="size-4" />
                   </Button>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate max-w-[180px] md:max-w-md">{book.title}</p>
+                    <p className="text-sm font-semibold truncate max-w-[120px] sm:max-w-[180px] md:max-w-md">{book.title}</p>
                     <p className="text-[11px] text-muted-foreground font-medium tabular-nums">
-                      Page {currentPage} / {totalPages} · {progress}%
-                      {rotation > 0 && <span className="ml-1.5 text-muted-foreground/60">Rotated {rotation}°</span>}
+                      {currentPage}/{totalPages} · {progress}%
                     </p>
                   </div>
                 </div>
@@ -818,7 +825,6 @@ export default function ReaderPage() {
                           size="icon"
                           onClick={handleToggleBookmark}
                           className={cn("size-8 rounded-lg transition-all", isCurrentPageBookmarked && "text-foreground")}
-                          title={`Bookmark page ${currentPage} (B)`}
                         >
                           <AnimatePresence mode="wait">
                             {isCurrentPageBookmarked ? (
@@ -833,16 +839,17 @@ export default function ReaderPage() {
                           </AnimatePresence>
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent side="bottom" className="text-[11px]">
+                      <TooltipContent side="bottom" className="text-[11px] hidden sm:block">
                         {isCurrentPageBookmarked ? "Remove bookmark (B)" : `Bookmark page ${currentPage} (B)`}
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
 
+                  {/* Panels toggle — hidden on very small screens */}
                   <TooltipProvider delayDuration={300}>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" onClick={() => togglePanel("bookmark")} className={cn("size-8 rounded-lg transition-all", showBookmarkPanel && "text-foreground")}>
+                        <Button variant="ghost" size="icon" onClick={() => togglePanel("bookmark")} className={cn("size-8 rounded-lg transition-all hidden sm:flex", showBookmarkPanel && "text-foreground")}>
                           {showBookmarkPanel || showHighlightPanel || showNotesPanel ? <PanelRightClose className="size-3.5" /> : <PanelRightOpen className="size-3.5" />}
                         </Button>
                       </TooltipTrigger>
@@ -850,10 +857,11 @@ export default function ReaderPage() {
                     </Tooltip>
                   </TooltipProvider>
 
+                  {/* Highlight & Notes — desktop only */}
                   <TooltipProvider delayDuration={300}>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" onClick={() => togglePanel("highlight")} className={cn("size-8 rounded-lg transition-all", showHighlightPanel && "text-foreground")} title="Highlights (H)">
+                        <Button variant="ghost" size="icon" onClick={() => togglePanel("highlight")} className={cn("size-8 rounded-lg transition-all hidden md:flex", showHighlightPanel && "text-foreground")}>
                           <Highlighter className="size-3.5" />
                         </Button>
                       </TooltipTrigger>
@@ -864,7 +872,7 @@ export default function ReaderPage() {
                   <TooltipProvider delayDuration={300}>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" onClick={() => togglePanel("notes")} className={cn("size-8 rounded-lg transition-all", showNotesPanel && "text-foreground")} title="Notes (N)">
+                        <Button variant="ghost" size="icon" onClick={() => togglePanel("notes")} className={cn("size-8 rounded-lg transition-all hidden md:flex", showNotesPanel && "text-foreground")}>
                           <PenLine className="size-3.5" />
                         </Button>
                       </TooltipTrigger>
@@ -872,12 +880,14 @@ export default function ReaderPage() {
                     </Tooltip>
                   </TooltipProvider>
 
-                  <Separator orientation="vertical" className="h-4 mx-0.5 opacity-30" />
+                  <Separator orientation="vertical" className="h-4 mx-0.5 opacity-30 hidden sm:block" />
 
-                  <Button variant="ghost" size="icon" onClick={handleRotate} className="size-8 rounded-lg" title="Rotate page (R)">
+                  {/* Rotate — desktop only */}
+                  <Button variant="ghost" size="icon" onClick={handleRotate} className="size-8 rounded-lg hidden sm:flex" title="Rotate page (R)">
                     <RotateCw className={cn("size-3.5 transition-transform", rotation > 0 && "text-foreground")} />
                   </Button>
 
+                  {/* Zoom */}
                   <div className="relative">
                     <Button variant="ghost" size="icon" onClick={() => setShowZoomControls(!showZoomControls)} className="size-8 rounded-lg">
                       <ZoomIn className="size-3.5" />
@@ -904,7 +914,8 @@ export default function ReaderPage() {
                       )}
                     </AnimatePresence>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={toggleFullscreen} className="size-8 rounded-lg">
+                  {/* Fullscreen — desktop only */}
+                  <Button variant="ghost" size="icon" onClick={toggleFullscreen} className="size-8 rounded-lg hidden sm:flex">
                     {isFullscreen ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
                   </Button>
                 </div>
@@ -923,7 +934,7 @@ export default function ReaderPage() {
           "flex-1 min-w-0 overflow-auto",
           isDark ? "bg-[#111113]" : "bg-[#E8E8ED]",
           showControls ? "pt-[46px]" : "pt-0",
-          "pb-[60px]"
+          "pb-14 sm:pb-[56px]"
         )}
       >
         {loading ? (
@@ -932,7 +943,7 @@ export default function ReaderPage() {
             <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
-          <div className="w-full max-w-[900px] mx-auto px-2 py-2">
+          <div ref={pageWrapperRef} className="w-full max-w-[900px] mx-auto px-1 sm:px-2 py-1 sm:py-2">
             {pageDimensions.map((dim, idx) => {
               const pageNum = idx + 1;
               const bm = bookmarkedPageMap.get(pageNum);
@@ -1052,7 +1063,7 @@ export default function ReaderPage() {
             style={{ right: showBookmarkPanel || showHighlightPanel || showNotesPanel ? 300 : 0 }}
           >
             <div className="bg-background/95 backdrop-blur-sm border-t border-border/50">
-              <div className="flex items-center gap-2 px-3 py-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2">
                 {/* Prev page */}
                 <Button variant="ghost" size="icon" onClick={handlePrevPage} disabled={currentPage <= 1} className="size-7 rounded-md shrink-0">
                   <ChevronLeft className="size-3.5" />
@@ -1078,8 +1089,8 @@ export default function ReaderPage() {
                   <ChevronRight className="size-3.5" />
                 </Button>
 
-                {/* Page number input */}
-                <div className="flex items-center gap-1 shrink-0 tabular-nums">
+                {/* Page number — desktop only */}
+                <div className="hidden sm:flex items-center gap-1 shrink-0 tabular-nums">
                   <input
                     type="number"
                     min={1}
@@ -1094,7 +1105,7 @@ export default function ReaderPage() {
                   <span className="text-muted-foreground text-[10px]">/ {totalPages}</span>
                 </div>
 
-                <Separator orientation="vertical" className="h-4 mx-1 opacity-30" />
+                <Separator orientation="vertical" className="h-4 mx-1 opacity-30 hidden sm:block" />
 
                 {/* Timer */}
                 <div className={cn(
