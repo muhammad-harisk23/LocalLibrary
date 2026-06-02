@@ -1000,10 +1000,10 @@ export default function LibraryPage() {
         }}
       >
         <DialogContent
-          className="max-w-[calc(100%-1.5rem)] sm:max-w-xl rounded-2xl p-4 sm:p-6 max-h-[90dvh] overflow-y-auto"
+          className="max-w-[calc(100%-2rem)] sm:max-w-[420px] rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto"
           onPointerDownOutside={(e) => e.preventDefault()}
         >
-          <DialogHeader>
+          <DialogHeader className="space-y-1.5">
             <DialogTitle className="text-lg font-semibold">Add a book</DialogTitle>
             <DialogDescription className="text-sm">
               Upload a PDF file to add it to your library
@@ -1014,9 +1014,9 @@ export default function LibraryPage() {
           {!pendingInfo && (
             <div
               className={cn(
-                "card-lith border-2 border-dashed rounded-2xl p-10 flex flex-col items-center gap-4 transition-all duration-200",
+                "rounded-xl border-2 border-dashed p-8 flex flex-col items-center gap-3 transition-all duration-200",
                 dragActive
-                  ? "border-foreground/20 bg-muted/50"
+                  ? "border-[#7BAF8E]/60 bg-[#7BAF8E]/5"
                   : extracting
                     ? "border-border/60 bg-muted/30"
                     : "border-border hover:border-foreground/20 cursor-pointer"
@@ -1027,7 +1027,7 @@ export default function LibraryPage() {
               onDrop={handleFileDrop}
               onClick={() => !extracting && fileInputRef.current?.click()}
             >
-              <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
+              <div className="w-11 h-11 rounded-xl bg-muted flex items-center justify-center">
                 {extracting ? (
                   <Loader2 className="size-5 text-foreground animate-spin" />
                 ) : (
@@ -1061,11 +1061,11 @@ export default function LibraryPage() {
 
           {/* Step 2: Edit details & confirm */}
           {pendingInfo && (
-            <div className="space-y-5">
+            <div className="space-y-4">
               {/* File info card with cover preview */}
-              <div className="card-lith p-3 flex gap-3 items-center w-full min-w-0 overflow-hidden">
+              <div className="rounded-xl border border-border p-3 flex gap-3 items-center min-w-0">
                 {/* Cover preview */}
-                <div className="w-12 h-16 rounded-xl overflow-hidden bg-secondary shrink-0 border border-border">
+                <div className="w-11 h-[60px] rounded-lg overflow-hidden bg-muted/50 shrink-0">
                   {pendingInfo.coverImage ? (
                     <img
                       src={pendingInfo.coverImage}
@@ -1083,14 +1083,14 @@ export default function LibraryPage() {
                   <p className="text-xs text-muted-foreground tabular-nums">
                     {pendingInfo.totalPages} page{pendingInfo.totalPages !== 1 ? "s" : ""}
                   </p>
-                  <p className="text-[11px] text-muted-foreground/70 truncate">
+                  <p className="text-[11px] text-muted-foreground/60 truncate">
                     {editAuthor || "No author set"}
                   </p>
                 </div>
               </div>
 
-              {/* Editable fields — full width, clean layout */}
-              <div className="space-y-3 w-full min-w-0">
+              {/* Editable fields — contained within the dialog */}
+              <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="book-title"
@@ -1099,13 +1099,13 @@ export default function LibraryPage() {
                     Book title
                   </Label>
                   <div className="relative">
-                    <Pencil className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/50 pointer-events-none" />
+                    <Pencil className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/40 pointer-events-none" />
                     <Input
                       id="book-title"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
                       placeholder="Enter book title..."
-                      className="w-full pl-9 h-10 rounded-xl border border-border bg-secondary/50 focus-visible:ring-2 focus-visible:ring-[#7BAF8E]/40 focus-visible:ring-offset-0 focus-visible:border-[#7BAF8E] text-sm"
+                      className="w-full pl-9 h-9 rounded-lg border border-border bg-muted/40 text-sm"
                       autoFocus
                     />
                   </div>
@@ -1122,33 +1122,33 @@ export default function LibraryPage() {
                     value={editAuthor}
                     onChange={(e) => setEditAuthor(e.target.value)}
                     placeholder="Enter author name..."
-                    className="w-full h-10 rounded-xl border border-border bg-secondary/50 focus-visible:ring-2 focus-visible:ring-[#7BAF8E]/40 focus-visible:ring-offset-0 focus-visible:border-[#7BAF8E] text-sm"
+                    className="w-full h-9 rounded-lg border border-border bg-muted/40 text-sm"
                   />
                 </div>
               </div>
 
               {/* Actions */}
-              <div className="flex gap-2">
+              <div className="flex gap-2 pt-1">
                 <Button
                   variant="outline"
                   onClick={resetUploadDialog}
-                  className="flex-1 rounded-xl h-10 font-medium text-sm"
+                  className="flex-1 rounded-lg h-9 font-medium text-sm"
                 >
                   Change file
                 </Button>
                 <Button
                   onClick={handleConfirmUpload}
                   disabled={uploading || !editTitle.trim()}
-                  className="flex-1 brand-gradient text-white rounded-xl h-10 font-medium text-sm hover:opacity-90 transition-opacity"
+                  className="flex-1 rounded-lg h-9 font-medium text-sm bg-[#5D8E72] hover:bg-[#4E7A61] text-white"
                 >
                   {uploading ? (
                     <>
-                      <Loader2 className="size-4 mr-1.5 animate-spin" />
+                      <Loader2 className="size-3.5 mr-1.5 animate-spin" />
                       Saving...
                     </>
                   ) : (
                     <>
-                      <Plus className="size-4 mr-1.5" />
+                      <Plus className="size-3.5 mr-1" />
                       Add to Library
                     </>
                   )}

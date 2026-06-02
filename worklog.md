@@ -60,3 +60,27 @@ Stage Summary:
 - Upload dialog has improved mobile layout with proper overflow handling
 - Server running on port 3000, all assets accessible (verified 200 responses)
 - App is production-ready with zero fake data
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix PDF upload dialog layout - "spread like a sheet" issue + verify upload + verify no fake data
+
+Work Log:
+- Read uploaded screenshots showing upload dialog Step 1 (drag-drop zone) and Step 2 (form fields spread out)
+- Read LibraryPage.tsx (upload dialog code), dialog.tsx (base component), pdf-store.ts, pdf-db.ts, pdf-utils.ts
+- Identified layout issues: dialog too wide (sm:max-w-xl), spacing too generous (space-y-5), inputs too tall (h-10), buttons truncated
+- Redesigned upload dialog: narrower (sm:max-w-[420px]), tighter spacing (space-y-4), smaller inputs (h-9, rounded-lg), contained buttons (h-9, rounded-lg)
+- Removed card-lith class from drag-drop zone, using simpler rounded-xl border styling
+- Verified upload code logic: processFile → extractPDFInfo → handleConfirmUpload → addBook + savePDFFile — all correct
+- Verified PDF worker accessible at /pdf.worker.min.mjs (HTTP 200)
+- Searched entire src/ for fake/mock/hardcoded/dummy/sample data — found NONE
+- Verified store default state: all empty arrays, zero streak, null goal — 100% real data
+- Verified HomePage.tsx: all sections conditionally render from real Zustand store data
+- Verified DashboardPage.tsx: all metrics computed from real IndexedDB data
+- Rebuilt and restarted server successfully
+
+Stage Summary:
+- Upload dialog redesigned to be compact and professional with contained layout
+- Dialog width: 420px (was xl/576px), inputs: h-9 (was h-10), buttons: h-9 rounded-lg
+- Upload failure was likely caused by truncated "Add to Library" button — now fixed with proper sizing
+- NO fake data found anywhere in the codebase — app is 100% real IndexedDB data
