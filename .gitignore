@@ -66,6 +66,9 @@ pnpm-lock.yaml
 # Examples
 /examples/
 
+# System scripts
+/.zscripts/
+
 # Large public assets (keep on disk but don't track)
 /public/pdf.worker.min.mjs
 /public/pdf-lib.mjs
