@@ -1000,160 +1000,162 @@ export default function LibraryPage() {
         }}
       >
         <DialogContent
-          className="max-w-[calc(100%-2rem)] sm:max-w-[420px] rounded-2xl p-5 sm:p-6 max-h-[90dvh] overflow-y-auto"
+          className="max-w-[calc(100%-1.5rem)] sm:max-w-[400px] rounded-2xl p-0 overflow-hidden max-h-[92dvh]"
           onPointerDownOutside={(e) => e.preventDefault()}
         >
-          <DialogHeader className="space-y-1.5">
-            <DialogTitle className="text-lg font-semibold">Add a book</DialogTitle>
-            <DialogDescription className="text-sm">
-              Upload a PDF file to add it to your library
-            </DialogDescription>
-          </DialogHeader>
+          {/* Inner scrollable content area with proper padding */}
+          <div className="p-5 pb-3 overflow-y-auto max-h-[calc(92dvh-1px)]">
+            <DialogHeader className="space-y-1">
+              <DialogTitle className="text-base font-semibold">Add a book</DialogTitle>
+              <DialogDescription className="text-xs">
+                Upload a PDF to add it to your library
+              </DialogDescription>
+            </DialogHeader>
 
-          {/* Step 1: File selection — drag and drop zone */}
-          {!pendingInfo && (
-            <div
-              className={cn(
-                "rounded-xl border-2 border-dashed p-8 flex flex-col items-center gap-3 transition-all duration-200",
-                dragActive
-                  ? "border-[#7BAF8E]/60 bg-[#7BAF8E]/5"
-                  : extracting
-                    ? "border-border/60 bg-muted/30"
-                    : "border-border hover:border-foreground/20 cursor-pointer"
-              )}
-              onDragEnter={handleDrag}
-              onDragLeave={handleDrag}
-              onDragOver={handleDrag}
-              onDrop={handleFileDrop}
-              onClick={() => !extracting && fileInputRef.current?.click()}
-            >
-              <div className="w-11 h-11 rounded-xl bg-muted flex items-center justify-center">
-                {extracting ? (
-                  <Loader2 className="size-5 text-foreground animate-spin" />
-                ) : (
-                  <Upload className="size-5 text-foreground" />
+            {/* Step 1: File selection — drag and drop zone */}
+            {!pendingInfo && (
+              <div
+                className={cn(
+                  "rounded-xl border-2 border-dashed p-7 flex flex-col items-center gap-2.5 transition-all duration-200 mt-3",
+                  dragActive
+                    ? "border-[#7BAF8E]/60 bg-[#7BAF8E]/5"
+                    : extracting
+                      ? "border-border/60 bg-muted/30"
+                      : "border-border hover:border-foreground/20 cursor-pointer"
                 )}
-              </div>
-              <div className="text-center">
-                <p className="font-medium text-sm">
-                  {extracting
-                    ? "Reading PDF..."
-                    : dragActive
-                      ? "Drop your PDF here"
-                      : "Drop your PDF here or tap to browse"}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  .pdf files only
-                </p>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) processFile(file);
-                }}
-              />
-            </div>
-          )}
-
-          {/* Step 2: Edit details & confirm */}
-          {pendingInfo && (
-            <div className="space-y-4">
-              {/* File info card with cover preview */}
-              <div className="rounded-xl border border-border p-3 flex gap-3 items-center min-w-0">
-                {/* Cover preview */}
-                <div className="w-11 h-[60px] rounded-lg overflow-hidden bg-muted/50 shrink-0">
-                  {pendingInfo.coverImage ? (
-                    <img
-                      src={pendingInfo.coverImage}
-                      alt="Cover"
-                      className="w-full h-full object-cover"
-                    />
+                onDragEnter={handleDrag}
+                onDragLeave={handleDrag}
+                onDragOver={handleDrag}
+                onDrop={handleFileDrop}
+                onClick={() => !extracting && fileInputRef.current?.click()}
+              >
+                <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+                  {extracting ? (
+                    <Loader2 className="size-4.5 text-foreground animate-spin" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <FileText className="size-4 text-muted-foreground/50" />
-                    </div>
+                    <Upload className="size-4.5 text-foreground" />
                   )}
                 </div>
-                <div className="flex-1 min-w-0 space-y-0.5">
-                  <p className="text-sm font-semibold truncate leading-snug">{editTitle || "Untitled"}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {pendingInfo.totalPages} page{pendingInfo.totalPages !== 1 ? "s" : ""}
+                <div className="text-center">
+                  <p className="font-medium text-[13px]">
+                    {extracting
+                      ? "Reading PDF..."
+                      : dragActive
+                        ? "Drop your PDF here"
+                        : "Drop your PDF or tap to browse"}
                   </p>
-                  <p className="text-[11px] text-muted-foreground/60 truncate">
-                    {editAuthor || "No author set"}
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    .pdf files only
                   </p>
                 </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) processFile(file);
+                  }}
+                />
               </div>
+            )}
 
-              {/* Editable fields — contained within the dialog */}
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="book-title"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
-                    Book title
-                  </Label>
-                  <div className="relative">
-                    <Pencil className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/40 pointer-events-none" />
+            {/* Step 2: Edit details & confirm */}
+            {pendingInfo && (
+              <div className="space-y-3 mt-3">
+                {/* File info card with cover preview */}
+                <div className="rounded-lg border border-border p-2.5 flex gap-2.5 items-center">
+                  {/* Cover preview */}
+                  <div className="w-10 h-14 rounded-md overflow-hidden bg-muted/50 shrink-0">
+                    {pendingInfo.coverImage ? (
+                      <img
+                        src={pendingInfo.coverImage}
+                        alt="Cover"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <FileText className="size-3.5 text-muted-foreground/50" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <p className="text-[13px] font-semibold truncate leading-snug">{editTitle || "Untitled"}</p>
+                    <p className="text-[11px] text-muted-foreground tabular-nums">
+                      {pendingInfo.totalPages} page{pendingInfo.totalPages !== 1 ? "s" : ""}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground/60 truncate">
+                      {editAuthor || "No author set"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Editable fields — compact, properly contained */}
+                <div className="space-y-2.5">
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="book-title"
+                      className="text-[11px] font-medium text-muted-foreground"
+                    >
+                      Book title
+                    </Label>
                     <Input
                       id="book-title"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
                       placeholder="Enter book title..."
-                      className="w-full pl-9 h-9 rounded-lg border border-border bg-muted/40 text-sm"
+                      className="w-full h-9 rounded-lg border border-border bg-muted/30 text-[13px]"
                       autoFocus
                     />
                   </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="book-author"
-                    className="text-xs font-medium text-muted-foreground"
-                  >
-                    Author
-                  </Label>
-                  <Input
-                    id="book-author"
-                    value={editAuthor}
-                    onChange={(e) => setEditAuthor(e.target.value)}
-                    placeholder="Enter author name..."
-                    className="w-full h-9 rounded-lg border border-border bg-muted/40 text-sm"
-                  />
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="book-author"
+                      className="text-[11px] font-medium text-muted-foreground"
+                    >
+                      Author
+                    </Label>
+                    <Input
+                      id="book-author"
+                      value={editAuthor}
+                      onChange={(e) => setEditAuthor(e.target.value)}
+                      placeholder="Enter author name..."
+                      className="w-full h-9 rounded-lg border border-border bg-muted/30 text-[13px]"
+                    />
+                  </div>
                 </div>
               </div>
+            )}
+          </div>
 
-              {/* Actions */}
-              <div className="flex gap-2 pt-1">
-                <Button
-                  variant="outline"
-                  onClick={resetUploadDialog}
-                  className="flex-1 rounded-lg h-9 font-medium text-sm"
-                >
-                  Change file
-                </Button>
-                <Button
-                  onClick={handleConfirmUpload}
-                  disabled={uploading || !editTitle.trim()}
-                  className="flex-1 rounded-lg h-9 font-medium text-sm bg-[#5D8E72] hover:bg-[#4E7A61] text-white"
-                >
-                  {uploading ? (
-                    <>
-                      <Loader2 className="size-3.5 mr-1.5 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="size-3.5 mr-1" />
-                      Add to Library
-                    </>
-                  )}
-                </Button>
-              </div>
+          {/* Actions pinned to bottom — always visible, never truncated */}
+          {pendingInfo && (
+            <div className="border-t border-border px-5 py-3 bg-background">
+              <Button
+                variant="outline"
+                onClick={resetUploadDialog}
+                className="w-full rounded-lg h-9 font-medium text-[13px] mb-2"
+              >
+                Change file
+              </Button>
+              <Button
+                onClick={handleConfirmUpload}
+                disabled={uploading || !editTitle.trim()}
+                className="w-full rounded-lg h-10 font-medium text-[13px] bg-[#5D8E72] hover:bg-[#4E7A61] text-white"
+              >
+                {uploading ? (
+                  <>
+                    <Loader2 className="size-3.5 mr-1.5 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="size-3.5 mr-1.5" />
+                    Add to Library
+                  </>
+                )}
+              </Button>
             </div>
           )}
         </DialogContent>
