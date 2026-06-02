@@ -150,16 +150,16 @@ export default function UploadDialog({ open, onOpenChange }: UploadDialogProps) 
       }}
     >
       <DialogContent
-        className="rounded-2xl p-0 overflow-hidden max-h-[92dvh]"
+        className="rounded-2xl p-0 gap-0 overflow-hidden max-h-[92dvh]"
         onPointerDownOutside={(e) => e.preventDefault()}
       >
         {/* Inner scrollable content area with proper padding */}
-        <div className="p-5 pb-3 overflow-y-auto max-h-[calc(92dvh-1px)]">
-          <DialogHeader className="space-y-1">
-            <DialogTitle className="text-base font-semibold">
+        <div className="px-4 pt-4 pb-2 overflow-y-auto max-h-[calc(92dvh-1px)]">
+          <DialogHeader className="space-y-0.5">
+            <DialogTitle className="text-[15px] font-semibold">
               Add a book
             </DialogTitle>
-            <DialogDescription className="text-xs">
+            <DialogDescription className="text-[11px]">
               Upload a PDF to add it to your library
             </DialogDescription>
           </DialogHeader>
@@ -168,7 +168,7 @@ export default function UploadDialog({ open, onOpenChange }: UploadDialogProps) 
           {!pendingInfo && (
             <div
               className={cn(
-                "rounded-xl border-2 border-dashed p-7 flex flex-col items-center gap-2.5 transition-all duration-200 mt-3",
+                "rounded-xl border-2 border-dashed py-6 px-4 flex flex-col items-center gap-2 transition-all duration-200 mt-2.5",
                 dragActive
                   ? "border-[#7BAF8E]/60 bg-[#7BAF8E]/5"
                   : extracting
@@ -181,7 +181,7 @@ export default function UploadDialog({ open, onOpenChange }: UploadDialogProps) 
               onDrop={handleFileDrop}
               onClick={() => !extracting && fileInputRef.current?.click()}
             >
-              <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center">
                 {extracting ? (
                   <Loader2 className="size-4.5 text-foreground animate-spin" />
                 ) : (
@@ -194,9 +194,9 @@ export default function UploadDialog({ open, onOpenChange }: UploadDialogProps) 
                     ? "Reading PDF..."
                     : dragActive
                       ? "Drop your PDF here"
-                      : "Drop your PDF or tap to browse"}
+                      : "Drop PDF or tap to browse"}
                 </p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
+                <p className="text-[10px] text-muted-foreground">
                   .pdf files only
                 </p>
               </div>
@@ -215,9 +215,9 @@ export default function UploadDialog({ open, onOpenChange }: UploadDialogProps) 
 
           {/* Step 2: Edit details & confirm */}
           {pendingInfo && (
-            <div className="space-y-3 mt-3">
+            <div className="space-y-2.5 mt-2.5">
               {/* File info card with cover preview */}
-              <div className="rounded-lg border border-border p-2.5 flex gap-2.5 items-center">
+              <div className="rounded-lg border border-border p-2 flex gap-2 items-center">
                 {/* Cover preview */}
                 <div className="w-10 h-14 rounded-md overflow-hidden bg-muted/50 shrink-0">
                   {pendingInfo.coverImage ? (
@@ -247,7 +247,7 @@ export default function UploadDialog({ open, onOpenChange }: UploadDialogProps) 
               </div>
 
               {/* Editable fields — compact, properly contained */}
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 <div className="space-y-1">
                   <Label
                     htmlFor="book-title"
@@ -286,18 +286,18 @@ export default function UploadDialog({ open, onOpenChange }: UploadDialogProps) 
 
         {/* Actions pinned to bottom — always visible, never truncated */}
         {pendingInfo && (
-          <div className="border-t border-border px-5 py-3 bg-background">
+          <div className="border-t border-border px-4 py-2.5 bg-background">
             <Button
               variant="outline"
               onClick={resetUploadDialog}
-              className="w-full rounded-lg h-9 font-medium text-[13px] mb-2"
+              className="w-full rounded-lg h-8 font-medium text-[12px] mb-1.5"
             >
               Change file
             </Button>
             <Button
               onClick={handleConfirmUpload}
               disabled={uploading || !editTitle.trim()}
-              className="w-full rounded-lg h-10 font-medium text-[13px] bg-[#5D8E72] hover:bg-[#4E7A61] text-white"
+              className="w-full rounded-lg h-9 font-medium text-[13px] bg-[#5D8E72] hover:bg-[#4E7A61] text-white"
             >
               {uploading ? (
                 <>
