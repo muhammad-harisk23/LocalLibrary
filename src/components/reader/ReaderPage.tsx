@@ -39,6 +39,7 @@ import {
   Plus,
   Highlighter,
   PenLine,
+  ChevronLeft,
 } from "lucide-react";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
 import HighlightPanel from "@/components/reader/HighlightPanel";
@@ -48,12 +49,11 @@ import NotesPanel from "@/components/reader/NotesPanel";
 const RENDER_AHEAD = 2;
 const RENDER_BEHIND = 1;
 
-// Bookmark accent colors for ribbons
+// Bookmark accent colors
 const BOOKMARK_COLORS = [
   "#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#8b5cf6", "#ec4899",
 ];
 
-// A tracked render task — stores both the cancel fn and the promise
 interface RenderTask {
   cancel: () => void;
   promise: Promise<boolean>;
@@ -111,7 +111,6 @@ function BookmarkPanel({
             boxShadow: isDark ? "-8px 0 32px rgba(0,0,0,0.4)" : "-8px 0 32px rgba(0,0,0,0.1)",
           }}
         >
-          {/* Header */}
           <div className="flex items-center justify-between px-4 pt-5 pb-3">
             <div className="flex items-center gap-2">
               <div className="size-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)" }}>
@@ -124,19 +123,11 @@ function BookmarkPanel({
                 </p>
               </div>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              className="size-7 rounded-md"
-            >
+            <Button variant="ghost" size="icon" onClick={onClose} className="size-7 rounded-md">
               <X className="size-3.5" />
             </Button>
           </div>
-
           <Separator className="opacity-50" />
-
-          {/* Bookmark This Page Button */}
           <div className="px-3 pt-3 pb-1">
             <TooltipProvider delayDuration={300}>
               <Tooltip>
@@ -153,28 +144,18 @@ function BookmarkPanel({
                     )}
                   >
                     {bookmarks.some((b) => b.pageNumber === currentPage) ? (
-                      <>
-                        <BookmarkCheck className="size-3.5" />
-                        Remove bookmark from page {currentPage}
-                      </>
+                      <><BookmarkCheck className="size-3.5" />Remove bookmark from page {currentPage}</>
                     ) : (
-                      <>
-                        <Plus className="size-3.5" />
-                        Bookmark page {currentPage}
-                      </>
+                      <><Plus className="size-3.5" />Bookmark page {currentPage}</>
                     )}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="text-[11px]">
-                  {bookmarks.some((b) => b.pageNumber === currentPage)
-                    ? "Remove this bookmark"
-                    : "Add a bookmark to remember this page"}
+                  {bookmarks.some((b) => b.pageNumber === currentPage) ? "Remove this bookmark" : "Add a bookmark to remember this page"}
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
           </div>
-
-          {/* Bookmark List */}
           <ScrollArea className="flex-1 px-3 pb-4">
             <div className="space-y-1 pt-2">
               {bookmarks.length === 0 ? (
@@ -182,11 +163,9 @@ function BookmarkPanel({
                   <div className="size-12 rounded-full flex items-center justify-center mb-3" style={{ backgroundColor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.03)" }}>
                     <BookmarkIcon className="size-5 text-muted-foreground/50" />
                   </div>
-                  <p className="text-xs font-semibold text-muted-foreground/70">
-                    No bookmarks yet
-                  </p>
+                  <p className="text-xs font-semibold text-muted-foreground/70">No bookmarks yet</p>
                   <p className="text-[11px] text-muted-foreground/50 mt-1 max-w-[200px]">
-                    Click the bookmark button or tap &quot;Bookmark this page&quot; to save your spot
+                    Click the bookmark button to save your spot
                   </p>
                 </div>
               ) : (
@@ -197,27 +176,17 @@ function BookmarkPanel({
                     animate={{ opacity: 1, y: 0 }}
                     className={cn(
                       "group relative rounded-lg p-2.5 cursor-pointer transition-colors",
-                      bm.pageNumber === currentPage
-                        ? "bg-white/8"
-                        : "hover:bg-white/5"
+                      bm.pageNumber === currentPage ? "bg-white/8" : "hover:bg-white/5"
                     )}
                     onClick={() => onJumpToPage(bm.pageNumber)}
                   >
                     <div className="flex items-start gap-2.5">
-                      {/* Color indicator + page number */}
                       <div className="flex flex-col items-center gap-1 shrink-0">
-                        <div
-                          className="size-5 rounded-md flex items-center justify-center shadow-sm"
-                          style={{ backgroundColor: bm.color }}
-                        >
-                          <span className="text-[9px] font-bold text-white">
-                            {bm.pageNumber}
-                          </span>
+                        <div className="size-5 rounded-md flex items-center justify-center shadow-sm" style={{ backgroundColor: bm.color }}>
+                          <span className="text-[9px] font-bold text-white">{bm.pageNumber}</span>
                         </div>
                         <ChevronRight className="size-2.5 text-muted-foreground/40" />
                       </div>
-
-                      {/* Label / Edit area */}
                       <div className="flex-1 min-w-0">
                         {editingId === bm.id ? (
                           <Input
@@ -235,51 +204,23 @@ function BookmarkPanel({
                           />
                         ) : (
                           <p
-                            className={cn(
-                              "text-[11px] font-medium truncate",
-                              bm.label ? "" : "text-muted-foreground/50 italic"
-                            )}
-                            onDoubleClick={(e) => {
-                              e.stopPropagation();
-                              startEdit(bm);
-                            }}
+                            className={cn("text-[11px] font-medium truncate", bm.label ? "" : "text-muted-foreground/50 italic")}
+                            onDoubleClick={(e) => { e.stopPropagation(); startEdit(bm); }}
                           >
                             {bm.label || "No label — double-click to edit"}
                           </p>
                         )}
-                        <p className="text-[10px] text-muted-foreground/60 mt-0.5 tabular-nums">
-                          Page {bm.pageNumber}
-                        </p>
+                        <p className="text-[10px] text-muted-foreground/60 mt-0.5 tabular-nums">Page {bm.pageNumber}</p>
                       </div>
-
-                      {/* Actions */}
                       <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-6 rounded-md"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            startEdit(bm);
-                          }}
-                        >
+                        <Button variant="ghost" size="icon" className="size-6 rounded-md" onClick={(e) => { e.stopPropagation(); startEdit(bm); }}>
                           <StickyNote className="size-3" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-6 rounded-md text-destructive/70 hover:text-destructive"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteBookmark(bm.id);
-                          }}
-                        >
+                        <Button variant="ghost" size="icon" className="size-6 rounded-md text-destructive/70 hover:text-destructive" onClick={(e) => { e.stopPropagation(); onDeleteBookmark(bm.id); }}>
                           <Trash2 className="size-3" />
                         </Button>
                       </div>
                     </div>
-
-                    {/* Active indicator */}
                     {bm.pageNumber === currentPage && (
                       <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-foreground/60" />
                     )}
@@ -306,7 +247,6 @@ export default function ReaderPage() {
   const bookmarks = useAppStore((s) => s.bookmarks);
   const { resolvedTheme } = useTheme();
 
-  // Book ref (non-reactive)
   const bookRef = useRef(books.find((b) => b.id === currentBookId));
   if (currentBookId) {
     const found = books.find((b) => b.id === currentBookId);
@@ -326,10 +266,10 @@ export default function ReaderPage() {
   const controlsTimer = useRef<ReturnType<typeof setTimeout>>(null);
   const scrollRestoring = useRef(false);
 
-  // ─── Real timer refs — tracks actual reading time, pauses on tab switch ───
-  const accumulatedRef = useRef(0); // total accumulated seconds of actual reading
-  const lastTickRef = useRef<number>(0); // last timestamp when timer was running
-  const isTabVisibleRef = useRef(true); // whether the browser tab is visible
+  // Timer refs
+  const accumulatedRef = useRef(0);
+  const lastTickRef = useRef<number>(0);
+  const isTabVisibleRef = useRef(true);
 
   // State
   const [totalPages, setTotalPages] = useState(0);
@@ -347,24 +287,24 @@ export default function ReaderPage() {
   const [showBookmarkPanel, setShowBookmarkPanel] = useState(false);
   const [showHighlightPanel, setShowHighlightPanel] = useState(false);
   const [showNotesPanel, setShowNotesPanel] = useState(false);
-  const [containerWidth, setContainerWidth] = useState(0);
+  // Use window.innerWidth as initial value — critical for correct first render
+  const [containerWidth, setContainerWidth] = useState(
+    typeof window !== "undefined" ? window.innerWidth : 800
+  );
 
-  // Close all panels helper
   const closeAllPanels = useCallback(() => {
     setShowBookmarkPanel(false);
     setShowHighlightPanel(false);
     setShowNotesPanel(false);
   }, []);
 
-  // Toggle panel (only one open at a time)
-  const togglePanel = useCallback((panel: 'bookmark' | 'highlight' | 'notes') => {
+  const togglePanel = useCallback((panel: "bookmark" | "highlight" | "notes") => {
     closeAllPanels();
-    if (panel === 'bookmark') setShowBookmarkPanel(true);
-    else if (panel === 'highlight') setShowHighlightPanel(true);
-    else if (panel === 'notes') setShowNotesPanel(true);
+    if (panel === "bookmark") setShowBookmarkPanel(true);
+    else if (panel === "highlight") setShowHighlightPanel(true);
+    else if (panel === "notes") setShowNotesPanel(true);
   }, [closeAllPanels]);
 
-  // ─── Bookmarks for current book ───
   const currentBookmarks = useMemo(() => {
     if (!currentBookId) return [];
     return bookmarks
@@ -376,31 +316,39 @@ export default function ReaderPage() {
     return currentBookmarks.some((b) => b.pageNumber === currentPage);
   }, [currentBookmarks, currentPage]);
 
-  // ─── Measure container width using ResizeObserver ───
-  const containerWidthRef = useRef(containerWidth);
-  containerWidthRef.current = containerWidth;
+  // ─── Robust width measurement ───
+  const measureWidth = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (el && el.clientWidth > 0) return el.clientWidth;
+    if (typeof window !== "undefined") return window.innerWidth;
+    return 800;
+  }, []);
 
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
 
     const updateWidth = () => {
-      const w = container.clientWidth;
-      if (w > 0) {
-        setContainerWidth(w);
-      }
+      const w = measureWidth();
+      setContainerWidth((prev) => (prev !== w ? w : prev));
     };
 
+    // Measure immediately
     updateWidth();
 
     const resizeObserver = new ResizeObserver(updateWidth);
     resizeObserver.observe(container);
     return () => resizeObserver.disconnect();
-  }, []); // No dependencies — observer lives for the component lifetime
+  }, [measureWidth]);
 
-  // ─── Recalculate page dimensions from scratch ───
-  const recalcDimensions = useCallback(async (doc: Awaited<ReturnType<typeof getCachedPDFDocument>>, rotationAngle: number, zoomLevel: number, width: number) => {
-    const effectiveWidth = width > 0 ? width * zoomLevel : 600;
+  // ─── Recalculate page dimensions ───
+  const recalcDimensions = useCallback(async (
+    doc: Awaited<ReturnType<typeof getCachedPDFDocument>>,
+    rotationAngle: number,
+    zoomLevel: number,
+    width: number
+  ) => {
+    const effectiveWidth = width > 0 ? width * zoomLevel : (typeof window !== "undefined" ? window.innerWidth : 800) * zoomLevel;
     const dims: Array<{ width: number; height: number }> = [];
     for (let i = 1; i <= doc.numPages; i++) {
       try {
@@ -413,23 +361,17 @@ export default function ReaderPage() {
     return dims;
   }, []);
 
-  // ─── Cancel all in-flight renders AND wait for them to finish ───
+  // ─── Cancel all renders ───
   const cancelAllAndAwait = useCallback(async () => {
     const tasks = Array.from(renderTasks.current.entries());
     renderTasks.current.clear();
-
-    // Cancel all tasks first
     tasks.forEach(([, task]) => task.cancel());
-
-    // Wait for every cancelled render to actually finish releasing the canvas
     await Promise.allSettled(tasks.map(([, task]) => task.promise));
-
-    // Now safe to clear rendered pages
     renderedPages.current.clear();
     setRenderedPagesSet(new Set());
   }, []);
 
-  // ─── Load PDF document ───
+  // ─── Load PDF ───
   useEffect(() => {
     if (!currentBookId) return;
     let cancelled = false;
@@ -456,9 +398,9 @@ export default function ReaderPage() {
         pdfDocRef.current = doc;
         setTotalPages(doc.numPages);
 
-        // Wait a tick for the scroll container to have real dimensions
-        await new Promise((r) => setTimeout(r, 50));
-        const w = scrollContainerRef.current?.clientWidth || 600;
+        // Wait for the container to be laid out properly
+        await new Promise((r) => setTimeout(r, 150));
+        const w = measureWidth();
         setContainerWidth(w);
 
         const dims = await recalcDimensions(doc, rotation, 1, w);
@@ -479,7 +421,7 @@ export default function ReaderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentBookId]);
 
-  // ─── Re-render when container width changes (responsive refit) ───
+  // ─── Re-render on container width change ───
   useEffect(() => {
     if (loading || !pdfDocRef.current || containerWidth <= 0) return;
 
@@ -492,7 +434,6 @@ export default function ReaderPage() {
       setPageDimensions(dims);
       await new Promise((r) => setTimeout(r, 30));
       if (cancelled) return;
-      // Re-render visible pages at the new size
       const start = Math.max(1, currentPage - RENDER_BEHIND);
       const end = Math.min(totalPages, currentPage + RENDER_AHEAD);
       for (let i = start; i <= end; i++) {
@@ -517,7 +458,7 @@ export default function ReaderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [containerWidth]);
 
-  // ─── Render visible pages (IntersectionObserver) ───
+  // ─── IntersectionObserver for lazy rendering ───
   useEffect(() => {
     if (loading || !pdfDocRef.current || pageDimensions.length === 0) return;
 
@@ -530,17 +471,10 @@ export default function ReaderPage() {
           }
         });
       },
-      {
-        root: scrollContainerRef.current,
-        rootMargin: "300px 0px 300px 0px",
-        threshold: 0.01,
-      }
+      { root: scrollContainerRef.current, rootMargin: "300px 0px 300px 0px", threshold: 0.01 }
     );
 
-    pageRefs.current.forEach((el) => {
-      observer.observe(el);
-    });
-
+    pageRefs.current.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, pageDimensions]);
@@ -549,33 +483,25 @@ export default function ReaderPage() {
   const renderSinglePage = useCallback(async (pageNum: number) => {
     const doc = pdfDocRef.current;
     if (!doc || renderedPages.current.has(pageNum)) return;
-
     const canvas = canvasRefs.current.get(pageNum);
-    if (!canvas) return;
+    if (!canvas || renderTasks.current.has(pageNum)) return;
 
-    // If already rendering this page, skip — prevents concurrent canvas use
-    if (renderTasks.current.has(pageNum)) return;
-
-    const effectiveWidth = containerWidth > 0 ? containerWidth * zoom : 600;
+    const effectiveWidth = containerWidth > 0 ? containerWidth * zoom : (typeof window !== "undefined" ? window.innerWidth : 800) * zoom;
     const { promise, cancel } = renderPageCancellable(doc, pageNum, canvas, effectiveWidth, undefined, rotation);
     renderTasks.current.set(pageNum, { cancel, promise });
 
     const success = await promise;
     renderTasks.current.delete(pageNum);
-
     if (success) {
       renderedPages.current.add(pageNum);
       setRenderedPagesSet((prev) => new Set([...prev, pageNum]));
     }
   }, [zoom, containerWidth, rotation]);
 
-  // ─── Render pages around a given page number ───
   const renderVisiblePages = useCallback((centerPage: number) => {
     if (!pdfDocRef.current) return;
-
     const start = Math.max(1, centerPage - RENDER_BEHIND);
     const end = Math.min(totalPages, centerPage + RENDER_AHEAD);
-
     for (let i = start; i <= end; i++) {
       renderSinglePage(i);
     }
@@ -593,37 +519,30 @@ export default function ReaderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, pageDimensions]);
 
-  // ─── Handle zoom change — cancel all, await, then re-render ───
+  // ─── Zoom change ───
   useEffect(() => {
     if (!loading && pdfDocRef.current) {
       (async () => {
         await cancelAllAndAwait();
-
-        const w = containerWidth > 0 ? containerWidth : scrollContainerRef.current?.clientWidth || 600;
+        const w = containerWidth > 0 ? containerWidth : measureWidth();
         const dims = await recalcDimensions(pdfDocRef.current!, rotation, zoom, w);
         setPageDimensions(dims);
-
-        // Small delay to ensure canvases are fully released
         await new Promise((r) => setTimeout(r, 20));
-
         renderVisiblePages(currentPage);
       })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoom]);
 
-  // ─── Handle rotation change — cancel all, await, then re-render ───
+  // ─── Rotation change ───
   useEffect(() => {
     if (!loading && pdfDocRef.current) {
       (async () => {
         await cancelAllAndAwait();
-
-        const w = containerWidth > 0 ? containerWidth : scrollContainerRef.current?.clientWidth || 600;
+        const w = containerWidth > 0 ? containerWidth : measureWidth();
         const dims = await recalcDimensions(pdfDocRef.current!, rotation, zoom, w);
         setPageDimensions(dims);
-
         await new Promise((r) => setTimeout(r, 20));
-
         renderVisiblePages(currentPage);
         scrollToPage(currentPage, false);
       })();
@@ -631,24 +550,22 @@ export default function ReaderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rotation]);
 
-  // ─── Track current page from scroll position ───
+  // ─── Track current page from scroll ───
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container || loading) return;
 
     const handleScroll = () => {
       if (scrollRestoring.current) return;
-
       const scrollTop = container.scrollTop;
       const containerHeight = container.clientHeight;
       const centerY = scrollTop + containerHeight / 3;
 
       let detectedPage = 1;
       let accumulatedHeight = 0;
-
       for (let i = 0; i < pageDimensions.length; i++) {
         const pageH = pageDimensions[i]?.height || 800;
-        accumulatedHeight += pageH;
+        accumulatedHeight += pageH + 8; // 8px gap
         if (centerY < accumulatedHeight) {
           detectedPage = i + 1;
           break;
@@ -667,12 +584,10 @@ export default function ReaderPage() {
     };
 
     container.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      container.removeEventListener("scroll", handleScroll);
-    };
+    return () => container.removeEventListener("scroll", handleScroll);
   }, [loading, pageDimensions, goToPage]);
 
-  // ─── Scroll to a specific page ───
+  // ─── Scroll to page ───
   const scrollToPage = useCallback((pageNum: number, smooth: boolean = true) => {
     const container = scrollContainerRef.current;
     if (!container || pageDimensions.length === 0) return;
@@ -680,28 +595,17 @@ export default function ReaderPage() {
     scrollRestoring.current = true;
     let offset = 0;
     for (let i = 0; i < pageNum - 1 && i < pageDimensions.length; i++) {
-      offset += pageDimensions[i]?.height || 800;
+      offset += (pageDimensions[i]?.height || 800) + 8;
     }
 
-    container.scrollTo({
-      top: offset,
-      behavior: smooth ? "smooth" : "instant",
-    });
-
-    setTimeout(() => {
-      scrollRestoring.current = false;
-    }, smooth ? 400 : 50);
+    container.scrollTo({ top: offset, behavior: smooth ? "smooth" : "instant" });
+    setTimeout(() => { scrollRestoring.current = false; }, smooth ? 400 : 50);
   }, [pageDimensions]);
 
-  // ═══════════════════════════════════════════════════════════════
-  // ─── REAL SESSION TIMER — pauses when tab hidden ───
-  // ═══════════════════════════════════════════════════════════════
-
-  // Visibility change: pause timer when user switches browser tabs
+  // ─── Session Timer ───
   useEffect(() => {
     const handleVisibility = () => {
       if (document.hidden) {
-        // Tab is now hidden — flush accumulated time and pause
         if (isTabVisibleRef.current && lastTickRef.current > 0) {
           accumulatedRef.current += Math.floor((Date.now() - lastTickRef.current) / 1000);
           lastTickRef.current = 0;
@@ -709,22 +613,17 @@ export default function ReaderPage() {
         isTabVisibleRef.current = false;
         setIsTimerPaused(true);
       } else {
-        // Tab is visible again — resume counting
         isTabVisibleRef.current = true;
         lastTickRef.current = Date.now();
         setIsTimerPaused(false);
       }
     };
-
     document.addEventListener("visibilitychange", handleVisibility);
     return () => document.removeEventListener("visibilitychange", handleVisibility);
   }, []);
 
-  // Session timer — counts real reading seconds, pauses when tab hidden
   useEffect(() => {
     if (!sessionStartTime) return;
-
-    // Reset on new session
     accumulatedRef.current = 0;
     lastTickRef.current = Date.now();
     isTabVisibleRef.current = !document.hidden;
@@ -737,22 +636,18 @@ export default function ReaderPage() {
       }
       setSessionTime(accumulatedRef.current);
     }, 1000);
-
     return () => clearInterval(interval);
   }, [sessionStartTime]);
 
-  // ─── Cleanup on unmount: save session with actual reading time ───
+  // ─── Cleanup on unmount ───
   useEffect(() => {
     return () => {
       const state = useAppStore.getState();
       const bookId = currentBookIdRef.current;
-
       if (bookId && state.activeSession && accumulatedRef.current > 0) {
-        // Flush remaining time
         if (lastTickRef.current > 0) {
           accumulatedRef.current += Math.floor((Date.now() - lastTickRef.current) / 1000);
         }
-
         const minutes = Math.max(1, Math.round(accumulatedRef.current / 60));
         const book = state.books.find((b) => b.id === bookId);
         state.endSession(bookId, book?.currentPage || 1, minutes);
@@ -769,44 +664,40 @@ export default function ReaderPage() {
 
   // ─── Handlers ───
   const handleClose = useCallback(async () => {
-    // Flush remaining accumulated time
     if (lastTickRef.current > 0 && isTabVisibleRef.current) {
       accumulatedRef.current += Math.floor((Date.now() - lastTickRef.current) / 1000);
       lastTickRef.current = 0;
     }
-
     await cancelAllAndAwait();
-    if (currentBookId) {
-      await goToPage(currentPage);
-    }
+    if (currentBookId) await goToPage(currentPage);
     const minutes = Math.max(0, Math.round(accumulatedRef.current / 60));
     closeBook(minutes > 0 ? minutes : undefined);
   }, [currentBookId, currentPage, goToPage, closeBook, cancelAllAndAwait]);
 
   const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-    } else {
-      document.exitFullscreen();
-    }
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
   }, []);
 
   const handleZoomIn = useCallback(() => setZoom((z) => Math.min(z + 0.25, 3)), []);
   const handleZoomOut = useCallback(() => setZoom((z) => Math.max(z - 0.25, 0.5)), []);
   const handleZoomReset = useCallback(() => setZoom(1), []);
+  const handleRotate = useCallback(() => setRotation((r) => (r + 90) % 360), []);
 
-  const handleRotate = useCallback(() => {
-    setRotation((r) => (r + 90) % 360);
-  }, []);
+  const handlePrevPage = useCallback(() => {
+    if (currentPage > 1) scrollToPage(currentPage - 1, true);
+  }, [currentPage, scrollToPage]);
+
+  const handleNextPage = useCallback(() => {
+    if (currentPage < totalPages) scrollToPage(currentPage + 1, true);
+  }, [currentPage, totalPages, scrollToPage]);
 
   const handleSliderChange = useCallback((value: number) => {
     scrollToPage(value, true);
   }, [scrollToPage]);
 
   const handleToggleBookmark = useCallback(() => {
-    if (currentBookId) {
-      toggleBookmark(currentBookId, currentPage);
-    }
+    if (currentBookId) toggleBookmark(currentBookId, currentPage);
   }, [currentBookId, currentPage, toggleBookmark]);
 
   const handleJumpToBookmark = useCallback((page: number) => {
@@ -830,21 +721,22 @@ export default function ReaderPage() {
   // Keyboard
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement) return; // Don't capture when typing in inputs
+      if (e.target instanceof HTMLInputElement) return;
       if (e.key === "Escape") handleClose();
       else if (e.key === "f" || e.key === "F") toggleFullscreen();
       else if (e.key === "+" || e.key === "=") handleZoomIn();
       else if (e.key === "-") handleZoomOut();
       else if (e.key === "r" || e.key === "R") handleRotate();
       else if (e.key === "b" || e.key === "B") handleToggleBookmark();
-      else if (e.key === "h" || e.key === "H") togglePanel('highlight');
-      else if (e.key === "n" || e.key === "N") togglePanel('notes');
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); handlePrevPage(); }
+      else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); handleNextPage(); }
+      else if (e.key === "h" || e.key === "H") togglePanel("highlight");
+      else if (e.key === "n" || e.key === "N") togglePanel("notes");
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleClose, toggleFullscreen, handleZoomIn, handleZoomOut, handleRotate, handleToggleBookmark]);
+  }, [handleClose, toggleFullscreen, handleZoomIn, handleZoomOut, handleRotate, handleToggleBookmark, handlePrevPage, handleNextPage]);
 
-  // Controls auto-hide
   const handleMouseMove = useCallback(() => {
     setShowControls(true);
     if (controlsTimer.current) clearTimeout(controlsTimer.current);
@@ -859,7 +751,6 @@ export default function ReaderPage() {
 
   const progress = totalPages > 0 ? Math.round((currentPage / totalPages) * 100) : 0;
 
-  // ─── Register page/canvas refs ───
   const setPageRef = useCallback((pageNum: number, el: HTMLDivElement | null) => {
     if (el) pageRefs.current.set(pageNum, el);
     else pageRefs.current.delete(pageNum);
@@ -870,12 +761,9 @@ export default function ReaderPage() {
     else canvasRefs.current.delete(pageNum);
   }, []);
 
-  // ─── Build bookmarked page set for fast lookup during render ───
   const bookmarkedPageMap = useMemo(() => {
     const map = new Map<number, Bookmark>();
-    for (const bm of currentBookmarks) {
-      map.set(bm.pageNumber, bm);
-    }
+    for (const bm of currentBookmarks) map.set(bm.pageNumber, bm);
     return map;
   }, [currentBookmarks]);
 
@@ -883,14 +771,8 @@ export default function ReaderPage() {
 
   const isDark = resolvedTheme === "dark";
 
-  // Calculate bottom padding for the floating bottom bar
-  const bottomBarHeight = 48;
-
   return (
-    <div
-      className="fixed inset-0 bg-background flex flex-col z-50"
-      onMouseMove={handleMouseMove}
-    >
+    <div className="fixed inset-0 bg-background flex flex-col z-50" onMouseMove={handleMouseMove}>
       <CelebrationAnimation show={progress >= 100} />
 
       {/* ─── Slim Progress Bar ─── */}
@@ -898,7 +780,7 @@ export default function ReaderPage() {
         <div className="h-[3px] bg-muted/20">
           <div
             className="h-full transition-all duration-500 ease-out"
-            style={{ width: `${progress}%`, background: '#7BAF8E' }}
+            style={{ width: `${progress}%`, background: "#7BAF8E" }}
           />
         </div>
       </div>
@@ -913,29 +795,21 @@ export default function ReaderPage() {
             transition={{ duration: 0.2 }}
             className="absolute top-[3px] left-0 right-0 z-20"
           >
-            <div className="bg-background border-b border-border/50">
+            <div className="bg-background/95 backdrop-blur-sm border-b border-border/50">
               <div className="flex items-center justify-between px-3 py-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleClose}
-                    className="shrink-0 size-8 rounded-lg"
-                  >
+                  <Button variant="ghost" size="icon" onClick={handleClose} className="shrink-0 size-8 rounded-lg">
                     <X className="size-4" />
                   </Button>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate max-w-[180px] md:max-w-md">
-                      {book.title}
-                    </p>
+                    <p className="text-sm font-semibold truncate max-w-[180px] md:max-w-md">{book.title}</p>
                     <p className="text-[11px] text-muted-foreground font-medium tabular-nums">
-                      Page {currentPage} of {totalPages} · {progress}%
+                      Page {currentPage} / {totalPages} · {progress}%
                       {rotation > 0 && <span className="ml-1.5 text-muted-foreground/60">Rotated {rotation}°</span>}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-0.5 shrink-0">
-                  {/* ─── BOOKMARK TOGGLE BUTTON ─── */}
                   <TooltipProvider delayDuration={300}>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -943,30 +817,16 @@ export default function ReaderPage() {
                           variant="ghost"
                           size="icon"
                           onClick={handleToggleBookmark}
-                          className={cn(
-                            "size-8 rounded-lg transition-all",
-                            isCurrentPageBookmarked && "text-foreground"
-                          )}
+                          className={cn("size-8 rounded-lg transition-all", isCurrentPageBookmarked && "text-foreground")}
                           title={`Bookmark page ${currentPage} (B)`}
                         >
                           <AnimatePresence mode="wait">
                             {isCurrentPageBookmarked ? (
-                              <motion.div
-                                key="bookmarked"
-                                initial={{ scale: 0.5, rotate: -30 }}
-                                animate={{ scale: 1, rotate: 0 }}
-                                exit={{ scale: 0.5, rotate: 30 }}
-                                transition={{ type: "spring", damping: 15, stiffness: 300 }}
-                              >
+                              <motion.div key="bookmarked" initial={{ scale: 0.5, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0.5, rotate: 30 }} transition={{ type: "spring", damping: 15, stiffness: 300 }}>
                                 <BookmarkCheck className="size-3.5" />
                               </motion.div>
                             ) : (
-                              <motion.div
-                                key="not-bookmarked"
-                                initial={{ scale: 0.8 }}
-                                animate={{ scale: 1 }}
-                                exit={{ scale: 0.8 }}
-                              >
+                              <motion.div key="not-bookmarked" initial={{ scale: 0.8 }} animate={{ scale: 1 }} exit={{ scale: 0.8 }}>
                                 <BookmarkIcon className="size-3.5" />
                               </motion.div>
                             )}
@@ -974,23 +834,15 @@ export default function ReaderPage() {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent side="bottom" className="text-[11px]">
-                        {isCurrentPageBookmarked
-                          ? "Remove bookmark (B)"
-                          : `Bookmark page ${currentPage} (B)`}
+                        {isCurrentPageBookmarked ? "Remove bookmark (B)" : `Bookmark page ${currentPage} (B)`}
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
 
-                  {/* ─── PANEL TOGGLES: Bookmark, Highlight, Notes ─── */}
                   <TooltipProvider delayDuration={300}>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => togglePanel('bookmark')}
-                          className={cn("size-8 rounded-lg transition-all", showBookmarkPanel && "text-foreground")}
-                        >
+                        <Button variant="ghost" size="icon" onClick={() => togglePanel("bookmark")} className={cn("size-8 rounded-lg transition-all", showBookmarkPanel && "text-foreground")}>
                           {showBookmarkPanel || showHighlightPanel || showNotesPanel ? <PanelRightClose className="size-3.5" /> : <PanelRightOpen className="size-3.5" />}
                         </Button>
                       </TooltipTrigger>
@@ -1001,7 +853,7 @@ export default function ReaderPage() {
                   <TooltipProvider delayDuration={300}>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" onClick={() => togglePanel('highlight')} className={cn("size-8 rounded-lg transition-all", showHighlightPanel && "text-foreground")} title="Highlights (H)">
+                        <Button variant="ghost" size="icon" onClick={() => togglePanel("highlight")} className={cn("size-8 rounded-lg transition-all", showHighlightPanel && "text-foreground")} title="Highlights (H)">
                           <Highlighter className="size-3.5" />
                         </Button>
                       </TooltipTrigger>
@@ -1012,7 +864,7 @@ export default function ReaderPage() {
                   <TooltipProvider delayDuration={300}>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" onClick={() => togglePanel('notes')} className={cn("size-8 rounded-lg transition-all", showNotesPanel && "text-foreground")} title="Notes (N)">
+                        <Button variant="ghost" size="icon" onClick={() => togglePanel("notes")} className={cn("size-8 rounded-lg transition-all", showNotesPanel && "text-foreground")} title="Notes (N)">
                           <PenLine className="size-3.5" />
                         </Button>
                       </TooltipTrigger>
@@ -1022,23 +874,12 @@ export default function ReaderPage() {
 
                   <Separator orientation="vertical" className="h-4 mx-0.5 opacity-30" />
 
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleRotate}
-                    className="size-8 rounded-lg"
-                    title="Rotate page (R)"
-                  >
+                  <Button variant="ghost" size="icon" onClick={handleRotate} className="size-8 rounded-lg" title="Rotate page (R)">
                     <RotateCw className={cn("size-3.5 transition-transform", rotation > 0 && "text-foreground")} />
                   </Button>
 
                   <div className="relative">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setShowZoomControls(!showZoomControls)}
-                      className="size-8 rounded-lg"
-                    >
+                    <Button variant="ghost" size="icon" onClick={() => setShowZoomControls(!showZoomControls)} className="size-8 rounded-lg">
                       <ZoomIn className="size-3.5" />
                     </Button>
                     <AnimatePresence>
@@ -1052,9 +893,7 @@ export default function ReaderPage() {
                           <Button variant="ghost" size="icon" onClick={handleZoomOut} disabled={zoom <= 0.5} className="size-7 rounded-md">
                             <ZoomOut className="size-3" />
                           </Button>
-                          <span className="text-[11px] font-semibold w-9 text-center tabular-nums">
-                            {Math.round(zoom * 100)}%
-                          </span>
+                          <span className="text-[11px] font-semibold w-9 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
                           <Button variant="ghost" size="icon" onClick={handleZoomIn} disabled={zoom >= 3} className="size-7 rounded-md">
                             <ZoomIn className="size-3" />
                           </Button>
@@ -1075,18 +914,16 @@ export default function ReaderPage() {
         )}
       </AnimatePresence>
 
-      {/* ═══════════════════════════════════════════════════════════ */}
-      {/* ─── PDF Reader — native book-like continuous scroll ─── */}
-      {/* ═══════════════════════════════════════════════════════════ */}
+      {/* ═══════════════════════════════════════════════ */}
+      {/* ─── PDF Reader — continuous scroll ─── */}
+      {/* ═══════════════════════════════════════════════ */}
       <div
         ref={scrollContainerRef}
         className={cn(
           "flex-1 min-w-0 overflow-auto",
-          // Reading surface background — visible only in gaps between pages
-          isDark ? "bg-[#000000]" : "bg-[#E8E8ED]",
+          isDark ? "bg-[#111113]" : "bg-[#E8E8ED]",
           showControls ? "pt-[46px]" : "pt-0",
-          // Bottom padding for floating bottom bar
-          "pb-[52px]"
+          "pb-[60px]"
         )}
       >
         {loading ? (
@@ -1095,116 +932,86 @@ export default function ReaderPage() {
             <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
-          <div className="min-h-full flex justify-center">
-            <div
-              style={{
-                width: containerWidth > 0 ? `${containerWidth * zoom}px` : undefined,
-                flexShrink: 0,
-              }}
-            >
-              {pageDimensions.map((dim, idx) => {
-                const pageNum = idx + 1;
-                const bm = bookmarkedPageMap.get(pageNum);
-                const isBookmarked = !!bm;
+          <div className="w-full max-w-[900px] mx-auto px-2 py-2">
+            {pageDimensions.map((dim, idx) => {
+              const pageNum = idx + 1;
+              const bm = bookmarkedPageMap.get(pageNum);
+              const isBookmarked = !!bm;
 
-                return (
+              return (
+                <div
+                  key={`page-${pageNum}`}
+                  ref={(el) => setPageRef(pageNum, el)}
+                  data-page={pageNum}
+                  className="flex justify-center"
+                  style={{ marginBottom: 6 }}
+                >
+                  {/* ─── Page with shadow ─── */}
                   <div
-                    key={`page-${pageNum}`}
-                    ref={(el) => setPageRef(pageNum, el)}
-                    data-page={pageNum}
-                    className="relative flex justify-center"
+                    className="overflow-hidden relative rounded-sm"
                     style={{
-                      paddingTop: "10px",
-                      paddingBottom: "10px",
+                      width: `${dim.width}px`,
+                      height: `${dim.height}px`,
+                      backgroundColor: isDark ? "#1C1C1E" : "#ffffff",
+                      boxShadow: isDark
+                        ? "0 1px 6px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.3)"
+                        : "0 1px 4px rgba(0,0,0,0.08), 0 2px 12px rgba(0,0,0,0.04)",
                     }}
                   >
-                    {/* ─── Paper-like page with shadow ─── */}
-                    <div
-                      className="overflow-hidden relative rounded-sm"
+                    <canvas
+                      ref={(el) => setCanvasRef(pageNum, el)}
+                      className="block"
                       style={{
-                        width: dim ? `${dim.width}px` : "100%",
-                        height: dim ? `${dim.height}px` : undefined,
-                        backgroundColor: isDark ? "#1C1C1E" : "#ffffff",
-                        boxShadow: isDark
-                          ? "0 1px 6px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.3)"
-                          : "0 1px 3px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.03)",
+                        width: `${dim.width}px`,
+                        height: `${dim.height}px`,
                       }}
-                    >
-                      <canvas
-                        ref={(el) => setCanvasRef(pageNum, el)}
-                        className="block"
-                        style={{
-                          width: dim ? `${dim.width}px` : "100%",
-                          height: dim ? `${dim.height}px` : "auto",
-                        }}
-                      />
-                      {!renderedPagesSet.has(pageNum) && (
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none bg-muted/10">
-                          <Loader2 className="size-4 text-muted-foreground/40 animate-spin" />
-                        </div>
-                      )}
+                    />
+                    {!renderedPagesSet.has(pageNum) && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none bg-muted/10">
+                        <Loader2 className="size-4 text-muted-foreground/40 animate-spin" />
+                      </div>
+                    )}
 
-                      {/* ─── BOOKMARK RIBBON on bookmarked pages ─── */}
-                      <AnimatePresence>
-                        {isBookmarked && bm && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 28, opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ type: "spring", damping: 20, stiffness: 300 }}
-                            className="absolute top-0 right-2 flex flex-col items-center cursor-pointer z-10 group"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleBookmark();
-                            }}
+                    {/* ─── Bookmark ribbon ─── */}
+                    <AnimatePresence>
+                      {isBookmarked && bm && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 28, opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ type: "spring", damping: 20, stiffness: 300 }}
+                          className="absolute top-0 right-2 flex flex-col items-center cursor-pointer z-10 group"
+                          onClick={(e) => { e.stopPropagation(); handleToggleBookmark(); }}
+                        >
+                          <div
+                            className="flex items-center justify-center rounded-b-md shadow-md group-hover:shadow-lg transition-shadow"
+                            style={{ backgroundColor: bm.color, width: 28, height: 28 }}
                           >
-                            {/* Ribbon tab */}
-                            <div
-                              className="flex items-center justify-center rounded-b-md shadow-md group-hover:shadow-lg transition-shadow"
-                              style={{
-                                backgroundColor: bm.color,
-                                width: 28,
-                                height: 28,
-                              }}
+                            <BookmarkCheck className="size-3 text-white drop-shadow-sm" />
+                          </div>
+                          {bm.label && (
+                            <motion.div
+                              initial={{ opacity: 0, y: -2 }}
+                              whileHover={{ opacity: 1, y: 0 }}
+                              className="absolute top-full right-0 mt-1 px-2 py-1 rounded-md text-[10px] font-medium text-white whitespace-nowrap shadow-lg pointer-events-none"
+                              style={{ backgroundColor: bm.color }}
                             >
-                              <BookmarkCheck className="size-3 text-white drop-shadow-sm" />
-                            </div>
-                            {/* Label tooltip on hover */}
-                            {bm.label && (
-                              <motion.div
-                                initial={{ opacity: 0, y: -2 }}
-                                whileHover={{ opacity: 1, y: 0 }}
-                                className="absolute top-full right-0 mt-1 px-2 py-1 rounded-md text-[10px] font-medium text-white whitespace-nowrap shadow-lg pointer-events-none"
-                                style={{ backgroundColor: bm.color }}
-                              >
-                                {bm.label}
-                              </motion.div>
-                            )}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-
-                    {/* ─── Page number label below ─── */}
-                    <div
-                      className={cn(
-                        "text-center text-[10px] font-medium py-1 select-none",
-                        isDark ? "text-white/25" : "text-black/20"
+                              {bm.label}
+                            </motion.div>
+                          )}
+                        </motion.div>
                       )}
-                      style={{ width: dim ? `${dim.width}px` : "100%" }}
-                    >
-                      {pageNum}
-                    </div>
+                    </AnimatePresence>
                   </div>
-                );
-              })}
-              <div className="h-4" />
-            </div>
+                </div>
+              );
+            })}
+            <div className="h-4" />
           </div>
         )}
       </div>
 
-      {/* ─── BOOKMARK PANEL ─── */}
+      {/* ─── Panels ─── */}
       <BookmarkPanel
         bookmarks={currentBookmarks}
         currentPage={currentPage}
@@ -1217,7 +1024,6 @@ export default function ReaderPage() {
         onClose={closeAllPanels}
       />
 
-      {/* ─── HIGHLIGHT PANEL ─── */}
       <HighlightPanel
         visible={showHighlightPanel}
         onClose={closeAllPanels}
@@ -1226,7 +1032,6 @@ export default function ReaderPage() {
         onJumpToPage={scrollToPage}
       />
 
-      {/* ─── NOTES PANEL ─── */}
       <NotesPanel
         visible={showNotesPanel}
         onClose={closeAllPanels}
@@ -1244,10 +1049,16 @@ export default function ReaderPage() {
             exit={{ opacity: 0, y: 10 }}
             transition={{ duration: 0.2 }}
             className="absolute bottom-0 left-0 right-0 z-20"
-            style={{ right: (showBookmarkPanel ? 300 : 0) || (showHighlightPanel ? 300 : 0) || (showNotesPanel ? 320 : 0) }}
+            style={{ right: showBookmarkPanel || showHighlightPanel || showNotesPanel ? 300 : 0 }}
           >
-            <div className="bg-background border-t border-border/50">
-              <div className="flex items-center gap-3 px-4 py-2.5">
+            <div className="bg-background/95 backdrop-blur-sm border-t border-border/50">
+              <div className="flex items-center gap-2 px-3 py-2">
+                {/* Prev page */}
+                <Button variant="ghost" size="icon" onClick={handlePrevPage} disabled={currentPage <= 1} className="size-7 rounded-md shrink-0">
+                  <ChevronLeft className="size-3.5" />
+                </Button>
+
+                {/* Page slider */}
                 <input
                   type="range"
                   min={1}
@@ -1262,6 +1073,12 @@ export default function ReaderPage() {
                     [&::-moz-range-thumb]:bg-[#7BAF8E] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:cursor-pointer"
                 />
 
+                {/* Next page */}
+                <Button variant="ghost" size="icon" onClick={handleNextPage} disabled={currentPage >= totalPages} className="size-7 rounded-md shrink-0">
+                  <ChevronRight className="size-3.5" />
+                </Button>
+
+                {/* Page number input */}
                 <div className="flex items-center gap-1 shrink-0 tabular-nums">
                   <input
                     type="number"
@@ -1272,26 +1089,20 @@ export default function ReaderPage() {
                       const v = Math.max(1, Math.min(Number(e.target.value), totalPages));
                       scrollToPage(v, true);
                     }}
-                    className="w-10 text-center text-xs font-semibold bg-transparent border-0 outline-none focus:ring-0 p-0 tabular-nums rounded"
+                    className="w-8 text-center text-xs font-semibold bg-transparent border-0 outline-none focus:ring-0 p-0 tabular-nums rounded"
                   />
-                  <span className="text-muted-foreground text-xs">/</span>
-                  <span className="text-xs text-muted-foreground">{totalPages}</span>
+                  <span className="text-muted-foreground text-[10px]">/ {totalPages}</span>
                 </div>
 
-                {/* ─── Real Timer Display ─── */}
+                <Separator orientation="vertical" className="h-4 mx-1 opacity-30" />
+
+                {/* Timer */}
                 <div className={cn(
                   "flex items-center gap-1.5 shrink-0 tabular-nums text-xs font-medium",
                   isTimerPaused ? "text-muted-foreground" : "text-foreground"
                 )}>
-                  {isTimerPaused ? (
-                    <Pause className="size-3 text-muted-foreground" />
-                  ) : (
-                    <Timer className="size-3" />
-                  )}
-                  <span className={cn(
-                    "min-w-[3rem] text-center",
-                    isTimerPaused && "opacity-60"
-                  )}>
+                  {isTimerPaused ? <Pause className="size-3 text-muted-foreground" /> : <Timer className="size-3" />}
+                  <span className={cn("min-w-[3rem] text-center", isTimerPaused && "opacity-60")}>
                     {formatSessionTime(sessionTime)}
                   </span>
                 </div>

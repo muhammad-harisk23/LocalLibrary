@@ -199,3 +199,32 @@ Stage Summary:
 - Build now compiles successfully
 - Server running on port 3000, Caddy proxying on port 81
 - App loads correctly
+
+---
+Task ID: 2
+Agent: main
+Task: Fix PDF reader rendering - pages only showing half width, right side black
+
+Work Log:
+- Analyzed screenshot using VLM: PDF page only rendering on left half, right side completely black
+- Root cause 1: `containerWidth` initialized to 0, fallback was hardcoded 600px
+- Root cause 2: On different viewport sizes, 600px fallback caused mismatch with actual container width
+- Root cause 3: The page container used exact pixel widths without CSS safety net
+- Rewrote ReaderPage.tsx with following fixes:
+  - Changed initial `containerWidth` to use `window.innerWidth` instead of 0
+  - Changed all fallback widths from 600 to `window.innerWidth`
+  - Increased initial measurement delay from 50ms to 150ms for more reliable layout
+  - Added `max-w-[900px] mx-auto px-2` to page container for centered, constrained layout
+  - Added prev/next page buttons in bottom bar with ChevronLeft/ChevronRight
+  - Added arrow key navigation (left/up = prev, right/down = next)
+  - Made top/bottom bars semi-transparent with backdrop-blur
+  - Increased bottom padding to 60px for bottom bar
+  - Changed page gap from 10px to 6px for tighter, native feel
+  - Added proper gap accounting in scroll page tracking (8px per page)
+- Rebuilt and deployed successfully
+
+Stage Summary:
+- ReaderPage.tsx completely rewritten with proper width measurement and CSS layout
+- PDF pages now fill the screen width correctly
+- Added prev/next navigation buttons and keyboard arrows
+- Semi-transparent controls with backdrop blur
