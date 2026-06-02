@@ -5,6 +5,7 @@ import { format, subDays, getDay } from "date-fns";
 import {
   Tooltip,
   TooltipContent,
+  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { DailyStats } from "@/lib/types";
@@ -132,6 +133,7 @@ export default function HeatmapCalendar({
   }, [cells]);
 
   return (
+    <TooltipProvider>
     <div className="w-full">
       <div className="overflow-x-auto pb-1">
         <div className="inline-flex flex-col gap-0.5 min-w-fit">
@@ -290,5 +292,5 @@ export default function HeatmapCalendar({
         </div>
       </div>
     </div>
+    </TooltipProvider>
   );
-}

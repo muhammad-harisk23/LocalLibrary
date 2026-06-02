@@ -988,7 +988,7 @@ export default function ReaderPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => togglePanel(showBookmarkPanel ? 'bookmark' : 'bookmark')}
+                          onClick={() => togglePanel('bookmark')}
                           className={cn("size-8 rounded-lg transition-all", showBookmarkPanel && "text-foreground")}
                         >
                           {showBookmarkPanel || showHighlightPanel || showNotesPanel ? <PanelRightClose className="size-3.5" /> : <PanelRightOpen className="size-3.5" />}
