@@ -63,3 +63,12 @@ export interface Bookmark {
 export type ViewPage = "home" | "library" | "reader" | "dashboard" | "statistics" | "settings";
 
 export type LibraryFilter = "all" | "reading" | "finished" | "unread" | "archived";
+
+export type CategoryKey = "reading" | "unread" | "finished" | "archived";
+
+export interface CategoryConfig {
+  key: CategoryKey;
+  title: string;
+  icon: React.ReactNode;
+  emptyMessage: string;
+}
