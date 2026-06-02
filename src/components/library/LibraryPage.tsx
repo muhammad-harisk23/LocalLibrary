@@ -1000,7 +1000,7 @@ export default function LibraryPage() {
         }}
       >
         <DialogContent
-          className="sm:max-w-lg rounded-2xl"
+          className="max-w-[calc(100%-1.5rem)] sm:max-w-xl rounded-2xl p-4 sm:p-6"
           onPointerDownOutside={(e) => e.preventDefault()}
         >
           <DialogHeader>
@@ -1063,9 +1063,9 @@ export default function LibraryPage() {
           {pendingInfo && (
             <div className="space-y-5">
               {/* File info card with cover preview */}
-              <div className="card-lith p-4 flex gap-4 items-center">
+              <div className="card-lith p-3 flex gap-3 items-center">
                 {/* Cover preview */}
-                <div className="w-14 h-[72px] rounded-xl overflow-hidden bg-secondary shrink-0 border border-border">
+                <div className="w-12 h-16 rounded-xl overflow-hidden bg-secondary shrink-0 border border-border">
                   {pendingInfo.coverImage ? (
                     <img
                       src={pendingInfo.coverImage}
@@ -1074,7 +1074,7 @@ export default function LibraryPage() {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
-                      <FileText className="size-5 text-muted-foreground/50" />
+                      <FileText className="size-4 text-muted-foreground/50" />
                     </div>
                   )}
                 </div>
@@ -1090,7 +1090,7 @@ export default function LibraryPage() {
               </div>
 
               {/* Editable fields — full width, clean layout */}
-              <div className="space-y-3">
+              <div className="space-y-3 w-full">
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="book-title"
@@ -1105,7 +1105,7 @@ export default function LibraryPage() {
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
                       placeholder="Enter book title..."
-                      className="pl-9 h-10 rounded-xl border border-border bg-secondary/50 focus-visible:ring-2 focus-visible:ring-[#7BAF8E]/40 focus-visible:ring-offset-0 focus-visible:border-[#7BAF8E] text-sm"
+                      className="w-full pl-9 h-10 rounded-xl border border-border bg-secondary/50 focus-visible:ring-2 focus-visible:ring-[#7BAF8E]/40 focus-visible:ring-offset-0 focus-visible:border-[#7BAF8E] text-sm"
                       autoFocus
                     />
                   </div>
@@ -1122,7 +1122,7 @@ export default function LibraryPage() {
                     value={editAuthor}
                     onChange={(e) => setEditAuthor(e.target.value)}
                     placeholder="Enter author name..."
-                    className="h-10 rounded-xl border border-border bg-secondary/50 focus-visible:ring-2 focus-visible:ring-[#7BAF8E]/40 focus-visible:ring-offset-0 focus-visible:border-[#7BAF8E] text-sm"
+                    className="w-full h-10 rounded-xl border border-border bg-secondary/50 focus-visible:ring-2 focus-visible:ring-[#7BAF8E]/40 focus-visible:ring-offset-0 focus-visible:border-[#7BAF8E] text-sm"
                   />
                 </div>
               </div>
