@@ -299,3 +299,20 @@ Stage Summary:
 - Text selection highlighting implemented with TextLayer overlay
 - No fake data found or removed
 - App rebuilt and deployed on port 3000
+---
+Task ID: 1
+Agent: main
+Task: Fix ChunkLoadError for pdfjs-dist in Next.js 16 Turbopack
+
+Work Log:
+- Analyzed the root cause: Turbopack intercepts ALL dynamic import() calls causing ChunkLoadError
+- First attempted Blob URL approach - Turbopack still detected it
+- Second attempted script.textContent approach - compilation hung
+- Final solution: Dynamically inject a script type=module tag, listen for onload, read globalThis.pdfjsLib
+- Verified: build succeeds with NO warnings, all static files serve correctly
+- Verified: PDF pages fill full screen width, TextLayer works correctly
+
+Stage Summary:
+- Fixed ChunkLoadError in src/lib/pdf-utils.ts
+- Clean build, dev server runs correctly
+

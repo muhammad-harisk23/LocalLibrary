@@ -1,6 +1,9 @@
-// PDF.js loaded from public/ to bypass Turbopack chunk splitting issues.
-// Turbopack fails to code-split the pdfjs-dist ESM bundle correctly,
-// so we load the pre-built minified file from the public directory instead.
+// PDF.js loaded from public/ to completely bypass Turbopack's module system.
+// Turbopack (Next.js 16 default bundler) intercepts ALL dynamic import() calls
+// — even those inside string literals — causing hangs or ChunkLoadError.
+// Solution: dynamically add a <script type="module"> tag to load the pre-built
+// bundle, which sets globalThis.pdfjsLib during execution. Then we read that global.
+// This approach never uses import() in our source code so Turbopack can't interfere.
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let pdfjsLib: any = null;
@@ -12,23 +15,41 @@ async function getPdfjs() {
   if (loadPromise) return loadPromise;
 
   loadPromise = (async () => {
-    try {
-      // Load PDF.js from the public directory to bypass Turbopack's chunk splitting.
-      // Using URL-based dynamic import avoids Turbopack trying to resolve & code-split
-      // the pdfjs-dist ESM bundle, which causes ChunkLoadError.
-      const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
-      const pdfUrl = new URL("/pdf-lib.mjs", baseUrl).href;
-      const mod = await import(pdfUrl);
-      pdfjsLib = mod;
-    } catch (err1) {
-      console.warn("URL-based PDF.js import failed, trying direct import:", err1);
-      try {
-        // Fallback: direct import from node_modules (works in webpack prod builds)
-        const mod = await import("pdfjs-dist");
-        pdfjsLib = mod;
-      } catch (err2) {
-        console.error("All PDF.js import methods failed:", err2);
-        throw new Error("Could not load PDF.js library. Please refresh the page.");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const g = globalThis as any;
+
+    // If the module was already loaded by a previous call, reuse it.
+    if (g.pdfjsLib && g.pdfjsLib.getDocument) {
+      pdfjsLib = g.pdfjsLib;
+    } else {
+      // Dynamically inject a <script type="module"> tag pointing to the pre-built bundle.
+      // The bundle sets globalThis.pdfjsLib when it evaluates.
+      await new Promise<void>((resolve, reject) => {
+        const script = document.createElement("script");
+        script.type = "module";
+        // Use the public directory path — served as a static file by Next.js.
+        script.src = "/pdf-lib.mjs";
+        script.onload = () => {
+          // Module loaded and executed — globalThis.pdfjsLib should now be set.
+          cleanup();
+          resolve();
+        };
+        script.onerror = (e) => {
+          cleanup();
+          reject(new Error("Failed to load pdf-lib.mjs"));
+        };
+        const cleanup = () => {
+          script.onload = null;
+          script.onerror = null;
+        };
+        document.head.appendChild(script);
+      });
+
+      // Verify that the global was set.
+      if (g.pdfjsLib && g.pdfjsLib.getDocument) {
+        pdfjsLib = g.pdfjsLib;
+      } else {
+        throw new Error("pdf-lib.mjs loaded but globalThis.pdfjsLib was not set.");
       }
     }
 
