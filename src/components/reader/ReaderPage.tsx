@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { getCachedPDFDocument, renderPageCancellable, releaseCachedDocument, getPageViewport } from "@/lib/pdf-utils";
 import { getPDFFile } from "@/lib/pdf-db";
 import { useTheme } from "next-themes";
-import type { Bookmark } from "@/lib/types";
+import type { Bookmark, Highlight, TextRect } from "@/lib/types";
 import {
   X,
   Maximize2,
@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
 import HighlightPanel from "@/components/reader/HighlightPanel";
+import TextLayer from "@/components/reader/TextLayer";
 import NotesPanel from "@/components/reader/NotesPanel";
 
 // How many pages beyond the visible area to pre-render
@@ -288,10 +289,18 @@ export default function ReaderPage() {
   const [showBookmarkPanel, setShowBookmarkPanel] = useState(false);
   const [showHighlightPanel, setShowHighlightPanel] = useState(false);
   const [showNotesPanel, setShowNotesPanel] = useState(false);
-  // Use window.innerWidth as initial value — critical for correct first render
-  const [containerWidth, setContainerWidth] = useState(
-    typeof window !== "undefined" ? Math.min(window.innerWidth, 900) : 800
-  );
+
+  // Highlight system
+  const allHighlights = useAppStore((s) => s.highlights);
+  const addHighlightStore = useAppStore((s) => s.addHighlight);
+  const [floatingHighlight, setFloatingHighlight] = useState<{
+    text: string;
+    rects: TextRect[];
+    position: { top: number; left: number };
+    pageNum: number;
+  } | null>(null);
+  // Initialize to 0 — set after mount to avoid hydration mismatch
+  const [containerWidth, setContainerWidth] = useState(0);
 
   const closeAllPanels = useCallback(() => {
     setShowBookmarkPanel(false);
@@ -317,16 +326,15 @@ export default function ReaderPage() {
     return currentBookmarks.some((b) => b.pageNumber === currentPage);
   }, [currentBookmarks, currentPage]);
 
-  // ─── Robust width measurement ───
-  // CRITICAL: Measure the actual inner wrapper (pageWrapperRef), not the scroll container.
-  // The wrapper has max-w-[900px], so on wide screens containerWidth must be capped.
+  // ─── Width measurement ───
+  // Measure the actual inner wrapper (pageWrapperRef) width.
   const measureWidth = useCallback(() => {
     const wrapper = pageWrapperRef.current;
     if (wrapper && wrapper.clientWidth > 0) return wrapper.clientWidth;
     const el = scrollContainerRef.current;
-    if (el && el.clientWidth > 0) return Math.min(el.clientWidth - 16, 884);
-    if (typeof window !== "undefined") return Math.min(window.innerWidth - 16, 884);
-    return 800;
+    if (el && el.clientWidth > 0) return el.clientWidth;
+    if (typeof window !== "undefined") return window.innerWidth;
+    return 0;
   }, []);
 
   useEffect(() => {
@@ -720,6 +728,70 @@ export default function ReaderPage() {
     updateBookmarkLabel(id, label);
   }, [updateBookmarkLabel]);
 
+  // ─── Text Selection → Highlight ───
+  const pageHighlights = useMemo(() => {
+    if (!currentBookId) return new Map<number, Highlight[]>();
+    const map = new Map<number, Highlight[]>();
+    for (const hl of allHighlights) {
+      if (hl.bookId === currentBookId) {
+        const existing = map.get(hl.pageNumber) || [];
+        existing.push(hl);
+        map.set(hl.pageNumber, existing);
+      }
+    }
+    return map;
+  }, [currentBookId, allHighlights]);
+
+  const handleTextSelected = useCallback((text: string, rects: TextRect[], pageNum: number) => {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed) return;
+
+    const range = selection.getRangeAt(0);
+    const clientRect = range.getBoundingClientRect();
+    const readerRect = scrollContainerRef.current?.getBoundingClientRect();
+    if (!readerRect) return;
+
+    setFloatingHighlight({
+      text,
+      rects,
+      pageNum,
+      position: {
+        top: clientRect.top - readerRect.top + scrollContainerRef.current!.scrollTop - 42,
+        left: clientRect.left - readerRect.left + clientRect.width / 2 - 70,
+      },
+    });
+  }, []);
+
+  const handleCreateHighlight = useCallback((
+    hlPageNum: number,
+    hlText: string,
+    hlColor: Highlight["color"],
+    hlRects: TextRect[]
+  ) => {
+    if (!currentBookId) return;
+    addHighlightStore(currentBookId, hlPageNum, hlText, hlColor, hlRects);
+    setFloatingHighlight(null);
+    window.getSelection()?.removeAllRanges();
+  }, [currentBookId, addHighlightStore]);
+
+  // Dismiss floating highlight on click outside
+  useEffect(() => {
+    if (!floatingHighlight) return;
+    const handler = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest("[data-floating-highlight]")) {
+        setFloatingHighlight(null);
+      }
+    };
+    const timer = setTimeout(() => {
+      document.addEventListener("mousedown", handler);
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("mousedown", handler);
+    };
+  }, [floatingHighlight]);
+
   useEffect(() => {
     const handler = () => setIsFullscreen(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", handler);
@@ -729,7 +801,7 @@ export default function ReaderPage() {
   // Keyboard
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === "Escape") handleClose();
       else if (e.key === "f" || e.key === "F") toggleFullscreen();
       else if (e.key === "+" || e.key === "=") handleZoomIn();
@@ -943,7 +1015,7 @@ export default function ReaderPage() {
             <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
-          <div ref={pageWrapperRef} className="w-full max-w-[900px] mx-auto px-1 sm:px-2 py-1 sm:py-2">
+          <div ref={pageWrapperRef} className="w-full mx-auto px-1 sm:px-2 py-1 sm:py-2">
             {pageDimensions.map((dim, idx) => {
               const pageNum = idx + 1;
               const bm = bookmarkedPageMap.get(pageNum);
@@ -976,6 +1048,15 @@ export default function ReaderPage() {
                         width: `${dim.width}px`,
                         height: `${dim.height}px`,
                       }}
+                    />
+                    {/* ─── Text Layer (transparent, selectable) ─── */}
+                    <TextLayer
+                      pageNum={pageNum}
+                      pdfDocRef={pdfDocRef}
+                      desiredWidth={containerWidth > 0 ? containerWidth * zoom : 0}
+                      rotation={rotation}
+                      highlights={pageHighlights.get(pageNum) || []}
+                      onTextSelected={(text, rects) => handleTextSelected(text, rects, pageNum)}
                     />
                     {!renderedPagesSet.has(pageNum) && (
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none bg-muted/10">
@@ -1050,6 +1131,50 @@ export default function ReaderPage() {
         currentPage={currentPage}
         onJumpToPage={scrollToPage}
       />
+
+      {/* ─── Floating Highlight Button ─── */}
+      <AnimatePresence>
+        {floatingHighlight && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            data-floating-highlight
+            className="absolute z-40"
+            style={{
+              top: Math.max(50, floatingHighlight.position.top),
+              left: Math.max(8, Math.min(floatingHighlight.position.left, (typeof window !== "undefined" ? window.innerWidth : 800) - 150)),
+            }}
+          >
+            <div
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl shadow-2xl border"
+              style={{
+                backgroundColor: isDark ? "#2A2A30" : "#FFFFFF",
+                borderColor: isDark ? "#3A3A42" : "#E0E0E0",
+              }}
+            >
+              <span className="text-[11px] font-semibold mr-1" style={{ color: isDark ? "#AAA" : "#666" }}>Highlight</span>
+              {(["yellow", "green", "blue", "pink"] as const).map((color) => {
+                const colors: Record<string, string> = {
+                  yellow: "#FEF08A",
+                  green: "#BBF7D0",
+                  blue: "#BFDBFE",
+                  pink: "#FBCFE8",
+                };
+                return (
+                  <button
+                    key={color}
+                    className="size-6 rounded-full border-2 border-transparent hover:border-foreground/30 transition-all hover:scale-110 active:scale-95"
+                    style={{ backgroundColor: colors[color] }}
+                    onClick={() => handleCreateHighlight(floatingHighlight.pageNum, floatingHighlight.text, color, floatingHighlight.rects)}
+                  />
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ─── Floating Bottom Bar ─── */}
       <AnimatePresence>

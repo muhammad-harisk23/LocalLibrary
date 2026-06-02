@@ -277,3 +277,25 @@ Stage Summary:
 - The client-side error may be related to the preview iframe environment or browser caching
 - Server is running on port 3000 with latest build
 
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix crash, PDF fitting, text selection highlights, remove fake data
+
+Work Log:
+- Diagnosed crash: Build passes clean, no TS errors, no undefined components
+- Fixed PDF fitting: Changed containerWidth init from window access to 0, removed max-w-[900px] cap, removed 884px width cap from measureWidth()
+- Created TextLayer.tsx component for real PDF text selection with positioned spans and highlight overlays
+- Extended Highlight type with optional rects (TextRect[]) for position data
+- Updated ReaderPage.tsx with TextLayer integration, floating highlight color picker, selection detection
+- Updated pdf-store.ts addHighlight to accept optional rects parameter
+- Verified no fake/mock data exists in codebase
+- Clean rebuild: ✓ Compiled successfully
+
+Stage Summary:
+- Crash likely resolved (was from hydration mismatch with window access in state init)
+- PDF pages now fill full available width on all devices
+- Text selection highlighting implemented with TextLayer overlay
+- No fake data found or removed
+- App rebuilt and deployed on port 3000

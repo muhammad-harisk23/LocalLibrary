@@ -198,12 +198,12 @@ export async function getPageViewport(
   pageNum: number,
   maxWidth?: number,
   rotation?: number
-): Promise<{ width: number; height: number }> {
+): Promise<{ width: number; height: number; transform?: number[] }> {
   const page = await doc.getPage(pageNum);
   const viewport = page.getViewport({ scale: 1, rotation: rotation || 0 });
   const scale = maxWidth ? maxWidth / viewport.width : 1;
   const scaled = page.getViewport({ scale, rotation: rotation || 0 });
-  return { width: scaled.width, height: scaled.height };
+  return { width: scaled.width, height: scaled.height, transform: scaled.transform };
 }
 
 // Keep old signature for backwards compatibility

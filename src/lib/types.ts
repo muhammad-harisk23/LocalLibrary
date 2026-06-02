@@ -62,6 +62,13 @@ export interface Bookmark {
 
 // ─── Reading Memory System Types ─────────────────────────────────
 
+export interface TextRect {
+  x: number;   // normalized 0-1, relative to page viewport
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface Highlight {
   id: string;
   bookId: string;
@@ -69,6 +76,7 @@ export interface Highlight {
   text: string;
   color: "yellow" | "green" | "blue" | "pink";
   createdAt: number;
+  rects?: TextRect[];
 }
 
 export interface Note {

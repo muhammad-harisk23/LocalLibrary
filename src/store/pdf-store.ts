@@ -187,7 +187,7 @@ interface AppState {
   getBookmarksForBook: (bookId: string) => Bookmark[];
 
   // ─── Highlight operations ───
-  addHighlight: (bookId: string, pageNumber: number, text: string, color?: "yellow" | "green" | "blue" | "pink") => Promise<void>;
+  addHighlight: (bookId: string, pageNumber: number, text: string, color?: "yellow" | "green" | "blue" | "pink", rects?: import("@/lib/types").TextRect[]) => Promise<void>;
   updateHighlightColor: (id: string, color: "yellow" | "green" | "blue" | "pink") => Promise<void>;
   deleteHighlight: (id: string) => Promise<void>;
   getHighlightsForBook: (bookId: string) => Highlight[];
@@ -862,7 +862,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ─── Highlight Actions ────────────────────────────────────────
   // ═══════════════════════════════════════════════════════════════
 
-  addHighlight: async (bookId, pageNumber, text, color) => {
+  addHighlight: async (bookId, pageNumber, text, color, rects) => {
     const id = generateId();
     const highlight: Highlight = {
       id,
@@ -871,6 +871,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       text,
       color: color || "yellow",
       createdAt: Date.now(),
+      rects,
     };
     await db.saveHighlight(highlight);
     set((s) => ({ highlights: [...s.highlights, highlight] }));
