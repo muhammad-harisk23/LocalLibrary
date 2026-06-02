@@ -1,18 +1,46 @@
-// PDF.js must be dynamically imported because it references browser APIs (DOMMatrix)
-// at the module level, which don't exist during server-side rendering.
+// PDF.js loaded from public/ to bypass Turbopack chunk splitting issues.
+// Turbopack fails to code-split the pdfjs-dist ESM bundle correctly,
+// so we load the pre-built minified file from the public directory instead.
 
-let pdfjsLib: typeof import("pdfjs-dist") | null = null;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let pdfjsLib: any = null;
 let workerInitialized = false;
+let loadPromise: Promise<any> | null = null;
 
 async function getPdfjs() {
-  if (!pdfjsLib) {
-    pdfjsLib = await import("pdfjs-dist");
+  if (pdfjsLib) return pdfjsLib;
+  if (loadPromise) return loadPromise;
+
+  loadPromise = (async () => {
+    try {
+      // Load PDF.js from the public directory to bypass Turbopack's chunk splitting.
+      // Using URL-based dynamic import avoids Turbopack trying to resolve & code-split
+      // the pdfjs-dist ESM bundle, which causes ChunkLoadError.
+      const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+      const pdfUrl = new URL("/pdf-lib.mjs", baseUrl).href;
+      const mod = await import(pdfUrl);
+      pdfjsLib = mod;
+    } catch (err1) {
+      console.warn("URL-based PDF.js import failed, trying direct import:", err1);
+      try {
+        // Fallback: direct import from node_modules (works in webpack prod builds)
+        const mod = await import("pdfjs-dist");
+        pdfjsLib = mod;
+      } catch (err2) {
+        console.error("All PDF.js import methods failed:", err2);
+        throw new Error("Could not load PDF.js library. Please refresh the page.");
+      }
+    }
+
     if (!workerInitialized) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
       workerInitialized = true;
     }
-  }
-  return pdfjsLib;
+
+    return pdfjsLib;
+  })();
+
+  return loadPromise;
 }
 
 export async function loadPDFDocument(data: ArrayBuffer) {
