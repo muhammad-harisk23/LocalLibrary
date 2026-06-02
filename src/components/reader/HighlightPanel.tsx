@@ -17,6 +17,8 @@ const HIGHLIGHT_COLORS: Record<Highlight["color"], string> = {
   green: "#BBF7D0",
   blue: "#BFDBFE",
   pink: "#FBCFE8",
+  orange: "#FED7AA",
+  purple: "#DDD6FE",
 };
 
 interface HighlightPanelProps {

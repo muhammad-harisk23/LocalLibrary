@@ -74,7 +74,7 @@ export interface Highlight {
   bookId: string;
   pageNumber: number;
   text: string;
-  color: "yellow" | "green" | "blue" | "pink";
+  color: "yellow" | "green" | "blue" | "pink" | "orange" | "purple";
   createdAt: number;
   rects?: TextRect[];
 }

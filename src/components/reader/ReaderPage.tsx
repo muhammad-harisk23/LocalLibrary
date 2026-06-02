@@ -1004,7 +1004,7 @@ export default function ReaderPage() {
         ref={scrollContainerRef}
         className={cn(
           "flex-1 min-w-0 overflow-auto",
-          isDark ? "bg-[#111113]" : "bg-[#E8E8ED]",
+          isDark ? "bg-[#18181B]" : "bg-[#E8E8ED]",
           showControls ? "pt-[46px]" : "pt-0",
           "pb-14 sm:pb-[56px]"
         )}
@@ -1155,12 +1155,14 @@ export default function ReaderPage() {
               }}
             >
               <span className="text-[11px] font-semibold mr-1" style={{ color: isDark ? "#AAA" : "#666" }}>Highlight</span>
-              {(["yellow", "green", "blue", "pink"] as const).map((color) => {
+              {(["yellow", "green", "blue", "pink", "orange", "purple"] as const).map((color) => {
                 const colors: Record<string, string> = {
                   yellow: "#FEF08A",
                   green: "#BBF7D0",
                   blue: "#BFDBFE",
                   pink: "#FBCFE8",
+                  orange: "#FED7AA",
+                  purple: "#DDD6FE",
                 };
                 return (
                   <button

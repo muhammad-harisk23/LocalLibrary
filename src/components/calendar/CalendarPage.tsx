@@ -444,17 +444,9 @@ export default function CalendarPage() {
                     </p>
                   </div>
                 )}
-
-              {/* Footer note */}
-              <div className="mt-3 flex items-center gap-1.5">
-                <Sparkles className="size-2.5 text-muted-foreground/30" />
-                <p className="text-[10px] text-muted-foreground/40">
-                  No AI required. Automatically generated.
-                </p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
         {/* Legend */}
         <div className="flex items-center gap-4 mt-4 justify-center">

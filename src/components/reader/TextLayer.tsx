@@ -9,6 +9,8 @@ const HIGHLIGHT_OVERLAY_COLORS: Record<Highlight["color"], string> = {
   green: "rgba(0, 255, 0, 0.27)",
   blue: "rgba(0, 136, 255, 0.27)",
   pink: "rgba(255, 0, 255, 0.27)",
+  orange: "rgba(255, 165, 0, 0.30)",
+  purple: "rgba(148, 0, 211, 0.25)",
 };
 
 interface TextItemData {

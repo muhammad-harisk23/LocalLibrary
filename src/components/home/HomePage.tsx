@@ -16,7 +16,6 @@ import {
   Clock,
   Target,
   ArrowRight,
-  Sparkles,
   AlertTriangle,
   Skull,
   Archive,
@@ -27,7 +26,6 @@ import {
   Lightbulb,
   Crosshair,
   Megaphone,
-  Loader2,
   Hourglass,
   RotateCcw,
   BookMarked,
@@ -36,11 +34,8 @@ import {
   Moon,
   TrendingUp,
 } from "lucide-react";
-import { getPDFFile } from "@/lib/pdf-db";
-import { getCachedPDFDocument, extractPageText } from "@/lib/pdf-utils";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
 import HeatmapCalendar from "@/components/shared/HeatmapCalendar";
-import SmartSessionResume from "@/components/memory/SmartSessionResume";
 import SessionMemoryCard from "@/components/memory/SessionMemoryCard";
 import MemoryDashboard from "@/components/memory/MemoryDashboard";
 
@@ -132,11 +127,6 @@ export default function HomePage() {
   const highlights = useAppStore((s) => s.highlights);
   const bookmarks = useAppStore((s) => s.bookmarks);
   const reflections = useAppStore((s) => s.reflections);
-
-  // ── Feature 8 state ──
-  const [recapLoading, setRecapLoading] = useState(false);
-  const [recapResult, setRecapResult] = useState<string | null>(null);
-  const [recapBookId, setRecapBookId] = useState<string | null>(null);
 
   // ── Derived data ──
   const greeting = useMemo(() => getGreeting(), []);
@@ -248,46 +238,6 @@ export default function HomePage() {
     // Sort by timestamp descending and take top entries
     return entries.sort((a, b) => b.timestamp - a.timestamp).slice(0, 8);
   }, [books, sessions]);
-
-  // ── Feature 8: Recap handler ──
-  const handleRecap = useCallback(async () => {
-    if (!readingBook) return;
-    setRecapLoading(true);
-    setRecapResult(null);
-    setRecapBookId(readingBook.id);
-    try {
-      const pdfData = await getPDFFile(readingBook.id);
-      if (!pdfData) {
-        setRecapResult("Could not load PDF file from storage.");
-        setRecapLoading(false);
-        return;
-      }
-      const doc = await getCachedPDFDocument(readingBook.id, pdfData);
-      const pageToExtract = Math.max(1, readingBook.currentPage);
-      const extractedText = await extractPageText(doc, pageToExtract);
-      if (!extractedText.trim()) {
-        setRecapResult("No text found on the current page. The page might be image-based.");
-        setRecapLoading(false);
-        return;
-      }
-      const res = await fetch("/api/recap", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: extractedText,
-          bookTitle: readingBook.title,
-          page: readingBook.currentPage,
-        }),
-      });
-      const data = await res.json();
-      setRecapResult(data.recap || data.summary || data.result || "No recap generated.");
-    } catch (err: unknown) {
-      console.error("Recap failed:", err);
-      setRecapResult("Failed to generate recap. Please try again.");
-    } finally {
-      setRecapLoading(false);
-    }
-  }, [readingBook]);
 
   // ─── SVG goal ring dimensions ───
   const ringRadius = 42;
@@ -474,20 +424,6 @@ export default function HomePage() {
           </div>
         ) : null}
       </motion.div>
-
-      {/* ═══════════════════════════════════════════════════════════════
-          SECTION 2b: SMART SESSION RESUME (Memory Component)
-          ═══════════════════════════════════════════════════════════════ */}
-      {readingBook && readingBook.status === "reading" && lastSession && (
-        <motion.div variants={item}>
-          <SmartSessionResume
-            bookId={readingBook.id}
-            bookTitle={readingBook.title}
-            coverImage={readingBook.coverImage}
-            onContinue={() => openBook(readingBook.id)}
-          />
-        </motion.div>
-      )}
 
       {/* ═══════════════════════════════════════════════════════════════
           SECTION 3: READING TIMELINE (NEW)
@@ -887,77 +823,7 @@ export default function HomePage() {
       )}
 
       {/* ═══════════════════════════════════════════════════════════════
-          SECTION 8: AI SMART RESUME
-          ═══════════════════════════════════════════════════════════════ */}
-      {readingBook && readingBook.status === "reading" && lastSession && (
-        <motion.div variants={item}>
-          <div className="card-lith p-5 space-y-3">
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="size-4 text-foreground" />
-              <div>
-                <h3 className="text-[14px] font-semibold tracking-tight">Smart Session Resume</h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Last session: {formatLastRead(lastSession.endedAt)} &middot;{" "}
-                  {lastSession.pagesRead} pages &middot; stopped at p.{lastSession.endPage}
-                </p>
-              </div>
-            </div>
-
-            {/* Recap button */}
-            {!recapResult && !recapLoading && (
-              <button
-                className={cn(
-                  "w-full py-2.5 rounded-xl text-[13px] font-medium bg-secondary text-foreground hover:bg-border transition-colors cursor-pointer",
-                  "flex items-center justify-center gap-2"
-                )}
-                onClick={handleRecap}
-              >
-                <Sparkles className="size-3.5" />
-                Quick Recap?
-              </button>
-            )}
-
-            {/* Loading state */}
-            {recapLoading && (
-              <div className="flex items-center justify-center gap-2 py-4">
-                <Loader2 className="size-4 animate-spin text-foreground" />
-                <span className="text-[12px] text-muted-foreground font-medium">
-                  Generating recap...
-                </span>
-              </div>
-            )}
-
-            {/* Recap result */}
-            {recapResult && !recapLoading && (
-              <div className="rounded-2xl p-4 bg-secondary border border-border">
-                <div className="flex items-start gap-2.5">
-                  <Sparkles className="size-4 text-foreground mt-0.5 shrink-0" />
-                  <div className="flex-1">
-                    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
-                      AI Recap
-                    </p>
-                    <p className="text-[13px] text-foreground leading-relaxed whitespace-pre-wrap">
-                      {recapResult}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  className="mt-3 text-[11px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                  onClick={() => {
-                    setRecapResult(null);
-                    setRecapBookId(null);
-                  }}
-                >
-                  Dismiss
-                </button>
-              </div>
-            )}
-          </div>
-        </motion.div>
-      )}
-
-      {/* ═══════════════════════════════════════════════════════════════
-          SECTION 9: DAILY GOAL RING
+          SECTION 8: DAILY GOAL RING
           ═══════════════════════════════════════════════════════════════ */}
       <motion.div variants={item}>
         <div className="card-lith p-5">
