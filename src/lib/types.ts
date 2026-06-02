@@ -60,7 +60,60 @@ export interface Bookmark {
   color: string; // accent color for the bookmark ribbon
 }
 
-export type ViewPage = "home" | "library" | "reader" | "dashboard" | "statistics" | "settings";
+// ─── Reading Memory System Types ─────────────────────────────────
+
+export interface Highlight {
+  id: string;
+  bookId: string;
+  pageNumber: number;
+  text: string;
+  color: "yellow" | "green" | "blue" | "pink";
+  createdAt: number;
+}
+
+export interface Note {
+  id: string;
+  bookId: string;
+  pageNumber: number;
+  text: string;
+  type: "quick" | "chapter" | "idea" | "question" | "thought";
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Reflection {
+  id: string;
+  bookId: string;
+  sessionId: string;
+  text: string;
+  createdAt: number;
+}
+
+export interface TimelineEvent {
+  id: string;
+  type: "started_book" | "read_pages" | "added_reflection" | "finished_book" | "added_bookmark" | "added_note" | "added_highlight" | "milestone";
+  bookId: string;
+  bookTitle: string;
+  coverImage: string;
+  timestamp: number;
+  description: string;
+  details?: string;
+}
+
+export interface SessionMemoryCard {
+  id: string;
+  bookId: string;
+  bookTitle: string;
+  coverImage: string;
+  date: string;
+  pagesRead: string; // e.g. "34 → 46"
+  duration: number;  // minutes
+  highlights: number;
+  bookmarks: number;
+  reflection: string;
+}
+
+export type ViewPage = "home" | "library" | "reader" | "dashboard" | "statistics" | "settings" | "vault" | "timeline" | "calendar";
 
 export type LibraryFilter = "all" | "reading" | "finished" | "unread" | "archived";
 

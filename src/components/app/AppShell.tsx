@@ -16,6 +16,8 @@ import {
   Moon,
   Sun,
   Loader2,
+  BookMarked,
+  Calendar,
 } from "lucide-react";
 import HomePage from "@/components/home/HomePage";
 import LibraryPage from "@/components/library/LibraryPage";
@@ -23,6 +25,10 @@ import ReaderPage from "@/components/reader/ReaderPage";
 import DashboardPage from "@/components/dashboard/DashboardPage";
 import StatisticsPage from "@/components/statistics/StatisticsPage";
 import SettingsPage from "@/components/settings/SettingsPage";
+import VaultPage from "@/components/vault/VaultPage";
+import TimelinePage from "@/components/timeline/TimelinePage";
+import CalendarPage from "@/components/calendar/CalendarPage";
+import ReflectionModal from "@/components/memory/ReflectionModal";
 
 // ─── Navigation Config ─────────────────────────────────────────────
 interface NavItem {
@@ -34,8 +40,10 @@ interface NavItem {
 const DESKTOP_NAV_ITEMS: NavItem[] = [
   { id: "home", label: "Home", icon: Home },
   { id: "library", label: "Library", icon: Library },
+  { id: "vault", label: "Vault", icon: BookMarked },
+  { id: "timeline", label: "Timeline", icon: TrendingUp },
+  { id: "calendar", label: "Calendar", icon: Calendar },
   { id: "dashboard", label: "Dashboard", icon: BarChart3 },
-  { id: "statistics", label: "Statistics", icon: TrendingUp },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -126,6 +134,9 @@ export default function AppShell() {
         >
           {currentPage === "home" && <HomePage />}
           {currentPage === "library" && <LibraryPage />}
+          {currentPage === "vault" && <VaultPage />}
+          {currentPage === "timeline" && <TimelinePage />}
+          {currentPage === "calendar" && <CalendarPage />}
           {currentPage === "dashboard" && <DashboardPage />}
           {currentPage === "statistics" && <StatisticsPage />}
           {currentPage === "settings" && <SettingsPage />}
@@ -278,6 +289,8 @@ export default function AppShell() {
           })}
         </div>
       </nav>
+      {/* ── Reflection Modal (global) ── */}
+      <ReflectionModal />
     </div>
   );
 }

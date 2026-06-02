@@ -37,8 +37,12 @@ import {
   ChevronRight,
   StickyNote,
   Plus,
+  Highlighter,
+  PenLine,
 } from "lucide-react";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
+import HighlightPanel from "@/components/reader/HighlightPanel";
+import NotesPanel from "@/components/reader/NotesPanel";
 
 // How many pages beyond the visible area to pre-render
 const RENDER_AHEAD = 2;
@@ -341,7 +345,24 @@ export default function ReaderPage() {
   const [pageDimensions, setPageDimensions] = useState<Array<{ width: number; height: number }>>([]);
   const [renderedPagesSet, setRenderedPagesSet] = useState<Set<number>>(new Set());
   const [showBookmarkPanel, setShowBookmarkPanel] = useState(false);
+  const [showHighlightPanel, setShowHighlightPanel] = useState(false);
+  const [showNotesPanel, setShowNotesPanel] = useState(false);
   const [containerWidth, setContainerWidth] = useState(0);
+
+  // Close all panels helper
+  const closeAllPanels = useCallback(() => {
+    setShowBookmarkPanel(false);
+    setShowHighlightPanel(false);
+    setShowNotesPanel(false);
+  }, []);
+
+  // Toggle panel (only one open at a time)
+  const togglePanel = useCallback((panel: 'bookmark' | 'highlight' | 'notes') => {
+    closeAllPanels();
+    if (panel === 'bookmark') setShowBookmarkPanel(true);
+    else if (panel === 'highlight') setShowHighlightPanel(true);
+    else if (panel === 'notes') setShowNotesPanel(true);
+  }, [closeAllPanels]);
 
   // ─── Bookmarks for current book ───
   const currentBookmarks = useMemo(() => {
@@ -816,6 +837,8 @@ export default function ReaderPage() {
       else if (e.key === "-") handleZoomOut();
       else if (e.key === "r" || e.key === "R") handleRotate();
       else if (e.key === "b" || e.key === "B") handleToggleBookmark();
+      else if (e.key === "h" || e.key === "H") togglePanel('highlight');
+      else if (e.key === "n" || e.key === "N") togglePanel('notes');
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -958,29 +981,42 @@ export default function ReaderPage() {
                     </Tooltip>
                   </TooltipProvider>
 
-                  {/* ─── BOOKMARK PANEL TOGGLE ─── */}
+                  {/* ─── PANEL TOGGLES: Bookmark, Highlight, Notes ─── */}
                   <TooltipProvider delayDuration={300}>
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => setShowBookmarkPanel(!showBookmarkPanel)}
-                          className={cn(
-                            "size-8 rounded-lg transition-all",
-                            showBookmarkPanel && "text-foreground"
-                          )}
+                          onClick={() => togglePanel(showBookmarkPanel ? 'bookmark' : 'bookmark')}
+                          className={cn("size-8 rounded-lg transition-all", showBookmarkPanel && "text-foreground")}
                         >
-                          {showBookmarkPanel ? (
-                            <PanelRightClose className="size-3.5" />
-                          ) : (
-                            <PanelRightOpen className="size-3.5" />
-                          )}
+                          {showBookmarkPanel || showHighlightPanel || showNotesPanel ? <PanelRightClose className="size-3.5" /> : <PanelRightOpen className="size-3.5" />}
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent side="bottom" className="text-[11px]">
-                        {showBookmarkPanel ? "Close bookmarks panel" : "Open bookmarks panel"}
-                      </TooltipContent>
+                      <TooltipContent side="bottom" className="text-[11px]">Toggle panels</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+
+                  <TooltipProvider delayDuration={300}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" onClick={() => togglePanel('highlight')} className={cn("size-8 rounded-lg transition-all", showHighlightPanel && "text-foreground")} title="Highlights (H)">
+                          <Highlighter className="size-3.5" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="text-[11px]">Highlights (H)</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+
+                  <TooltipProvider delayDuration={300}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" onClick={() => togglePanel('notes')} className={cn("size-8 rounded-lg transition-all", showNotesPanel && "text-foreground")} title="Notes (N)">
+                          <PenLine className="size-3.5" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="text-[11px]">Notes (N)</TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
 
@@ -1178,7 +1214,25 @@ export default function ReaderPage() {
         onUpdateLabel={handleUpdateBookmarkLabel}
         isDark={isDark}
         visible={showBookmarkPanel}
-        onClose={() => setShowBookmarkPanel(false)}
+        onClose={closeAllPanels}
+      />
+
+      {/* ─── HIGHLIGHT PANEL ─── */}
+      <HighlightPanel
+        visible={showHighlightPanel}
+        onClose={closeAllPanels}
+        bookId={currentBookId}
+        currentPage={currentPage}
+        onJumpToPage={scrollToPage}
+      />
+
+      {/* ─── NOTES PANEL ─── */}
+      <NotesPanel
+        visible={showNotesPanel}
+        onClose={closeAllPanels}
+        bookId={currentBookId}
+        currentPage={currentPage}
+        onJumpToPage={scrollToPage}
       />
 
       {/* ─── Floating Bottom Bar ─── */}
@@ -1190,7 +1244,7 @@ export default function ReaderPage() {
             exit={{ opacity: 0, y: 10 }}
             transition={{ duration: 0.2 }}
             className="absolute bottom-0 left-0 right-0 z-20"
-            style={{ right: showBookmarkPanel ? 300 : 0 }}
+            style={{ right: (showBookmarkPanel ? 300 : 0) || (showHighlightPanel ? 300 : 0) || (showNotesPanel ? 320 : 0) }}
           >
             <div className="bg-background border-t border-border/50">
               <div className="flex items-center gap-3 px-4 py-2.5">

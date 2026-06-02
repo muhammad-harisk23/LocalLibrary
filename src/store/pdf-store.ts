@@ -11,6 +11,11 @@ import type {
   ViewPage,
   LibraryFilter,
   Bookmark,
+  Highlight,
+  Note,
+  Reflection,
+  TimelineEvent,
+  SessionMemoryCard,
 } from "@/lib/types";
 import * as db from "@/lib/pdf-db";
 import { format, subDays, isToday, parseISO, differenceInCalendarDays, startOfDay } from "date-fns";
@@ -56,7 +61,6 @@ function recalcStreak(dailyStats: DailyStats[]): StreakInfo {
     }
   }
 
-  // Calculate best streak
   const allDates = Object.keys(statsMap).sort();
   tempStreak = 1;
   bestStreak = allDates.length > 0 ? 1 : 0;
@@ -136,6 +140,16 @@ interface AppState {
   // Bookmarks
   bookmarks: Bookmark[];
 
+  // ─── Reading Memory System ───
+  highlights: Highlight[];
+  notes: Note[];
+  reflections: Reflection[];
+
+  // UI State for Memory System
+  showReflectionModal: boolean;
+  pendingReflectionSessionId: string | null;
+  pendingReflectionBookId: string | null;
+
   // Initialization
   initialize: () => Promise<void>;
 
@@ -172,13 +186,34 @@ interface AppState {
   isPageBookmarked: (bookId: string, pageNumber: number) => boolean;
   getBookmarksForBook: (bookId: string) => Bookmark[];
 
-  // ── Netflix-style categories ──
+  // ─── Highlight operations ───
+  addHighlight: (bookId: string, pageNumber: number, text: string, color?: "yellow" | "green" | "blue" | "pink") => Promise<void>;
+  updateHighlightColor: (id: string, color: "yellow" | "green" | "blue" | "pink") => Promise<void>;
+  deleteHighlight: (id: string) => Promise<void>;
+  getHighlightsForBook: (bookId: string) => Highlight[];
+  getHighlightsForPage: (bookId: string, pageNumber: number) => Highlight[];
+
+  // ─── Note operations ───
+  addNote: (bookId: string, pageNumber: number, text: string, type?: Note["type"]) => Promise<void>;
+  updateNote: (id: string, text: string) => Promise<void>;
+  deleteNote: (id: string) => Promise<void>;
+  getNotesForBook: (bookId: string) => Note[];
+
+  // ─── Reflection operations ───
+  addReflection: (bookId: string, sessionId: string, text: string) => Promise<void>;
+  getReflectionsForBook: (bookId: string) => Reflection[];
+  setShowReflectionModal: (show: boolean) => void;
+  saveReflectionAndClose: (text: string) => Promise<void>;
+  skipReflectionAndClose: () => void;
+  closeBookFinal: () => void;
+
+  // ─── Netflix-style categories ──
   getReadingNow: () => Book[];
   getUpNext: () => Book[];
   getCompletedBooks: () => Book[];
   getArchivedBooks: () => Book[];
 
-  // ── Feature helpers ──
+  // ─── Feature helpers ──
   getReadingDebt: () => { uploaded: number; completed: number; debt: number };
   getMomentum: () => { level: "none" | "low" | "medium" | "high"; consecutiveDays: number; pagesThisWeek: number; sessionsThisWeek: number };
   getGraveyard: () => Book[];
@@ -195,6 +230,14 @@ interface AppState {
   getCurrentlyReading: () => Book[];
   getReadingStats: () => ReturnType<typeof calcReadingStats>;
   getRecentSessions: () => ReadingSession[];
+
+  // ─── Memory System computed helpers ───
+  getKnowledgeVault: () => { bookId: string; bookTitle: string; coverImage: string; notes: number; highlights: number; bookmarks: number; reflections: number }[];
+  getSessionMemoryCards: () => SessionMemoryCard[];
+  getTimelineEvents: () => TimelineEvent[];
+  getBookTimeline: (bookId: string) => TimelineEvent[];
+  getDailyJournal: (date: string) => { booksRead: number; pagesRead: number; timeSpent: number; highlights: number; notes: number; reflections: string[] };
+  getLifeArchiveStats: () => { totalNotes: number; totalHighlights: number; totalBookmarks: number; totalReflections: number; totalBooks: number; totalPages: number; totalHours: number; readingSince: string };
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -216,15 +259,26 @@ export const useAppStore = create<AppState>((set, get) => ({
   sessionStartTime: null,
   bookmarks: [],
 
+  // Memory System
+  highlights: [],
+  notes: [],
+  reflections: [],
+  showReflectionModal: false,
+  pendingReflectionSessionId: null,
+  pendingReflectionBookId: null,
+
   initialize: async () => {
     try {
-      const [books, sessions, dailyStats, goal, settings, bookmarks] = await Promise.all([
+      const [books, sessions, dailyStats, goal, settings, bookmarks, highlights, notes, reflections] = await Promise.all([
         db.getAllBooks(),
         db.getAllSessions(),
         db.getAllDailyStats(),
         db.getCurrentGoal(),
         db.getSetting<AppSettings>("settings"),
         db.getAllBookmarks(),
+        db.getAllHighlights(),
+        db.getAllNotes(),
+        db.getAllReflections(),
       ]);
 
       const streak = recalcStreak(dailyStats);
@@ -239,6 +293,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         settings: resolvedSettings,
         libraryView: resolvedSettings.defaultView,
         bookmarks,
+        highlights,
+        notes,
+        reflections,
         isLoading: false,
       });
     } catch (err) {
@@ -307,13 +364,23 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   closeBook: async (actualDurationMinutes?: number) => {
-    const { currentBookId, activeSession } = get();
+    const { currentBookId, activeSession, sessionStartTime } = get();
     if (currentBookId && activeSession) {
       const book = get().books.find((b) => b.id === currentBookId);
       if (book) {
-        await get().endSession(currentBookId, book.currentPage, actualDurationMinutes);
+        const duration = actualDurationMinutes ?? Math.round((Date.now() - (sessionStartTime || Date.now())) / 60000);
+        const completedSession = await get().endSession(currentBookId, book.currentPage, duration > 0 ? duration : undefined);
+        // Show reflection modal with session info
+        set({
+          showReflectionModal: true,
+          pendingReflectionSessionId: completedSession?.id || null,
+          pendingReflectionBookId: currentBookId,
+        });
       }
     }
+  },
+
+  closeBookFinal: async () => {
     set({ currentBookId: null, currentPage: "home", activeSession: null, sessionStartTime: null });
   },
 
@@ -324,8 +391,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!book) return;
 
     const progress = Math.round((page / book.totalPages) * 100);
-    // Only count FORWARD page movement as "pages read"
-    // Backward navigation (re-reading) should not inflate the count
     const pagesRead = Math.max(0, page - book.currentPage);
 
     const updated = {
@@ -351,7 +416,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         : null,
     }));
 
-    // Update daily stats
     const todayStr = getTodayStr();
     const existingStats = await db.getDailyStats(todayStr);
     const stats: DailyStats = existingStats || { date: todayStr, readingTime: 0, pagesRead: 0, sessionsCount: 0 };
@@ -387,7 +451,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { activeSession, sessionStartTime } = get();
     if (!activeSession || !sessionStartTime) return;
 
-    // Use actual tracked reading time if provided, otherwise fall back to wall-clock time
     const duration = actualDurationMinutes ?? Math.round((Date.now() - sessionStartTime) / 60000);
     const book = get().books.find((b) => b.id === bookId);
     const startPage = book?.currentPage || 0;
@@ -404,13 +467,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     await db.saveSession(completedSession);
 
-    // Update book reading time
     if (book) {
       const updated = { ...book, readingTime: book.readingTime + duration };
       await db.saveBook(updated);
     }
 
-    // Update daily stats
     const todayStr = getTodayStr();
     const existingStats = await db.getDailyStats(todayStr);
     const stats: DailyStats = existingStats || { date: todayStr, readingTime: 0, pagesRead: 0, sessionsCount: 0 };
@@ -428,8 +489,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         b.id === bookId ? { ...b, readingTime: b.readingTime + duration } : b
       );
       const streak = recalcStreak(newStats);
-      return { dailyStats: newStats, sessions: newSessions, books: newBooks, streak };
+      return { dailyStats: newStats, sessions: newSessions, books: newBooks, streak, activeSession: null, sessionStartTime: null };
     });
+
+    return completedSession;
   },
 
   setCurrentPage: (page) => set({ currentPage: page }),
@@ -547,13 +610,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ═══════════════════════════════════════════════════════════════
 
   getMomentum: () => {
-    const { dailyStats, sessions } = get();
+    const { dailyStats } = get();
     const now = new Date();
     const todayStr = getTodayStr();
     const weekAgo = subDays(now, 6);
     const weekStartStr = format(weekAgo, "yyyy-MM-dd");
 
-    // Count sessions this week and consecutive reading days
     let sessionsThisWeek = 0;
     let pagesThisWeek = 0;
     for (const ds of dailyStats) {
@@ -563,7 +625,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
     }
 
-    // Calculate consecutive reading days (including today if active)
     let consecutiveDays = 0;
     const today = startOfDay(now);
     for (let i = 0; i < 30; i++) {
@@ -572,12 +633,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       if (stat && (stat.readingTime > 0 || stat.pagesRead > 0)) {
         consecutiveDays++;
       } else if (i > 0) {
-        // Allow today to be not-yet-read but still count yesterday
         break;
       }
     }
 
-    // Determine momentum level
     let level: "none" | "low" | "medium" | "high" = "none";
     if (sessionsThisWeek >= 6 || consecutiveDays >= 5) level = "high";
     else if (sessionsThisWeek >= 3 || consecutiveDays >= 3) level = "medium";
@@ -602,7 +661,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ═══════════════════════════════════════════════════════════════
 
   getAbandonedBooks: () => {
-    const { books, sessions, dailyStats } = get();
+    const { books, dailyStats } = get();
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
 
     return books
@@ -612,7 +671,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         const daysAgo = Math.floor((Date.now() - book.lastReadAt) / (1000 * 60 * 60 * 24));
         const pagesRemaining = book.totalPages - book.currentPage;
 
-        // Estimate time to finish based on user's average pace
         const weekAgo = subDays(new Date(), 6);
         const weekStartStr = format(weekAgo, "yyyy-MM-dd");
         let totalMinutes = 0;
@@ -623,7 +681,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             totalPages += ds.pagesRead;
           }
         }
-        const minutesPerPage = totalPages > 0 ? totalMinutes / totalPages : 2; // default 2 min/page
+        const minutesPerPage = totalPages > 0 ? totalMinutes / totalPages : 2;
         const estMinutes = Math.round(pagesRemaining * minutesPerPage);
         const hours = Math.floor(estMinutes / 60);
         const mins = estMinutes % 60;
@@ -644,7 +702,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       return { pagesPerDay: 0, estimatedFinishDate: null, probability: 0 };
     }
 
-    // Calculate pages/day from last 14 days of reading data
     const fourteenDaysAgo = subDays(new Date(), 13);
     const startDate = format(fourteenDaysAgo, "yyyy-MM-dd");
     let totalPagesInPeriod = 0;
@@ -657,11 +714,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     const pagesPerDay = daysActive > 0 ? totalPagesInPeriod / 14 : 0;
 
-    // Calculate probability based on consistency
     const consistencyRatio = daysActive / 14;
     const probability = Math.min(95, Math.round(consistencyRatio * 85 + Math.min(pagesPerDay / 20, 1) * 15));
 
-    // Estimate finish date
     const pagesRemaining = book.totalPages - book.currentPage;
     let estimatedFinishDate: string | null = null;
     if (pagesPerDay > 0 && pagesRemaining > 0) {
@@ -694,7 +749,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   // ═══════════════════════════════════════════════════════════════
-  // ─── Last Session Info (for Smart Resume) ───
+  // ─── Last Session Info ───
   // ═══════════════════════════════════════════════════════════════
 
   getLastSessionForBook: (bookId) => {
@@ -717,7 +772,6 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const pagesRemaining = book.totalPages - book.currentPage;
 
-    // Calculate average reading minutes/day from last 14 days
     const fourteenDaysAgo = subDays(new Date(), 13);
     const startDate = format(fourteenDaysAgo, "yyyy-MM-dd");
     let totalMinutes = 0;
@@ -731,9 +785,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
     }
 
-    // Minutes per active day, then pages per minute
-    const minutesPerDay = daysActive > 0 ? Math.round(totalMinutes / 14) : 10; // default 10 min/day
-    const pagesPerMinute = totalMinutes > 0 ? totalPagesRead / totalMinutes : 0.5; // default 0.5 pages/min
+    const minutesPerDay = daysActive > 0 ? Math.round(totalMinutes / 14) : 10;
+    const pagesPerMinute = totalMinutes > 0 ? totalPagesRead / totalMinutes : 0.5;
     const pagesPerDay = minutesPerDay * pagesPerMinute;
     const daysToFinish = pagesPerDay > 0 ? Math.ceil(pagesRemaining / pagesPerDay) : 999;
 
@@ -803,5 +856,373 @@ export const useAppStore = create<AppState>((set, get) => ({
     return get()
       .bookmarks.filter((b) => b.bookId === bookId)
       .sort((a, b) => a.pageNumber - b.pageNumber);
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Highlight Actions ────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════
+
+  addHighlight: async (bookId, pageNumber, text, color) => {
+    const id = generateId();
+    const highlight: Highlight = {
+      id,
+      bookId,
+      pageNumber,
+      text,
+      color: color || "yellow",
+      createdAt: Date.now(),
+    };
+    await db.saveHighlight(highlight);
+    set((s) => ({ highlights: [...s.highlights, highlight] }));
+  },
+
+  updateHighlightColor: async (id, color) => {
+    const highlight = get().highlights.find((h) => h.id === id);
+    if (!highlight) return;
+    const updated = { ...highlight, color };
+    await db.saveHighlight(updated);
+    set((s) => ({
+      highlights: s.highlights.map((h) => (h.id === id ? updated : h)),
+    }));
+  },
+
+  deleteHighlight: async (id) => {
+    await db.deleteHighlight(id);
+    set((s) => ({ highlights: s.highlights.filter((h) => h.id !== id) }));
+  },
+
+  getHighlightsForBook: (bookId) => {
+    return get()
+      .highlights.filter((h) => h.bookId === bookId)
+      .sort((a, b) => a.pageNumber - b.pageNumber || a.createdAt - b.createdAt);
+  },
+
+  getHighlightsForPage: (bookId, pageNumber) => {
+    return get().highlights.filter(
+      (h) => h.bookId === bookId && h.pageNumber === pageNumber
+    );
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Note Actions ─────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════
+
+  addNote: async (bookId, pageNumber, text, type) => {
+    const id = generateId();
+    const note: Note = {
+      id,
+      bookId,
+      pageNumber,
+      text,
+      type: type || "quick",
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    await db.saveNote(note);
+    set((s) => ({ notes: [...s.notes, note] }));
+  },
+
+  updateNote: async (id, text) => {
+    const note = get().notes.find((n) => n.id === id);
+    if (!note) return;
+    const updated = { ...note, text, updatedAt: Date.now() };
+    await db.saveNote(updated);
+    set((s) => ({
+      notes: s.notes.map((n) => (n.id === id ? updated : n)),
+    }));
+  },
+
+  deleteNote: async (id) => {
+    await db.deleteNote(id);
+    set((s) => ({ notes: s.notes.filter((n) => n.id !== id) }));
+  },
+
+  getNotesForBook: (bookId) => {
+    return get()
+      .notes.filter((n) => n.bookId === bookId)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Reflection Actions ──────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════
+
+  addReflection: async (bookId, sessionId, text) => {
+    const id = generateId();
+    const reflection: Reflection = {
+      id,
+      bookId,
+      sessionId,
+      text,
+      createdAt: Date.now(),
+    };
+    await db.saveReflection(reflection);
+    set((s) => ({ reflections: [...s.reflections, reflection] }));
+  },
+
+  getReflectionsForBook: (bookId) => {
+    return get()
+      .reflections.filter((r) => r.bookId === bookId)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  },
+
+  setShowReflectionModal: (show) => {
+    set({ showReflectionModal: show });
+  },
+
+  saveReflectionAndClose: async (text) => {
+    const { pendingReflectionBookId, pendingReflectionSessionId } = get();
+    if (text.trim() && pendingReflectionBookId && pendingReflectionSessionId) {
+      await get().addReflection(pendingReflectionBookId, pendingReflectionSessionId, text.trim());
+    }
+    set({
+      showReflectionModal: false,
+      pendingReflectionSessionId: null,
+      pendingReflectionBookId: null,
+      currentBookId: null,
+      currentPage: "home" as ViewPage,
+      activeSession: null,
+      sessionStartTime: null,
+    });
+  },
+
+  skipReflectionAndClose: () => {
+    set({
+      showReflectionModal: false,
+      pendingReflectionSessionId: null,
+      pendingReflectionBookId: null,
+      currentBookId: null,
+      currentPage: "home" as ViewPage,
+      activeSession: null,
+      sessionStartTime: null,
+    });
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ─── Memory System Computed Helpers ──────────────────────────
+  // ═══════════════════════════════════════════════════════════════
+
+  getKnowledgeVault: () => {
+    const { books, highlights, notes, bookmarks, reflections } = get();
+
+    const bookMap = new Map<string, { notes: number; highlights: number; bookmarks: number; reflections: number }>();
+
+    for (const book of books) {
+      if (book.status === "finished" || book.status === "reading") {
+        bookMap.set(book.id, { notes: 0, highlights: 0, bookmarks: 0, reflections: 0 });
+      }
+    }
+
+    for (const hl of highlights) {
+      const entry = bookMap.get(hl.bookId);
+      if (entry) entry.highlights++;
+    }
+    for (const note of notes) {
+      const entry = bookMap.get(note.bookId);
+      if (entry) entry.notes++;
+    }
+    for (const bm of bookmarks) {
+      const entry = bookMap.get(bm.bookId);
+      if (entry) entry.bookmarks++;
+    }
+    for (const ref of reflections) {
+      const entry = bookMap.get(ref.bookId);
+      if (entry) entry.reflections++;
+    }
+
+    return books
+      .filter((b) => bookMap.has(b.id))
+      .map((b) => ({
+        bookId: b.id,
+        bookTitle: b.title,
+        coverImage: b.coverImage,
+        ...bookMap.get(b.id)!,
+      }));
+  },
+
+  getSessionMemoryCards: () => {
+    const { sessions, books, highlights, bookmarks, reflections } = get();
+    const bookMap = new Map(books.map((b) => [b.id, b]));
+
+    return sessions
+      .filter((s) => s.endedAt > 0 && s.duration > 0)
+      .sort((a, b) => b.endedAt - a.endedAt)
+      .slice(0, 20)
+      .map((session) => {
+        const book = bookMap.get(session.bookId);
+        const sessionHighlights = highlights.filter(
+          (h) => h.bookId === session.bookId && h.createdAt >= session.startedAt && h.createdAt <= session.endedAt
+        ).length;
+        const sessionBookmarks = bookmarks.filter(
+          (bm) => bm.bookId === session.bookId && bm.createdAt >= session.startedAt && bm.createdAt <= session.endedAt
+        ).length;
+        const sessionReflection = reflections.find(
+          (r) => r.sessionId === session.id
+        );
+        const date = format(session.endedAt, "MMM d");
+
+        return {
+          id: session.id,
+          bookId: session.bookId,
+          bookTitle: book?.title || "Unknown",
+          coverImage: book?.coverImage || "",
+          date,
+          pagesRead: `${session.startPage} → ${session.endPage}`,
+          duration: session.duration,
+          highlights: sessionHighlights,
+          bookmarks: sessionBookmarks,
+          reflection: sessionReflection?.text || "",
+        } satisfies SessionMemoryCard;
+      });
+  },
+
+  getTimelineEvents: () => {
+    const { books, sessions, highlights, notes, bookmarks, reflections } = get();
+    const events: TimelineEvent[] = [];
+
+    for (const book of books) {
+      if (book.status === "finished" && book.finishedAt) {
+        events.push({
+          id: `finished-${book.id}`,
+          type: "finished_book",
+          bookId: book.id,
+          bookTitle: book.title,
+          coverImage: book.coverImage,
+          timestamp: book.finishedAt,
+          description: `Finished "${book.title}"`,
+          details: `${book.totalPages} pages`,
+        });
+      }
+      events.push({
+        id: `started-${book.id}`,
+        type: "started_book",
+        bookId: book.id,
+        bookTitle: book.title,
+        coverImage: book.coverImage,
+        timestamp: book.addedAt,
+        description: `Added "${book.title}"`,
+      });
+    }
+
+    for (const session of sessions) {
+      if (session.endedAt > 0 && session.pagesRead > 0) {
+        const book = books.find((b) => b.id === session.bookId);
+        events.push({
+          id: `session-${session.id}`,
+          type: "read_pages",
+          bookId: session.bookId,
+          bookTitle: book?.title || "Unknown",
+          coverImage: book?.coverImage || "",
+          timestamp: session.endedAt,
+          description: `Read ${session.pagesRead} pages of "${book?.title || "Unknown"}"`,
+          details: `Page ${session.startPage} → ${session.endPage} · ${session.duration} min`,
+        });
+      }
+    }
+
+    for (const ref of reflections) {
+      const book = books.find((b) => b.id === ref.bookId);
+      events.push({
+        id: `reflection-${ref.id}`,
+        type: "added_reflection",
+        bookId: ref.bookId,
+        bookTitle: book?.title || "Unknown",
+        coverImage: book?.coverImage || "",
+        timestamp: ref.createdAt,
+        description: `Added reflection for "${book?.title || "Unknown"}"`,
+        details: ref.text.substring(0, 100),
+      });
+    }
+
+    for (const hl of highlights) {
+      const book = books.find((b) => b.id === hl.bookId);
+      events.push({
+        id: `highlight-${hl.id}`,
+        type: "added_highlight",
+        bookId: hl.bookId,
+        bookTitle: book?.title || "Unknown",
+        coverImage: book?.coverImage || "",
+        timestamp: hl.createdAt,
+        description: `Highlighted in "${book?.title || "Unknown"}"`,
+        details: `"${hl.text.substring(0, 80)}${hl.text.length > 80 ? "..." : ""}"`,
+      });
+    }
+
+    for (const note of notes) {
+      const book = books.find((b) => b.id === note.bookId);
+      events.push({
+        id: `note-${note.id}`,
+        type: "added_note",
+        bookId: note.bookId,
+        bookTitle: book?.title || "Unknown",
+        coverImage: book?.coverImage || "",
+        timestamp: note.createdAt,
+        description: `Added note for "${book?.title || "Unknown"}"`,
+        details: `"${note.text.substring(0, 80)}${note.text.length > 80 ? "..." : ""}"`,
+      });
+    }
+
+    for (const bm of bookmarks) {
+      const book = books.find((b) => b.id === bm.bookId);
+      events.push({
+        id: `bookmark-${bm.id}`,
+        type: "added_bookmark",
+        bookId: bm.bookId,
+        bookTitle: book?.title || "Unknown",
+        coverImage: book?.coverImage || "",
+        timestamp: bm.createdAt,
+        description: `Bookmarked page ${bm.pageNumber} of "${book?.title || "Unknown"}"`,
+      });
+    }
+
+    return events.sort((a, b) => b.timestamp - a.timestamp);
+  },
+
+  getBookTimeline: (bookId) => {
+    return get().getTimelineEvents().filter((e) => e.bookId === bookId);
+  },
+
+  getDailyJournal: (date: string) => {
+    const { sessions, books, highlights, notes, reflections, dailyStats } = get();
+    const dayStart = new Date(date).getTime();
+    const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+
+    const daySessions = sessions.filter((s) => s.startedAt >= dayStart && s.startedAt < dayEnd);
+    const uniqueBookIds = new Set(daySessions.map((s) => s.bookId));
+    const dayStats = dailyStats.find((ds) => ds.date === date);
+    const dayHighlights = highlights.filter((h) => h.createdAt >= dayStart && h.createdAt < dayEnd);
+    const dayNotes = notes.filter((n) => n.createdAt >= dayStart && n.createdAt < dayEnd);
+    const dayReflections = reflections.filter((r) => r.createdAt >= dayStart && r.createdAt < dayEnd);
+
+    return {
+      booksRead: uniqueBookIds.size,
+      pagesRead: dayStats?.pagesRead || 0,
+      timeSpent: dayStats?.readingTime || 0,
+      highlights: dayHighlights.length,
+      notes: dayNotes.length,
+      reflections: dayReflections.map((r) => r.text),
+    };
+  },
+
+  getLifeArchiveStats: () => {
+    const { books, dailyStats, highlights, notes, bookmarks, reflections } = get();
+
+    const totalPages = books.reduce((sum, b) => sum + b.currentPage, 0);
+    const totalMinutes = dailyStats.reduce((sum, ds) => sum + ds.readingTime, 0);
+    const totalHours = Math.round(totalMinutes / 60);
+    const readingSince = books.length > 0
+      ? format(Math.min(...books.map((b) => b.addedAt)), "yyyy")
+      : new Date().getFullYear().toString();
+
+    return {
+      totalNotes: notes.length,
+      totalHighlights: highlights.length,
+      totalBookmarks: bookmarks.length,
+      totalReflections: reflections.length,
+      totalBooks: books.length,
+      totalPages,
+      totalHours,
+      readingSince,
+    };
   },
 }));

@@ -40,6 +40,7 @@ import { getPDFFile } from "@/lib/pdf-db";
 import { getCachedPDFDocument, extractPageText } from "@/lib/pdf-utils";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
 import HeatmapCalendar from "@/components/shared/HeatmapCalendar";
+import MemoryDashboard from "@/components/memory/MemoryDashboard";
 
 // ─── Animation variants ─── Lith: clean ease-out, 0.06s stagger ───
 const container = {

@@ -1,8 +1,8 @@
 import { openDB, type IDBPDatabase } from "idb";
-import type { Book, ReadingSession, ReadingGoal, DailyStats, AppSettings, Bookmark } from "./types";
+import type { Book, ReadingSession, ReadingGoal, DailyStats, AppSettings, Bookmark, Highlight, Note, Reflection } from "./types";
 
 const DB_NAME = "pdfReaderDB";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 
@@ -38,6 +38,23 @@ function getDB() {
           const bookmarkStore = db.createObjectStore("bookmarks", { keyPath: "id" });
           bookmarkStore.createIndex("bookId", "bookId");
           bookmarkStore.createIndex("bookId_pageNumber", ["bookId", "pageNumber"], { unique: true });
+        }
+        // ─── Reading Memory System stores ───
+        if (!db.objectStoreNames.contains("highlights")) {
+          const hlStore = db.createObjectStore("highlights", { keyPath: "id" });
+          hlStore.createIndex("bookId", "bookId");
+          hlStore.createIndex("bookId_pageNumber", ["bookId", "pageNumber"]);
+        }
+        if (!db.objectStoreNames.contains("notes")) {
+          const noteStore = db.createObjectStore("notes", { keyPath: "id" });
+          noteStore.createIndex("bookId", "bookId");
+          noteStore.createIndex("bookId_pageNumber", ["bookId", "pageNumber"]);
+          noteStore.createIndex("createdAt", "createdAt");
+        }
+        if (!db.objectStoreNames.contains("reflections")) {
+          const refStore = db.createObjectStore("reflections", { keyPath: "id" });
+          refStore.createIndex("bookId", "bookId");
+          refStore.createIndex("createdAt", "createdAt");
         }
       },
     });
@@ -145,43 +162,45 @@ export async function getSetting<T>(key: string): Promise<T | undefined> {
 // Export all data (without PDF files for size)
 export async function exportDB(): Promise<object> {
   const db = await getDB();
-  const [books, sessions, goals, dailyStats, settings] = await Promise.all([
+  const [books, sessions, goals, dailyStats, settings, highlights, notes, reflections] = await Promise.all([
     db.getAll("books"),
     db.getAll("sessions"),
     db.getAll("goals"),
     db.getAll("dailyStats"),
     db.getAll("settings"),
+    db.getAll("highlights"),
+    db.getAll("notes"),
+    db.getAll("reflections"),
   ]);
-  return { books, sessions, goals, dailyStats, settings, exportedAt: Date.now() };
+  return { books, sessions, goals, dailyStats, settings, highlights, notes, reflections, exportedAt: Date.now() };
 }
 
 // Import data
 export async function importDB(data: Record<string, unknown>) {
   const db = await getDB();
   if (Array.isArray(data.books)) {
-    for (const book of data.books) {
-      await db.put("books", book);
-    }
+    for (const book of data.books) { await db.put("books", book); }
   }
   if (Array.isArray(data.sessions)) {
-    for (const session of data.sessions) {
-      await db.put("sessions", session);
-    }
+    for (const session of data.sessions) { await db.put("sessions", session); }
   }
   if (Array.isArray(data.goals)) {
-    for (const goal of data.goals) {
-      await db.put("goals", goal);
-    }
+    for (const goal of data.goals) { await db.put("goals", goal); }
   }
   if (Array.isArray(data.dailyStats)) {
-    for (const stats of data.dailyStats) {
-      await db.put("dailyStats", stats);
-    }
+    for (const stats of data.dailyStats) { await db.put("dailyStats", stats); }
   }
   if (Array.isArray(data.settings)) {
-    for (const setting of data.settings) {
-      await db.put("settings", setting);
-    }
+    for (const setting of data.settings) { await db.put("settings", setting); }
+  }
+  if (Array.isArray(data.highlights)) {
+    for (const hl of data.highlights) { await db.put("highlights", hl); }
+  }
+  if (Array.isArray(data.notes)) {
+    for (const note of data.notes) { await db.put("notes", note); }
+  }
+  if (Array.isArray(data.reflections)) {
+    for (const ref of data.reflections) { await db.put("reflections", ref); }
   }
 }
 
@@ -217,4 +236,98 @@ export async function getBookmarkForPage(bookId: string, pageNumber: number): Pr
   const db = await getDB();
   const bookmarks = await db.getAllFromIndex("bookmarks", "bookId", bookId);
   return bookmarks.find((b) => b.pageNumber === pageNumber);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ─── Highlights ────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+
+export async function saveHighlight(highlight: Highlight) {
+  const db = await getDB();
+  await db.put("highlights", highlight);
+}
+
+export async function getHighlight(id: string): Promise<Highlight | undefined> {
+  const db = await getDB();
+  return db.get("highlights", id);
+}
+
+export async function getHighlightsForBook(bookId: string): Promise<Highlight[]> {
+  const db = await getDB();
+  const highlights = await db.getAllFromIndex("highlights", "bookId", bookId);
+  return highlights.sort((a, b) => a.pageNumber - b.pageNumber || a.createdAt - b.createdAt);
+}
+
+export async function getAllHighlights(): Promise<Highlight[]> {
+  const db = await getDB();
+  const highlights = await db.getAll("highlights");
+  return highlights.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function deleteHighlight(id: string) {
+  const db = await getDB();
+  await db.delete("highlights", id);
+}
+
+export async function getHighlightsForPage(bookId: string, pageNumber: number): Promise<Highlight[]> {
+  const db = await getDB();
+  const highlights = await db.getAllFromIndex("highlights", "bookId", bookId);
+  return highlights.filter((h) => h.pageNumber === pageNumber);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ─── Notes ────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+
+export async function saveNote(note: Note) {
+  const db = await getDB();
+  await db.put("notes", note);
+}
+
+export async function getNote(id: string): Promise<Note | undefined> {
+  const db = await getDB();
+  return db.get("notes", id);
+}
+
+export async function getNotesForBook(bookId: string): Promise<Note[]> {
+  const db = await getDB();
+  const notes = await db.getAllFromIndex("notes", "bookId", bookId);
+  return notes.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function getAllNotes(): Promise<Note[]> {
+  const db = await getDB();
+  const notes = await db.getAll("notes");
+  return notes.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function deleteNote(id: string) {
+  const db = await getDB();
+  await db.delete("notes", id);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ─── Reflections ─────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+
+export async function saveReflection(reflection: Reflection) {
+  const db = await getDB();
+  await db.put("reflections", reflection);
+}
+
+export async function getReflectionsForBook(bookId: string): Promise<Reflection[]> {
+  const db = await getDB();
+  const reflections = await db.getAllFromIndex("reflections", "bookId", bookId);
+  return reflections.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function getAllReflections(): Promise<Reflection[]> {
+  const db = await getDB();
+  const reflections = await db.getAll("reflections");
+  return reflections.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function deleteReflection(id: string) {
+  const db = await getDB();
+  await db.delete("reflections", id);
 }
