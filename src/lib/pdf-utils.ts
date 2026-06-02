@@ -78,9 +78,37 @@ export async function extractPDFInfo(
   const coverImage = canvas.toDataURL("image/jpeg", 0.8);
 
   const pdfTitle = metadata.info?.Title?.trim();
-  const fallbackTitle = fileName ? fileName.replace(/\.pdf$/i, "").trim() : "";
-  const title = pdfTitle || fallbackTitle || "Untitled";
-  const author = metadata.info?.Author?.trim() || "";
+  let author = metadata.info?.Author?.trim() || "";
+
+  // Clean the title: try PDF metadata first, then clean the filename
+  let title = pdfTitle || "";
+  if (!title && fileName) {
+    // Strip .pdf extension
+    let clean = fileName.replace(/\.pdf$/i, "").trim();
+    // Remove common patterns: leading "___", dashes used as separators, publisher suffixes
+    // e.g. "Martin-Kleppmann---Designing-Data-Intensive-Applications_-O'Reilly-Media-(2017)"
+    // Remove publisher/year suffix like _-Publisher-(Year) or -(Year) at the end
+    clean = clean.replace(/[-_]*\(\d{4}\)\s*$/, "");
+    clean = clean.replace(/[-_]+[-_]+/g, " - ");
+    // If the first segment looks like an author name (word-word pattern before the title), try to extract it
+    const parts = clean.split(/\s*-+\s*/);
+    if (parts.length >= 2) {
+      // First part might be an author name like "Martin-Kleppmann"
+      const possibleAuthor = parts[0].trim();
+      if (possibleAuthor.includes("-") || possibleAuthor.includes("_") || /^[A-Z][a-z]+\s/.test(possibleAuthor)) {
+        title = parts.slice(1).join(" - ").trim();
+        if (!author) {
+          author = possibleAuthor.replace(/_/g, " ");
+        }
+      } else {
+        title = parts.join(" - ").trim();
+      }
+    } else {
+      title = clean.replace(/_/g, " ").trim();
+    }
+  }
+  if (!title) title = "Untitled";
+  title = title.replace(/_/g, " ").trim();
 
   await doc.cleanup();
   return {

@@ -6,7 +6,6 @@ import { useAppStore } from "@/store/pdf-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import {
   Dialog,
   DialogContent,
@@ -1001,7 +1000,7 @@ export default function LibraryPage() {
         }}
       >
         <DialogContent
-          className="sm:max-w-md rounded-2xl"
+          className="sm:max-w-lg rounded-2xl"
           onPointerDownOutside={(e) => e.preventDefault()}
         >
           <DialogHeader>
@@ -1064,9 +1063,9 @@ export default function LibraryPage() {
           {pendingInfo && (
             <div className="space-y-5">
               {/* File info card with cover preview */}
-              <div className="card-lith p-4 flex gap-4">
+              <div className="card-lith p-4 flex gap-4 items-center">
                 {/* Cover preview */}
-                <div className="w-16 h-20 rounded-xl overflow-hidden bg-secondary shrink-0">
+                <div className="w-14 h-[72px] rounded-xl overflow-hidden bg-secondary shrink-0 border border-border">
                   {pendingInfo.coverImage ? (
                     <img
                       src={pendingInfo.coverImage}
@@ -1079,20 +1078,18 @@ export default function LibraryPage() {
                     </div>
                   )}
                 </div>
-                <div className="flex-1 min-w-0 space-y-1">
-                  <p className="text-sm font-medium truncate">{pendingFile?.name}</p>
+                <div className="flex-1 min-w-0 space-y-0.5">
+                  <p className="text-sm font-semibold truncate leading-snug">{editTitle || "Untitled"}</p>
                   <p className="text-xs text-muted-foreground tabular-nums">
                     {pendingInfo.totalPages} page{pendingInfo.totalPages !== 1 ? "s" : ""}
                   </p>
-                  <p className="text-[11px] text-muted-foreground/70">
-                    {pendingInfo.author
-                      ? `by ${pendingInfo.author}`
-                      : "No author in PDF metadata"}
+                  <p className="text-[11px] text-muted-foreground/70 truncate">
+                    {editAuthor || "No author set"}
                   </p>
                 </div>
               </div>
 
-              {/* Editable fields */}
+              {/* Editable fields — full width, clean layout */}
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label
@@ -1101,14 +1098,14 @@ export default function LibraryPage() {
                   >
                     Book title
                   </Label>
-                  <div className="search-lith">
-                    <Pencil className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/50" />
+                  <div className="relative">
+                    <Pencil className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/50 pointer-events-none" />
                     <Input
                       id="book-title"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
                       placeholder="Enter book title..."
-                      className="pl-9 h-10 rounded-[12px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+                      className="pl-9 h-10 rounded-xl border border-border bg-secondary/50 focus-visible:ring-2 focus-visible:ring-[#7BAF8E]/40 focus-visible:ring-offset-0 focus-visible:border-[#7BAF8E] text-sm"
                       autoFocus
                     />
                   </div>
@@ -1120,15 +1117,13 @@ export default function LibraryPage() {
                   >
                     Author
                   </Label>
-                  <div className="search-lith">
-                    <Input
-                      id="book-author"
-                      value={editAuthor}
-                      onChange={(e) => setEditAuthor(e.target.value)}
-                      placeholder="Enter author name..."
-                      className="h-10 rounded-[12px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
-                    />
-                  </div>
+                  <Input
+                    id="book-author"
+                    value={editAuthor}
+                    onChange={(e) => setEditAuthor(e.target.value)}
+                    placeholder="Enter author name..."
+                    className="h-10 rounded-xl border border-border bg-secondary/50 focus-visible:ring-2 focus-visible:ring-[#7BAF8E]/40 focus-visible:ring-offset-0 focus-visible:border-[#7BAF8E] text-sm"
+                  />
                 </div>
               </div>
 
