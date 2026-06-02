@@ -179,3 +179,23 @@ Stage Summary:
 - Production build successful (Next.js 16.1.3 + Turbopack)
 - Server running on port 3000, accessible via Caddy on port 81
 - No fake data, no stubs, all real implementations verified
+
+---
+Task ID: 1
+Agent: main
+Task: Fix client-side exception crash on app load
+
+Work Log:
+- Investigated the "Application error: a client-side exception has occurred" crash
+- Ran `next build` and found a parse error in `HeatmapCalendar.tsx` at line 296
+- Root cause: Missing closing brace `}` for the `HeatmapCalendar` function — the function body opened at line 47 but was never closed
+- Added the missing `}` at line 297
+- Rebuilt successfully with `next build` — compiled in 8.5s with no errors
+- Restarted production server via `launch-server.sh`
+- Verified HTTP 200 response and full HTML rendering with all components
+
+Stage Summary:
+- Fixed syntax error in `src/components/shared/HeatmapCalendar.tsx` (missing `}`)
+- Build now compiles successfully
+- Server running on port 3000, Caddy proxying on port 81
+- App loads correctly
