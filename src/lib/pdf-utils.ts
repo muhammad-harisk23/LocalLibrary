@@ -28,7 +28,7 @@ async function getPdfjs() {
         const script = document.createElement("script");
         script.type = "module";
         // Use the public directory path — served as a static file by Next.js.
-        script.src = "/pdf-lib.mjs";
+        script.src = "/pdf-loader.mjs";
         script.onload = () => {
           // Module loaded and executed — globalThis.pdfjsLib should now be set.
           cleanup();
