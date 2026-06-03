@@ -1004,7 +1004,7 @@ export default function ReaderPage() {
         ref={scrollContainerRef}
         className={cn(
           "flex-1 min-w-0 overflow-auto",
-          isDark ? "bg-[#18181B]" : "bg-[#E8E8ED]",
+          isDark ? "bg-[#1a1a1e]" : "bg-[#c8c4bc]",
           showControls ? "pt-[46px]" : "pt-0",
           "pb-14 sm:pb-[56px]"
         )}
@@ -1015,7 +1015,7 @@ export default function ReaderPage() {
             <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
-          <div ref={pageWrapperRef} className="w-full mx-auto px-1 sm:px-2 py-1 sm:py-2">
+          <div ref={pageWrapperRef} className="w-full mx-auto px-2 sm:px-4 py-2 sm:py-3">
             {pageDimensions.map((dim, idx) => {
               const pageNum = idx + 1;
               const bm = bookmarkedPageMap.get(pageNum);
@@ -1027,18 +1027,19 @@ export default function ReaderPage() {
                   ref={(el) => setPageRef(pageNum, el)}
                   data-page={pageNum}
                   className="flex justify-center"
-                  style={{ marginBottom: 6 }}
+                  style={{ marginBottom: 8 }}
                 >
-                  {/* ─── Page with shadow ─── */}
+                  {/* ─── Page with realistic book shadow ─── */}
                   <div
-                    className="overflow-hidden relative rounded-sm"
+                    className="overflow-hidden relative"
                     style={{
                       width: `${dim.width}px`,
                       height: `${dim.height}px`,
-                      backgroundColor: isDark ? "#1C1C1E" : "#ffffff",
+                      backgroundColor: isDark ? "#1e1e22" : "#faf8f5",
+                      borderRadius: "2px",
                       boxShadow: isDark
-                        ? "0 1px 6px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.3)"
-                        : "0 1px 4px rgba(0,0,0,0.08), 0 2px 12px rgba(0,0,0,0.04)",
+                        ? "0 2px 8px rgba(0,0,0,0.6), 0 8px 24px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.04)"
+                        : "0 1px 3px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06)",
                     }}
                   >
                     <canvas
@@ -1132,43 +1133,45 @@ export default function ReaderPage() {
         onJumpToPage={scrollToPage}
       />
 
-      {/* ─── Floating Highlight Button ─── */}
+      {/* ─── Floating Highlight Color Picker ─── */}
       <AnimatePresence>
         {floatingHighlight && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            initial={{ opacity: 0, y: 4, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.95 }}
+            transition={{ type: "spring", damping: 25, stiffness: 350 }}
             data-floating-highlight
             className="absolute z-40"
             style={{
               top: Math.max(50, floatingHighlight.position.top),
-              left: Math.max(8, Math.min(floatingHighlight.position.left, (typeof window !== "undefined" ? window.innerWidth : 800) - 150)),
+              left: Math.max(8, Math.min(floatingHighlight.position.left, (typeof window !== "undefined" ? window.innerWidth : 800) - 280)),
             }}
           >
             <div
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl shadow-2xl border"
+              className="flex items-center gap-2 px-3 py-2 rounded-2xl shadow-2xl border backdrop-blur-sm"
               style={{
-                backgroundColor: isDark ? "#2A2A30" : "#FFFFFF",
-                borderColor: isDark ? "#3A3A42" : "#E0E0E0",
+                backgroundColor: isDark ? "rgba(42,42,48,0.95)" : "rgba(255,255,255,0.97)",
+                borderColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.1)",
               }}
             >
-              <span className="text-[11px] font-semibold mr-1" style={{ color: isDark ? "#AAA" : "#666" }}>Highlight</span>
+              <Highlighter className="size-3.5 shrink-0" style={{ color: isDark ? "#aaa" : "#888" }} />
+              <div className="w-px h-5 bg-border/50 shrink-0" />
               {(["yellow", "green", "blue", "pink", "orange", "purple"] as const).map((color) => {
-                const colors: Record<string, string> = {
-                  yellow: "#FEF08A",
-                  green: "#BBF7D0",
-                  blue: "#BFDBFE",
-                  pink: "#FBCFE8",
-                  orange: "#FED7AA",
-                  purple: "#DDD6FE",
+                const swatchColors: Record<string, string> = {
+                  yellow: "#fde047",
+                  green: "#86efac",
+                  blue: "#93c5fd",
+                  pink: "#f9a8d4",
+                  orange: "#fdba74",
+                  purple: "#c4b5fd",
                 };
                 return (
                   <button
                     key={color}
-                    className="size-6 rounded-full border-2 border-transparent hover:border-foreground/30 transition-all hover:scale-110 active:scale-95"
-                    style={{ backgroundColor: colors[color] }}
+                    className="size-7 rounded-full border-2 border-transparent hover:border-foreground/30 transition-all hover:scale-115 active:scale-90 shadow-sm"
+                    style={{ backgroundColor: swatchColors[color] }}
+                    title={`${color} highlight`}
                     onClick={() => handleCreateHighlight(floatingHighlight.pageNum, floatingHighlight.text, color, floatingHighlight.rects)}
                   />
                 );

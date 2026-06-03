@@ -200,14 +200,24 @@ export function renderPageCancellable(
       const scaledViewport = page.getViewport({ scale, rotation: rotation || 0 });
 
       // Set canvas buffer to DPR-scaled dimensions for crisp rendering
-      canvas.width = Math.round(scaledViewport.width * effectiveDpr);
-      canvas.height = Math.round(scaledViewport.height * effectiveDpr);
+      const dprScale = Math.max(1, Math.min(effectiveDpr, 3)); // Cap at 3x to avoid memory issues
+      canvas.width = Math.round(scaledViewport.width * dprScale);
+      canvas.height = Math.round(scaledViewport.height * dprScale);
 
-      const ctx = canvas.getContext("2d")!;
-      ctx.setTransform(effectiveDpr, 0, 0, effectiveDpr, 0, 0);
-      ctx.clearRect(0, 0, scaledViewport.width, scaledViewport.height);
+      const ctx = canvas.getContext("2d", {
+        alpha: false,  // Opaque canvas for better performance
+        willReadFrequently: false,
+      })!;
+      ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
+      // Fill with white background for crisp text rendering
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, scaledViewport.width, scaledViewport.height);
 
-      const task = page.render({ canvasContext: ctx, viewport: scaledViewport });
+      const task = page.render({
+        canvasContext: ctx,
+        viewport: scaledViewport,
+        intent: "display",
+      });
       renderTask = task;
 
       if (cancelled) {

@@ -3,14 +3,16 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import type { Highlight, TextRect } from "@/lib/types";
 
-// Highlight overlay colors (semi-transparent)
+// Highlight overlay colors — physical highlighter pen style
+// These are vibrant enough to be visible on both white and cream backgrounds
+// without needing mix-blend-mode (which fails on white backgrounds).
 const HIGHLIGHT_OVERLAY_COLORS: Record<Highlight["color"], string> = {
-  yellow: "rgba(255, 255, 0, 0.33)",
-  green: "rgba(0, 255, 0, 0.27)",
-  blue: "rgba(0, 136, 255, 0.27)",
-  pink: "rgba(255, 0, 255, 0.27)",
-  orange: "rgba(255, 165, 0, 0.30)",
-  purple: "rgba(148, 0, 211, 0.25)",
+  yellow: "rgba(254, 240, 100, 0.45)",
+  green: "rgba(134, 239, 172, 0.40)",
+  blue: "rgba(147, 197, 253, 0.40)",
+  pink: "rgba(249, 168, 212, 0.40)",
+  orange: "rgba(253, 186, 116, 0.40)",
+  purple: "rgba(196, 181, 253, 0.40)",
 };
 
 interface TextItemData {
@@ -231,7 +233,7 @@ export default function TextLayer({
         ))}
       </div>
 
-      {/* Highlight overlays */}
+      {/* Highlight overlays — physical highlighter pen style */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         {highlights.map((hl) => {
           if (!hl.rects?.length) return null;
@@ -245,9 +247,9 @@ export default function TextLayer({
                     left: `${rect.x * 100}%`,
                     top: `${rect.y * 100}%`,
                     width: `${rect.width * 100}%`,
-                    height: `${rect.height * 100}%`,
+                    height: `${Math.max(rect.height * 100, 1.2)}%`,
                     backgroundColor: HIGHLIGHT_OVERLAY_COLORS[hl.color],
-                    mixBlendMode: "multiply",
+                    borderRadius: "1px",
                   }}
                 />
               ))}
