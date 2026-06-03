@@ -3,17 +3,31 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import type { Highlight, TextRect } from "@/lib/types";
 
-// Highlight overlay colors — physical highlighter pen style
-// Uses mix-blend-mode: multiply so text remains readable through the highlight.
-// On white/cream paper backgrounds, multiply keeps dark text dark while tinting it.
-// Colors are saturated to be clearly distinguishable from each other.
-const HIGHLIGHT_OVERLAY_COLORS: Record<Highlight["color"], string> = {
-  yellow: "rgba(250, 204, 21, 0.45)",
-  green: "rgba(34, 197, 94, 0.42)",
-  blue: "rgba(59, 130, 246, 0.40)",
-  pink: "rgba(236, 72, 153, 0.40)",
-  orange: "rgba(249, 115, 22, 0.42)",
-  purple: "rgba(139, 92, 246, 0.40)",
+// ───────────────────────────────────────────────────────────────────
+// Highlight colors — mimics a real highlighter pen on paper.
+// Semi-transparent wash that covers text while keeping it readable.
+// No blend modes — just clean, bold, unmistakable color overlays.
+// ───────────────────────────────────────────────────────────────────
+const HIGHLIGHT_COLORS: Record<Highlight["color"], { bg: string }> = {
+  yellow:  { bg: "rgba(255, 230, 50, 0.42)" },
+  green:   { bg: "rgba(100, 220, 120, 0.38)" },
+  blue:    { bg: "rgba(80, 160, 240, 0.38)" },
+  pink:    { bg: "rgba(240, 100, 160, 0.38)" },
+  orange:  { bg: "rgba(255, 160, 40, 0.42)" },
+  purple:  { bg: "rgba(160, 120, 255, 0.38)" },
+};
+
+// ───────────────────────────────────────────────────────────────────
+// Underline colors — bold, saturated pen-ink tones.
+// Solid 2.5px lines that are impossible to miss.
+// ───────────────────────────────────────────────────────────────────
+const UNDERLINE_COLORS: Record<Highlight["color"], string> = {
+  yellow:  "#C8960A",
+  green:   "#1B8C3E",
+  blue:    "#1976D2",
+  pink:    "#C2185B",
+  orange:  "#E65100",
+  purple:  "#6A1B9A",
 };
 
 interface TextItemData {
@@ -30,6 +44,7 @@ interface PositionedSpan {
   top: number;
   fontSize: number;
   width: number;
+  height: number;
   hasEOL?: boolean;
 }
 
@@ -44,10 +59,6 @@ interface TextLayerProps {
 
 /**
  * Multiply two PDF.js 2D transform matrices [a, b, c, d, e, f].
- * Matrix layout:
- *   | a  c  e |
- *   | b  d  f |
- *   | 0  0  1 |
  */
 function combineTransform(m1: number[], m2: number[]): number[] {
   return [
@@ -109,7 +120,6 @@ export default function TextLayer({
         setViewportHeight(viewport.height);
         setVpTransform(viewport.transform);
       } catch (err) {
-        // Silently fail - text layer is optional
         console.debug(`TextLayer: Failed to extract text for page ${pageNum}`, err);
       }
     })();
@@ -130,6 +140,7 @@ export default function TextLayer({
       .map((item) => {
         const tx = combineTransform(vpTransform, item.transform);
         const fontSize = Math.hypot(tx[2], tx[3]);
+        const lineHeight = fontSize * 1.15;
 
         return {
           str: item.str,
@@ -137,6 +148,7 @@ export default function TextLayer({
           top: tx[5] - fontSize,
           fontSize: Math.max(fontSize, 1),
           width: item.width,
+          height: lineHeight,
           hasEOL: item.hasEOL,
         };
       })
@@ -195,11 +207,16 @@ export default function TextLayer({
       style={{
         userSelect: "text",
         touchAction: "manipulation",
+        zIndex: 1,
       }}
       onMouseUp={handleMouseUp}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Invisible but selectable text spans */}
+      {/* ═══════════════════════════════════════════════════════
+          Invisible but selectable text spans
+          Positioned to match canvas text exactly so the user
+          can select text naturally with mouse/touch.
+          ═══════════════════════════════════════════════════════ */}
       <div
         className="absolute"
         style={{
@@ -209,6 +226,8 @@ export default function TextLayer({
           height: `${viewportHeight}px`,
           lineHeight: 1,
           textSizeAdjust: "none",
+          background: "transparent",
+          opacity: 1,
         }}
         aria-hidden="true"
       >
@@ -223,10 +242,14 @@ export default function TextLayer({
               fontFamily: "sans-serif",
               color: "transparent",
               whiteSpace: "pre",
+              lineHeight: `${span.fontSize * 1.15}px`,
               transformOrigin: "0% 0%",
               pointerEvents: "auto",
               userSelect: "text",
               display: "block",
+              height: `${span.height}px`,
+              overflow: "hidden",
+              textRendering: "geometricPrecision",
             }}
           >
             {span.str}
@@ -234,28 +257,69 @@ export default function TextLayer({
         ))}
       </div>
 
-      {/* Highlight overlays — physical highlighter pen style */}
-      {/* mix-blend-mode: multiply keeps dark text visible through the color overlay,
-          mimicking a real highlighter pen on paper */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ mixBlendMode: "multiply" }}>
+      {/* ═══════════════════════════════════════════════════════
+          Highlight & underline overlay layer
+          Clean semi-transparent overlays — NO blend modes.
+          This is how real highlighter pens look on paper:
+          a translucent color wash that sits on top of the text,
+          keeping the text visible underneath.
+          ═══════════════════════════════════════════════════════ */}
+      <div
+        className="absolute inset-0 pointer-events-none overflow-hidden"
+      >
         {highlights.map((hl) => {
           if (!hl.rects?.length) return null;
+          const isUnderline = hl.style === "underline";
+
           return (
             <div key={hl.id}>
-              {hl.rects.map((rect, ri) => (
-                <div
-                  key={ri}
-                  className="absolute"
-                  style={{
-                    left: `${rect.x * 100}%`,
-                    top: `${rect.y * 100}%`,
-                    width: `${rect.width * 100}%`,
-                    height: `${Math.max(rect.height * 100, 1.2)}%`,
-                    backgroundColor: HIGHLIGHT_OVERLAY_COLORS[hl.color],
-                    borderRadius: "1px",
-                  }}
-                />
-              ))}
+              {hl.rects.map((rect, ri) => {
+                // ─── UNDERLINE STYLE ───
+                // A bold line beneath the text baseline.
+                if (isUnderline) {
+                  const lineWidth = rect.width > 0 ? rect.width : 0.02;
+                  const yPos = (rect.y + rect.height) * 100;
+
+                  return (
+                    <div
+                      key={ri}
+                      className="absolute"
+                      style={{
+                        left: `${rect.x * 100}%`,
+                        top: `${yPos - 0.3}%`,
+                        width: `${lineWidth * 100}%`,
+                        height: "2.5px",
+                        backgroundColor: UNDERLINE_COLORS[hl.color],
+                        opacity: 1,
+                        borderRadius: "1px",
+                      }}
+                    />
+                  );
+                }
+
+                // ─── HIGHLIGHT STYLE ───
+                // Semi-transparent colored rectangle extending
+                // slightly beyond text vertically — exactly like
+                // a real highlighter pen stroke on paper.
+                const padY = 0.20;
+                const adjustedTop = Math.max(0, rect.y - padY * rect.height);
+                const adjustedHeight = rect.height + 2 * padY * rect.height;
+
+                return (
+                  <div
+                    key={ri}
+                    className="absolute"
+                    style={{
+                      left: `${rect.x * 100}%`,
+                      top: `${adjustedTop * 100}%`,
+                      width: `${rect.width * 100}%`,
+                      height: `${adjustedHeight * 100}%`,
+                      backgroundColor: HIGHLIGHT_COLORS[hl.color].bg,
+                      borderRadius: "1px",
+                    }}
+                  />
+                );
+              })}
             </div>
           );
         })}

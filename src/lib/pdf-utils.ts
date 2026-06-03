@@ -175,6 +175,15 @@ export async function extractPDFInfo(
  * Returns a cancel function that aborts the render in progress.
  * Supports device pixel ratio for crisp rendering on retina displays.
  * Supports rotation (0, 90, 180, 270) for landscape-to-portrait conversion.
+ * Uses 'print' intent for maximum text clarity and sharpness.
+ * 
+ * Rendering pipeline:
+ * 1. Calculate base scale from maxWidth / baseViewport.width
+ * 2. Calculate effective DPR: at zoom > 1, use slightly higher DPR for crispness;
+ *    at zoom <= 1, use capped DPR (max 2x) for memory efficiency
+ * 3. Set canvas buffer to DPR-scaled dimensions
+ * 4. Fill white background → render PDF with 'print' intent
+ * 5. This produces native-quality text rendering at all zoom levels
  */
 export function renderPageCancellable(
   doc: Awaited<ReturnType<typeof loadPDFDocument>>,
@@ -192,31 +201,55 @@ export function renderPageCancellable(
       const page = await doc.getPage(pageNum);
       if (cancelled) return false;
 
-      const effectiveDpr = dpr || window.devicePixelRatio || 1;
+      const baseDpr = dpr || window.devicePixelRatio || 1;
 
       // PDF.js getViewport with rotation — handles landscape↔portrait natively
       const baseViewport = page.getViewport({ scale: 1, rotation: rotation || 0 });
-      const scale = maxWidth ? maxWidth / baseViewport.width : 1;
-      const scaledViewport = page.getViewport({ scale, rotation: rotation || 0 });
+      const rawScale = maxWidth ? maxWidth / baseViewport.width : 1;
+      const scaledViewport = page.getViewport({ scale: rawScale, rotation: rotation || 0 });
 
-      // Set canvas buffer to DPR-scaled dimensions for crisp rendering
-      const dprScale = Math.max(1, Math.min(effectiveDpr, 3)); // Cap at 3x to avoid memory issues
+      // Adaptive DPR strategy:
+      // - At zoom >= 1.5x: allow up to 3x DPR for maximum crispness
+      // - At zoom >= 1.0x: allow up to 2x DPR (standard retina)
+      // - At zoom < 1.0x: cap at 1.5x DPR to save memory
+      // This ensures text is always crisp like a native PDF reader
+      const zoomLevel = rawScale / (maxWidth ? maxWidth / baseViewport.width : 1);
+      let dprCap: number;
+      if (rawScale >= 1.5) {
+        dprCap = 3;
+      } else if (rawScale >= 1.0) {
+        dprCap = 2;
+      } else {
+        dprCap = 1.5;
+      }
+      const dprScale = Math.max(1, Math.min(baseDpr, dprCap));
       canvas.width = Math.round(scaledViewport.width * dprScale);
       canvas.height = Math.round(scaledViewport.height * dprScale);
 
       const ctx = canvas.getContext("2d", {
         alpha: false,  // Opaque canvas for better performance
         willReadFrequently: false,
+        // Enable desynchronized rendering for smoother visual updates during zoom
+        desynchronized: true,
       })!;
       ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
+
+      // High-quality image smoothing for zoomed views
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
       // Fill with white background for crisp text rendering
+      // Using pure white ensures maximum contrast with text
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, scaledViewport.width, scaledViewport.height);
 
+      // Use 'print' intent for maximum text clarity and sharpness.
+      // This renders text as vector paths (not bitmap), producing
+      // perfectly sharp text at any zoom level — like a real PDF reader.
       const task = page.render({
         canvasContext: ctx,
         viewport: scaledViewport,
-        intent: "display",
+        intent: "print",
       });
       renderTask = task;
 

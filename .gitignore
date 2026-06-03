@@ -72,5 +72,7 @@ pnpm-lock.yaml
 # Large public assets (keep on disk but don't track)
 /public/pdf.worker.min.mjs
 /public/pdf-lib.mjs
+/public/cmaps/
+/public/standard_fonts/
 /public/icons/icon-192.png
 /public/icons/icon-512.png

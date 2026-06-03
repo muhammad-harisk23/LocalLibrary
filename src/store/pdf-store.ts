@@ -161,10 +161,10 @@ interface AppState {
 
   // Reader operations
   openBook: (id: string) => Promise<void>;
-  closeBook: (actualDurationMinutes?: number) => Promise<void>;
+  closeBook: (actualDurationSeconds?: number) => Promise<void>;
   goToPage: (page: number) => Promise<void>;
   startSession: (bookId: string) => void;
-  endSession: (bookId: string, endPage: number, actualDurationMinutes?: number) => Promise<ReadingSession | undefined>;
+  endSession: (bookId: string, endPage: number, actualDurationSeconds?: number) => Promise<ReadingSession | undefined>;
 
   // UI operations
   setCurrentPage: (page: ViewPage) => void;
@@ -187,7 +187,7 @@ interface AppState {
   getBookmarksForBook: (bookId: string) => Bookmark[];
 
   // ─── Highlight operations ───
-  addHighlight: (bookId: string, pageNumber: number, text: string, color?: Highlight["color"], rects?: import("@/lib/types").TextRect[]) => Promise<void>;
+  addHighlight: (bookId: string, pageNumber: number, text: string, color?: Highlight["color"], rects?: import("@/lib/types").TextRect[], style?: Highlight["style"]) => Promise<void>;
   updateHighlightColor: (id: string, color: Highlight["color"]) => Promise<void>;
   deleteHighlight: (id: string) => Promise<void>;
   getHighlightsForBook: (bookId: string) => Highlight[];
@@ -284,6 +284,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       const streak = recalcStreak(dailyStats);
       const resolvedSettings = settings || { darkMode: false, defaultView: "grid" };
 
+      if (highlights.length > 0) {
+        console.debug(`[Store] Loaded ${highlights.length} highlights from IndexedDB`);
+      }
+
       set({
         books,
         sessions,
@@ -363,30 +367,33 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  closeBook: async (actualDurationMinutes?: number) => {
+  closeBook: async (actualDurationSeconds?: number) => {
     const { currentBookId, activeSession, sessionStartTime } = get();
-    if (currentBookId && activeSession) {
-      const book = get().books.find((b) => b.id === currentBookId);
-      if (book) {
-        const duration = actualDurationMinutes ?? Math.round((Date.now() - (sessionStartTime || Date.now())) / 60000);
-        const completedSession = await get().endSession(currentBookId, book.currentPage, duration > 0 ? duration : undefined);
-        // Navigate away from reader so reflection modal is visible
+    const bookId = currentBookId;
+    const book = bookId ? get().books.find((b) => b.id === bookId) : undefined;
+    const endPage = book?.currentPage || 1;
+
+    // Navigate away IMMEDIATELY — don't block on async operations
+    set({
+      currentBookId: null,
+      currentPage: "home" as ViewPage,
+      activeSession: null,
+      sessionStartTime: null,
+    });
+
+    // End session in background
+    if (bookId && activeSession) {
+      const duration = actualDurationSeconds ?? Math.max(1, Math.round((Date.now() - (sessionStartTime || Date.now())) / 1000));
+      try {
+        const completedSession = await get().endSession(bookId, endPage, duration > 0 ? duration : undefined);
         set({
           showReflectionModal: true,
           pendingReflectionSessionId: completedSession?.id || null,
-          pendingReflectionBookId: currentBookId,
-          currentBookId: null,
-          currentPage: "home" as ViewPage,
+          pendingReflectionBookId: bookId,
         });
+      } catch (err) {
+        console.error("Failed to end session:", err);
       }
-    } else {
-      // No active session — just close the reader
-      set({
-        currentBookId: null,
-        currentPage: "home" as ViewPage,
-        activeSession: null,
-        sessionStartTime: null,
-      });
     }
   },
 
@@ -457,11 +464,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ activeSession: session, sessionStartTime: Date.now() });
   },
 
-  endSession: async (bookId, endPage, actualDurationMinutes) => {
+  endSession: async (bookId, endPage, actualDurationSeconds) => {
     const { activeSession, sessionStartTime } = get();
     if (!activeSession || !sessionStartTime) return;
 
-    const duration = actualDurationMinutes ?? Math.round((Date.now() - sessionStartTime) / 60000);
+    // duration in seconds (stored on the session for precise tracking)
+    const durationSeconds = actualDurationSeconds ?? Math.max(1, Math.round((Date.now() - sessionStartTime) / 1000));
     const book = get().books.find((b) => b.id === bookId);
     const startPage = book?.currentPage || 0;
     const pagesRead = Math.abs(endPage - startPage);
@@ -469,38 +477,45 @@ export const useAppStore = create<AppState>((set, get) => ({
     const completedSession: ReadingSession = {
       ...activeSession,
       endedAt: Date.now(),
-      duration,
+      duration: durationSeconds,
       pagesRead,
       startPage,
       endPage,
     };
 
-    await db.saveSession(completedSession);
+    try { await db.saveSession(completedSession); } catch (e) { console.error("Failed to save session:", e); }
 
+    // Convert seconds to minutes for book.readingTime (cumulative field in minutes)
+    const durationMinutes = Math.max(1, Math.round(durationSeconds / 60));
     if (book) {
-      const updated = { ...book, readingTime: book.readingTime + duration };
-      await db.saveBook(updated);
+      const updated = { ...book, readingTime: book.readingTime + durationMinutes };
+      try { await db.saveBook(updated); } catch (e) { console.error("Failed to save book:", e); }
     }
 
     const todayStr = getTodayStr();
-    const existingStats = await db.getDailyStats(todayStr);
-    const stats: DailyStats = existingStats || { date: todayStr, readingTime: 0, pagesRead: 0, sessionsCount: 0 };
-    stats.readingTime += duration;
-    stats.sessionsCount += 1;
-    await db.saveDailyStats(stats);
+    try {
+      const existingStats = await db.getDailyStats(todayStr);
+      const stats: DailyStats = existingStats || { date: todayStr, readingTime: 0, pagesRead: 0, sessionsCount: 0 };
+      stats.readingTime += durationMinutes;
+      stats.sessionsCount += 1;
+      await db.saveDailyStats(stats);
 
-    set((s) => {
-      const newStats = s.dailyStats.map((ds) => (ds.date === todayStr ? stats : ds));
-      if (!s.dailyStats.find((ds) => ds.date === todayStr)) {
-        newStats.push(stats);
-      }
-      const newSessions = [completedSession, ...s.sessions];
-      const newBooks = s.books.map((b) =>
-        b.id === bookId ? { ...b, readingTime: b.readingTime + duration } : b
-      );
-      const streak = recalcStreak(newStats);
-      return { dailyStats: newStats, sessions: newSessions, books: newBooks, streak, activeSession: null, sessionStartTime: null };
-    });
+      set((s) => {
+        const newStats = s.dailyStats.map((ds) => (ds.date === todayStr ? stats : ds));
+        if (!s.dailyStats.find((ds) => ds.date === todayStr)) {
+          newStats.push(stats);
+        }
+        const newSessions = [completedSession, ...s.sessions];
+        const newBooks = s.books.map((b) =>
+          b.id === bookId ? { ...b, readingTime: b.readingTime + durationMinutes } : b
+        );
+        const streak = recalcStreak(newStats);
+        return { dailyStats: newStats, sessions: newSessions, books: newBooks, streak, activeSession: null, sessionStartTime: null };
+      });
+    } catch (e) {
+      console.error("Failed to save daily stats:", e);
+      set({ activeSession: null, sessionStartTime: null });
+    }
 
     return completedSession;
   },
@@ -872,7 +887,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ─── Highlight Actions ────────────────────────────────────────
   // ═══════════════════════════════════════════════════════════════
 
-  addHighlight: async (bookId, pageNumber, text, color, rects) => {
+  addHighlight: async (bookId, pageNumber, text, color, rects, style) => {
     const id = generateId();
     const highlight: Highlight = {
       id,
@@ -880,10 +895,19 @@ export const useAppStore = create<AppState>((set, get) => ({
       pageNumber,
       text,
       color: color || "yellow",
+      style: style || "highlight",
       createdAt: Date.now(),
       rects,
     };
-    await db.saveHighlight(highlight);
+    // Persist to IndexedDB FIRST, then update state
+    // This ensures highlights survive page reloads
+    try {
+      await db.saveHighlight(highlight);
+      console.debug(`[Highlight] Saved highlight "${text.slice(0, 30)}..." [${color}] to IndexedDB for book ${bookId}, page ${pageNumber}`);
+    } catch (e) {
+      console.error("Failed to persist highlight to IndexedDB:", e);
+      // Still update state even if DB fails — user sees the highlight at least for this session
+    }
     set((s) => ({ highlights: [...s.highlights, highlight] }));
   },
 

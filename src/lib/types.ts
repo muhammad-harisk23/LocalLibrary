@@ -19,7 +19,7 @@ export interface ReadingSession {
   bookId: string;
   startedAt: number;
   endedAt: number;
-  duration: number;
+  duration: number; // in seconds (raw accumulated time)
   pagesRead: number;
   startPage: number;
   endPage: number;
@@ -75,6 +75,7 @@ export interface Highlight {
   pageNumber: number;
   text: string;
   color: "yellow" | "green" | "blue" | "pink" | "orange" | "purple";
+  style: "highlight" | "underline";
   createdAt: number;
   rects?: TextRect[];
 }
@@ -115,7 +116,7 @@ export interface SessionMemoryCard {
   coverImage: string;
   date: string;
   pagesRead: string; // e.g. "34 → 46"
-  duration: number;  // minutes
+  duration: number;  // seconds (session duration)
   highlights: number;
   bookmarks: number;
   reflection: string;

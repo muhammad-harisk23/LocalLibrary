@@ -12,6 +12,13 @@ export default function Page() {
     initialize();
   }, [initialize]);
 
+  // Register service worker for PWA offline support
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
+
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
       <AppShell />

@@ -8,11 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAppStore } from "@/store/pdf-store";
 import { cn } from "@/lib/utils";
 
-const EXAMPLE_PROMPTS = [
-  "Learned JavaScript closures",
-  "Need revision on Async/Await",
-  "Important quote from Chapter 3",
-];
+const EXAMPLE_PROMPTS: string[] = [];
 
 export default function ReflectionModal() {
   const showReflectionModal = useAppStore((s) => s.showReflectionModal);

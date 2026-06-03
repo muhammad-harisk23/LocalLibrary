@@ -79,7 +79,8 @@ function formatTimeAgo(timestamp: number): string {
   return format(timestamp, "MMM d");
 }
 
-function formatTime(minutes: number): string {
+function formatTime(seconds: number): string {
+  const minutes = seconds / 60;
   if (minutes < 1) return "<1m";
   if (minutes < 60) return `${Math.round(minutes)}m`;
   const h = Math.floor(minutes / 60);

@@ -89,8 +89,9 @@ export default function StatisticsPage() {
     }
 
     for (const s of sessions) {
-      if (s.duration > longestSession) longestSession = s.duration;
-      if (s.duration > 0) durations.push(s.duration);
+      const durMin = s.duration / 60;
+      if (durMin > longestSession) longestSession = durMin;
+      if (s.duration > 0) durations.push(durMin);
     }
 
     const avgSession = durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
@@ -154,10 +155,11 @@ export default function StatisticsPage() {
 
     for (const s of sessions) {
       const hour = new Date(s.startedAt).getHours();
-      if (hour >= 6 && hour < 12) hourBuckets["Morning (6–12)"] += s.duration;
-      else if (hour >= 12 && hour < 18) hourBuckets["Afternoon (12–18)"] += s.duration;
-      else if (hour >= 18 && hour < 24) hourBuckets["Evening (18–24)"] += s.duration;
-      else hourBuckets["Night (0–6)"] += s.duration;
+      const durMin = s.duration / 60;
+      if (hour >= 6 && hour < 12) hourBuckets["Morning (6–12)"] += durMin;
+      else if (hour >= 12 && hour < 18) hourBuckets["Afternoon (12–18)"] += durMin;
+      else if (hour >= 18 && hour < 24) hourBuckets["Evening (18–24)"] += durMin;
+      else hourBuckets["Night (0–6)"] += durMin;
     }
 
     return Object.entries(hourBuckets)

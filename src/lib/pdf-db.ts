@@ -2,7 +2,7 @@ import { openDB, type IDBPDatabase } from "idb";
 import type { Book, ReadingSession, ReadingGoal, DailyStats, AppSettings, Bookmark, Highlight, Note, Reflection } from "./types";
 
 const DB_NAME = "pdfReaderDB";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 

@@ -299,6 +299,9 @@ export default function ReaderPage() {
     position: { top: number; left: number };
     pageNum: number;
   } | null>(null);
+  // Track the last selected highlight color
+  const [selectedHighlightColor, setSelectedHighlightColor] = useState<Highlight["color"]>("yellow");
+
   // Ref to track floating highlight in event handlers without stale closures
   const floatingHighlightRef = useRef(floatingHighlight);
   floatingHighlightRef.current = floatingHighlight;
@@ -461,7 +464,8 @@ export default function ReaderPage() {
         const canvas = canvasRefs.current.get(i);
         if (!canvas || renderTasks.current.has(i)) continue;
         const effectiveWidth = containerWidth * zoom;
-        const { promise, cancel: cancelFn } = renderPageCancellable(doc, i, canvas, effectiveWidth, undefined, rotation);
+        const cappedDpr = Math.min(window.devicePixelRatio || 1, 2);
+        const { promise, cancel: cancelFn } = renderPageCancellable(doc, i, canvas, effectiveWidth, cappedDpr, rotation);
         renderTasks.current.set(i, { cancel: cancelFn, promise });
         promise.then((success) => {
           renderTasks.current.delete(i);
@@ -671,9 +675,9 @@ export default function ReaderPage() {
         if (lastTickRef.current > 0) {
           accumulatedRef.current += Math.floor((Date.now() - lastTickRef.current) / 1000);
         }
-        const minutes = Math.max(1, Math.round(accumulatedRef.current / 60));
+        const seconds = accumulatedRef.current;
         const book = state.books.find((b) => b.id === bookId);
-        state.endSession(bookId, book?.currentPage || 1, minutes);
+        state.endSession(bookId, book?.currentPage || 1, seconds > 0 ? seconds : undefined);
         useAppStore.setState({
           currentBookId: null,
           currentPage: "home",
@@ -691,12 +695,12 @@ export default function ReaderPage() {
       accumulatedRef.current += Math.floor((Date.now() - lastTickRef.current) / 1000);
       lastTickRef.current = 0;
     }
-    const minutes = Math.max(0, Math.round(accumulatedRef.current / 60));
+    const seconds = accumulatedRef.current;
     // Save page progress and close immediately — don't block on render cancellation
     if (currentBookId) {
       goToPage(currentPage).catch(() => {});
     }
-    closeBook(minutes > 0 ? minutes : undefined).catch(() => {});
+    closeBook(seconds > 0 ? seconds : undefined).catch(() => {});
   }, [currentBookId, currentPage, goToPage, closeBook]);
 
   const toggleFullscreen = useCallback(() => {
@@ -775,10 +779,12 @@ export default function ReaderPage() {
     hlPageNum: number,
     hlText: string,
     hlColor: Highlight["color"],
-    hlRects: TextRect[]
+    hlRects: TextRect[],
+    hlStyle: Highlight["style"] = "highlight"
   ) => {
     if (!currentBookId) return;
-    addHighlightStore(currentBookId, hlPageNum, hlText, hlColor, hlRects);
+    setSelectedHighlightColor(hlColor);
+    addHighlightStore(currentBookId, hlPageNum, hlText, hlColor, hlRects, hlStyle);
     setFloatingHighlight(null);
     window.getSelection()?.removeAllRanges();
   }, [currentBookId, addHighlightStore]);
@@ -833,9 +839,10 @@ export default function ReaderPage() {
   }, []);
 
   const formatSessionTime = (s: number) => {
-    const m = Math.floor(s / 60);
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
     const sec = s % 60;
-    return `${m}:${sec.toString().padStart(2, "0")}`;
+    return `${hrs}:${mins.toString().padStart(2, "0")}:${sec.toString().padStart(2, "0")}`;
   };
 
   const progress = totalPages > 0 ? Math.round((currentPage / totalPages) * 100) : 0;
@@ -887,7 +894,7 @@ export default function ReaderPage() {
             <div className="bg-background/95 backdrop-blur-sm border-b border-border/50">
               <div className="flex items-center justify-between px-2 sm:px-3 py-1.5 sm:py-2">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                  <Button variant="ghost" size="icon" onClick={handleClose} className="shrink-0 size-8 rounded-lg" style={{ zIndex: 50 }}>
+                  <Button variant="ghost" size="icon" onClick={handleClose} className="shrink-0 size-8 rounded-lg">
                     <X className="size-4" />
                   </Button>
                   <div className="min-w-0">
@@ -1024,7 +1031,7 @@ export default function ReaderPage() {
             <p className="text-sm text-muted-foreground font-medium">Loading book...</p>
           </div>
         ) : (
-          <div ref={pageWrapperRef} className="w-full mx-auto px-2 sm:px-4 py-2 sm:py-3">
+          <div ref={pageWrapperRef} className="mx-auto px-2 sm:px-4 py-2 sm:py-3" style={{ minWidth: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
             {pageDimensions.map((dim, idx) => {
               const pageNum = idx + 1;
               const bm = bookmarkedPageMap.get(pageNum);
@@ -1057,6 +1064,8 @@ export default function ReaderPage() {
                       style={{
                         width: `${dim.width}px`,
                         height: `${dim.height}px`,
+                        // Prevent canvas from causing layout shifts during highlight creation
+                        willChange: "contents",
                       }}
                     />
                     {/* ─── Text Layer (transparent, selectable) ─── */}
@@ -1142,30 +1151,29 @@ export default function ReaderPage() {
         onJumpToPage={scrollToPage}
       />
 
-      {/* ─── Floating Highlight Color Picker ─── */}
+      {/* ─── Floating Highlight Toolbar — minimal, no box, like a real book ─── */}
       <AnimatePresence>
         {floatingHighlight && (
           <motion.div
-            initial={{ opacity: 0, y: 4, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.95 }}
-            transition={{ type: "spring", damping: 25, stiffness: 350 }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ type: "spring", damping: 28, stiffness: 400 }}
             data-floating-highlight
             className="absolute z-40"
             style={{
               top: Math.max(50, floatingHighlight.position.top),
-              left: Math.max(8, Math.min(floatingHighlight.position.left, (typeof window !== "undefined" ? window.innerWidth : 800) - 280)),
+              left: Math.max(8, Math.min(floatingHighlight.position.left, (typeof window !== "undefined" ? window.innerWidth : 800) - 320)),
             }}
           >
+            {/* Compact toolbar — small circles, no boxed look */}
             <div
-              className="flex items-center gap-2 px-3 py-2 rounded-2xl shadow-2xl border backdrop-blur-sm"
+              className="flex items-center gap-1.5 px-1.5 py-1 rounded-full shadow-lg"
               style={{
-                backgroundColor: isDark ? "rgba(42,42,48,0.95)" : "rgba(255,255,255,0.97)",
-                borderColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.1)",
+                backgroundColor: isDark ? "rgba(30,30,34,0.92)" : "rgba(255,255,255,0.94)",
+                backdropFilter: "blur(12px)",
               }}
             >
-              <Highlighter className="size-3.5 shrink-0" style={{ color: isDark ? "#aaa" : "#888" }} />
-              <div className="w-px h-5 bg-border/50 shrink-0" />
               {(["yellow", "green", "blue", "pink", "orange", "purple"] as const).map((color) => {
                 const swatchColors: Record<string, string> = {
                   yellow: "#fde047",
@@ -1178,13 +1186,40 @@ export default function ReaderPage() {
                 return (
                   <button
                     key={color}
-                    className="size-7 rounded-full border-2 border-transparent hover:border-foreground/30 transition-all hover:scale-115 active:scale-90 shadow-sm"
-                    style={{ backgroundColor: swatchColors[color] }}
+                    className={cn(
+                      "rounded-full transition-all active:scale-90",
+                      selectedHighlightColor === color
+                        ? "size-6 ring-2 ring-offset-1 ring-offset-background shadow-md"
+                        : "size-5 hover:scale-110 opacity-70 hover:opacity-100"
+                    )}
+                    style={{
+                      backgroundColor: swatchColors[color],
+                      ringColor: selectedHighlightColor === color ? swatchColors[color] : undefined,
+                    }}
                     title={`${color} highlight`}
-                    onClick={() => handleCreateHighlight(floatingHighlight.pageNum, floatingHighlight.text, color, floatingHighlight.rects)}
+                    onClick={() => handleCreateHighlight(floatingHighlight.pageNum, floatingHighlight.text, color, floatingHighlight.rects, "highlight")}
                   />
                 );
               })}
+
+              {/* Divider */}
+              <div
+                className="w-px h-4 mx-0.5"
+                style={{ backgroundColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.12)" }}
+              />
+
+              {/* Underline button */}
+              <button
+                className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold transition-all active:scale-95 opacity-60 hover:opacity-100"
+                style={{ color: isDark ? "#aaa" : "#555" }}
+                title="Underline text"
+                onClick={() => handleCreateHighlight(floatingHighlight.pageNum, floatingHighlight.text, selectedHighlightColor, floatingHighlight.rects, "underline")}
+              >
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M2 2 L6 2 L6 8 M2 10 L10 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                <span>U</span>
+              </button>
             </div>
           </motion.div>
         )}
@@ -1252,7 +1287,7 @@ export default function ReaderPage() {
                   isTimerPaused ? "text-muted-foreground" : "text-foreground"
                 )}>
                   {isTimerPaused ? <Pause className="size-3 text-muted-foreground" /> : <Timer className="size-3" />}
-                  <span className={cn("min-w-[3rem] text-center", isTimerPaused && "opacity-60")}>
+                  <span className={cn("min-w-[5.5rem] text-center", isTimerPaused && "opacity-60")}>
                     {formatSessionTime(sessionTime)}
                   </span>
                 </div>

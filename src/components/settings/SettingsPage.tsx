@@ -92,7 +92,7 @@ export default function SettingsPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `readflow-backup-${new Date().toISOString().split("T")[0]}.json`;
+      a.download = `reading-os-backup-${new Date().toISOString().split("T")[0]}.json`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success("Data exported");
@@ -321,7 +321,7 @@ export default function SettingsPage() {
             <div className="space-y-1">
               <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-secondary">
                 <span className="text-sm text-muted-foreground">App</span>
-                <span className="text-sm font-medium">ReadFlow</span>
+                <span className="text-sm font-medium">Reading OS</span>
               </div>
               <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-secondary">
                 <span className="text-sm text-muted-foreground">Version</span>

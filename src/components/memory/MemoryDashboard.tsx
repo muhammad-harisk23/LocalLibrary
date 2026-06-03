@@ -72,8 +72,9 @@ const noteTypeConfig: Record<
   },
 };
 
-// ─── Utility: format minutes to readable string ───
-function formatDuration(minutes: number): string {
+// ─── Utility: format seconds to readable string ───
+function formatDuration(seconds: number): string {
+  const minutes = seconds / 60;
   if (minutes < 1) return "<1 min";
   if (minutes < 60) return `${Math.round(minutes)} min`;
   const h = Math.floor(minutes / 60);
