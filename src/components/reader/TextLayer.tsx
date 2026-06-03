@@ -4,15 +4,16 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import type { Highlight, TextRect } from "@/lib/types";
 
 // Highlight overlay colors — physical highlighter pen style
-// These are vibrant enough to be visible on both white and cream backgrounds
-// without needing mix-blend-mode (which fails on white backgrounds).
+// Uses mix-blend-mode: multiply so text remains readable through the highlight.
+// On white/cream paper backgrounds, multiply keeps dark text dark while tinting it.
+// Colors are saturated to be clearly distinguishable from each other.
 const HIGHLIGHT_OVERLAY_COLORS: Record<Highlight["color"], string> = {
-  yellow: "rgba(254, 240, 100, 0.45)",
-  green: "rgba(134, 239, 172, 0.40)",
-  blue: "rgba(147, 197, 253, 0.40)",
-  pink: "rgba(249, 168, 212, 0.40)",
-  orange: "rgba(253, 186, 116, 0.40)",
-  purple: "rgba(196, 181, 253, 0.40)",
+  yellow: "rgba(250, 204, 21, 0.45)",
+  green: "rgba(34, 197, 94, 0.42)",
+  blue: "rgba(59, 130, 246, 0.40)",
+  pink: "rgba(236, 72, 153, 0.40)",
+  orange: "rgba(249, 115, 22, 0.42)",
+  purple: "rgba(139, 92, 246, 0.40)",
 };
 
 interface TextItemData {
@@ -234,7 +235,9 @@ export default function TextLayer({
       </div>
 
       {/* Highlight overlays — physical highlighter pen style */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {/* mix-blend-mode: multiply keeps dark text visible through the color overlay,
+          mimicking a real highlighter pen on paper */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ mixBlendMode: "multiply" }}>
         {highlights.map((hl) => {
           if (!hl.rects?.length) return null;
           return (

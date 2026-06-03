@@ -164,7 +164,7 @@ interface AppState {
   closeBook: (actualDurationMinutes?: number) => Promise<void>;
   goToPage: (page: number) => Promise<void>;
   startSession: (bookId: string) => void;
-  endSession: (bookId: string, endPage: number, actualDurationMinutes?: number) => Promise<void>;
+  endSession: (bookId: string, endPage: number, actualDurationMinutes?: number) => Promise<ReadingSession | undefined>;
 
   // UI operations
   setCurrentPage: (page: ViewPage) => void;
@@ -187,8 +187,8 @@ interface AppState {
   getBookmarksForBook: (bookId: string) => Bookmark[];
 
   // ─── Highlight operations ───
-  addHighlight: (bookId: string, pageNumber: number, text: string, color?: "yellow" | "green" | "blue" | "pink", rects?: import("@/lib/types").TextRect[]) => Promise<void>;
-  updateHighlightColor: (id: string, color: "yellow" | "green" | "blue" | "pink") => Promise<void>;
+  addHighlight: (bookId: string, pageNumber: number, text: string, color?: Highlight["color"], rects?: import("@/lib/types").TextRect[]) => Promise<void>;
+  updateHighlightColor: (id: string, color: Highlight["color"]) => Promise<void>;
   deleteHighlight: (id: string) => Promise<void>;
   getHighlightsForBook: (bookId: string) => Highlight[];
   getHighlightsForPage: (bookId: string, pageNumber: number) => Highlight[];
@@ -370,13 +370,23 @@ export const useAppStore = create<AppState>((set, get) => ({
       if (book) {
         const duration = actualDurationMinutes ?? Math.round((Date.now() - (sessionStartTime || Date.now())) / 60000);
         const completedSession = await get().endSession(currentBookId, book.currentPage, duration > 0 ? duration : undefined);
-        // Show reflection modal with session info
+        // Navigate away from reader so reflection modal is visible
         set({
           showReflectionModal: true,
           pendingReflectionSessionId: completedSession?.id || null,
           pendingReflectionBookId: currentBookId,
+          currentBookId: null,
+          currentPage: "home" as ViewPage,
         });
       }
+    } else {
+      // No active session — just close the reader
+      set({
+        currentBookId: null,
+        currentPage: "home" as ViewPage,
+        activeSession: null,
+        sessionStartTime: null,
+      });
     }
   },
 

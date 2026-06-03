@@ -299,6 +299,9 @@ export default function ReaderPage() {
     position: { top: number; left: number };
     pageNum: number;
   } | null>(null);
+  // Ref to track floating highlight in event handlers without stale closures
+  const floatingHighlightRef = useRef(floatingHighlight);
+  floatingHighlightRef.current = floatingHighlight;
   // Initialize to 0 — set after mount to avoid hydration mismatch
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -543,7 +546,8 @@ export default function ReaderPage() {
         const w = containerWidth > 0 ? containerWidth : measureWidth();
         const dims = await recalcDimensions(pdfDocRef.current!, rotation, zoom, w);
         setPageDimensions(dims);
-        await new Promise((r) => setTimeout(r, 20));
+        // Wait for React to commit new canvas CSS dimensions to DOM
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         renderVisiblePages(currentPage);
       })();
     }
@@ -558,7 +562,8 @@ export default function ReaderPage() {
         const w = containerWidth > 0 ? containerWidth : measureWidth();
         const dims = await recalcDimensions(pdfDocRef.current!, rotation, zoom, w);
         setPageDimensions(dims);
-        await new Promise((r) => setTimeout(r, 20));
+        // Wait for React to commit new canvas CSS dimensions to DOM
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         renderVisiblePages(currentPage);
         scrollToPage(currentPage, false);
       })();
@@ -572,6 +577,8 @@ export default function ReaderPage() {
     if (!container || loading) return;
 
     const handleScroll = () => {
+      // Dismiss floating highlight popup on scroll
+      if (floatingHighlightRef.current) setFloatingHighlight(null);
       if (scrollRestoring.current) return;
       const scrollTop = container.scrollTop;
       const containerHeight = container.clientHeight;
@@ -684,11 +691,13 @@ export default function ReaderPage() {
       accumulatedRef.current += Math.floor((Date.now() - lastTickRef.current) / 1000);
       lastTickRef.current = 0;
     }
-    await cancelAllAndAwait();
-    if (currentBookId) await goToPage(currentPage);
     const minutes = Math.max(0, Math.round(accumulatedRef.current / 60));
-    closeBook(minutes > 0 ? minutes : undefined);
-  }, [currentBookId, currentPage, goToPage, closeBook, cancelAllAndAwait]);
+    // Save page progress and close immediately — don't block on render cancellation
+    if (currentBookId) {
+      goToPage(currentPage).catch(() => {});
+    }
+    closeBook(minutes > 0 ? minutes : undefined).catch(() => {});
+  }, [currentBookId, currentPage, goToPage, closeBook]);
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen();
@@ -873,12 +882,12 @@ export default function ReaderPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
-            className="absolute top-[3px] left-0 right-0 z-20"
+            className="absolute top-[3px] left-0 right-0 z-[45]"
           >
             <div className="bg-background/95 backdrop-blur-sm border-b border-border/50">
               <div className="flex items-center justify-between px-2 sm:px-3 py-1.5 sm:py-2">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                  <Button variant="ghost" size="icon" onClick={handleClose} className="shrink-0 size-8 rounded-lg">
+                  <Button variant="ghost" size="icon" onClick={handleClose} className="shrink-0 size-8 rounded-lg" style={{ zIndex: 50 }}>
                     <X className="size-4" />
                   </Button>
                   <div className="min-w-0">
@@ -1039,7 +1048,7 @@ export default function ReaderPage() {
                       borderRadius: "2px",
                       boxShadow: isDark
                         ? "0 2px 8px rgba(0,0,0,0.6), 0 8px 24px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.04)"
-                        : "0 1px 3px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06)",
+                        : "0 1px 3px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06), inset 1px 0 0 rgba(0,0,0,0.04)",
                     }}
                   >
                     <canvas
