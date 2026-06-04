@@ -32,7 +32,7 @@ export default function SessionMemoryCard({ card, onClick }: Props) {
       onClick={onClick}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.25 }}
       whileTap={{ scale: 0.99 }}
     >
       <div className="flex items-center gap-3 p-3 sm:p-4">
@@ -116,7 +116,7 @@ export default function SessionMemoryCard({ card, onClick }: Props) {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
             <div className="border-t border-border px-3 sm:px-4 py-2.5 bg-secondary/30">

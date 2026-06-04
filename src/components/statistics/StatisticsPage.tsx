@@ -103,7 +103,7 @@ export default function StatisticsPage() {
 
   // 7-day reading time
   const weeklyTimeData = useMemo(() => {
-    const data = [];
+    const data: { day: string; readingTime: number }[] = [];
     for (let i = 6; i >= 0; i--) {
       const date = format(subDays(new Date(), i), "yyyy-MM-dd");
       const dayStats = dailyStats.find((s) => s.date === date);
@@ -117,7 +117,7 @@ export default function StatisticsPage() {
 
   // 30-day reading time line chart
   const monthlyTimeData = useMemo(() => {
-    const data = [];
+    const data: { day: string; date: string; readingTime: number }[] = [];
     for (let i = 29; i >= 0; i--) {
       const date = format(subDays(new Date(), i), "yyyy-MM-dd");
       const dayStats = dailyStats.find((s) => s.date === date);
@@ -132,7 +132,7 @@ export default function StatisticsPage() {
 
   // 7-day pages read
   const weeklyPagesData = useMemo(() => {
-    const data = [];
+    const data: { day: string; pagesRead: number }[] = [];
     for (let i = 6; i >= 0; i--) {
       const date = format(subDays(new Date(), i), "yyyy-MM-dd");
       const dayStats = dailyStats.find((s) => s.date === date);

@@ -27,6 +27,8 @@ const HIGHLIGHT_COLORS: Record<Highlight["color"], string> = {
   green: "#BBF7D0",
   blue: "#BFDBFE",
   pink: "#FBCFE8",
+  orange: "#FEDBA9",
+  purple: "#DDD6FE",
 };
 
 const NOTE_TYPE_CONFIG: Record<Note["type"], { label: string; className: string }> = {

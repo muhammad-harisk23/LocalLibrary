@@ -175,10 +175,6 @@ export default function HighlightPanel({
                           )}
                           style={{
                             backgroundColor: HIGHLIGHT_COLORS[color],
-                            ringColor:
-                              selectedColor === color
-                                ? HIGHLIGHT_COLORS[color]
-                                : undefined,
                           }}
                           onClick={() => setSelectedColor(color)}
                         />

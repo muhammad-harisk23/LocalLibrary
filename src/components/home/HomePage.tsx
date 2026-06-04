@@ -53,7 +53,7 @@ const item = {
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.3, ease: [0.25, 0.1, 0.25, 1] },
+    transition: { duration: 0.3 },
   },
 };
 
@@ -496,11 +496,11 @@ export default function HomePage() {
                           <span className="text-[11px] text-muted-foreground">
                             {formatTimeAgo(entry.timestamp)}
                           </span>
-                          {entry.type === "session" && entry.duration > 0 && (
+                          {entry.type === "session" && (entry.duration ?? 0) > 0 && (
                             <>
                               <span className="text-[11px] text-muted-foreground/40">&middot;</span>
                               <span className="text-[11px] text-muted-foreground">
-                                {formatTime(entry.duration)}
+                                {formatTime(entry.duration ?? 0)}
                               </span>
                             </>
                           )}

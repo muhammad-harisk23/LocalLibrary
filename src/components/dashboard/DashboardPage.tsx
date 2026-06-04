@@ -29,7 +29,7 @@ const item = {
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.3, ease: [0.25, 0.1, 0.25, 1] },
+    transition: { duration: 0.3 },
   },
 };
 
@@ -121,7 +121,7 @@ export default function DashboardPage() {
 
   // ─── Weekly chart data ───
   const weeklyChartData = useMemo(() => {
-    const data = [];
+    const data: { day: string; readingTime: number }[] = [];
     for (let i = 6; i >= 0; i--) {
       const date = format(subDays(new Date(), i), "yyyy-MM-dd");
       const dayStats = dailyStats.find((s) => s.date === date);

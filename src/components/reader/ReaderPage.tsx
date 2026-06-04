@@ -420,6 +420,8 @@ export default function ReaderPage() {
         }
         currentBookIdRef.current = currentBookId;
 
+        if (!currentBookId) return;
+
         const data = await getPDFFile(currentBookId);
         if (cancelled || !data) return;
 
@@ -1210,7 +1212,6 @@ export default function ReaderPage() {
                     )}
                     style={{
                       backgroundColor: swatchColors[color],
-                      ringColor: selectedHighlightColor === color ? swatchColors[color] : undefined,
                     }}
                     title={`${color} highlight`}
                     onClick={() => handleCreateHighlight(floatingHighlight.pageNum, floatingHighlight.text, color, floatingHighlight.rects, "highlight")}
