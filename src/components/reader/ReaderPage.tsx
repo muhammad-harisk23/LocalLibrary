@@ -111,8 +111,9 @@ function BookmarkPanel({
             borderLeft: `1px solid ${isDark ? "#333338" : "#DDDDD8"}`,
             boxShadow: isDark ? "-8px 0 32px rgba(0,0,0,0.4)" : "-8px 0 32px rgba(0,0,0,0.1)",
           }}
+          onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between px-4 pt-[58px] pb-3">
+          <div className="flex items-center justify-between px-4 pt-5 pb-3">
             <div className="flex items-center gap-2">
               <div className="size-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)" }}>
                 <BookmarkIcon className="size-3.5" />
@@ -1138,8 +1139,12 @@ export default function ReaderPage() {
         )}
       </div>
 
-      {/* ─── Panels (outside scroll container, above toolbar) ─── */}
-      <div className="absolute inset-0 pointer-events-none z-[60]">
+      {/* ─── Panels (outside scroll container, below toolbar so buttons stay clickable) ─── */}
+      <div className="absolute inset-0 top-[46px] pointer-events-none z-[60]">
+        {/* Backdrop — clicking outside panel closes it */}
+        {(showBookmarkPanel || showHighlightPanel || showNotesPanel) && (
+          <div className="absolute inset-0 pointer-events-auto" onClick={closeAllPanels} />
+        )}
         <BookmarkPanel
           bookmarks={currentBookmarks}
           currentPage={currentPage}
