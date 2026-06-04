@@ -105,7 +105,7 @@ function BookmarkPanel({
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 320, opacity: 0 }}
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
-          className="absolute right-0 top-0 bottom-0 w-[300px] z-30 flex flex-col pointer-events-auto"
+          className="absolute right-0 top-[50px] bottom-0 w-[300px] z-30 flex flex-col pointer-events-auto"
           style={{
             backgroundColor: isDark ? "#1C1C20" : "#FFFFFF",
             borderLeft: `1px solid ${isDark ? "#333338" : "#DDDDD8"}`,
@@ -1122,8 +1122,8 @@ export default function ReaderPage() {
         )}
       </div>
 
-      {/* ─── Panels (outside scroll container for proper z-index) ─── */}
-      <div className="absolute inset-0 top-[3px] bottom-0 pointer-events-none z-[35]">
+      {/* ─── Panels (outside scroll container, above toolbar) ─── */}
+      <div className="absolute inset-0 pointer-events-none z-[60]">
         <BookmarkPanel
           bookmarks={currentBookmarks}
           currentPage={currentPage}

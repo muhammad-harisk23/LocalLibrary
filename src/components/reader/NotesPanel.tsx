@@ -96,7 +96,7 @@ export default function NotesPanel({
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 340, opacity: 0 }}
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
-          className="absolute right-0 top-0 bottom-0 w-[320px] z-30 flex flex-col pointer-events-auto"
+          className="absolute right-0 top-[50px] bottom-0 w-[320px] z-30 flex flex-col pointer-events-auto"
           style={{
             backgroundColor: isDark ? "#1C1C20" : "#FFFFFF",
             borderLeft: `1px solid ${isDark ? "#333338" : "#DDDDD8"}`,
