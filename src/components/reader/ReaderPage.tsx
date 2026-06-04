@@ -105,7 +105,7 @@ function BookmarkPanel({
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 320, opacity: 0 }}
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
-          className="absolute right-0 top-0 bottom-0 w-[300px] z-30 flex flex-col"
+          className="absolute right-0 top-0 bottom-0 w-[300px] z-30 flex flex-col pointer-events-auto"
           style={{
             backgroundColor: isDark ? "#1C1C20" : "#FFFFFF",
             borderLeft: `1px solid ${isDark ? "#333338" : "#DDDDD8"}`,
@@ -1122,34 +1122,36 @@ export default function ReaderPage() {
         )}
       </div>
 
-      {/* ─── Panels ─── */}
-      <BookmarkPanel
-        bookmarks={currentBookmarks}
-        currentPage={currentPage}
-        onJumpToPage={handleJumpToBookmark}
-        onToggleBookmark={handleToggleBookmark}
-        onDeleteBookmark={handleDeleteBookmark}
-        onUpdateLabel={handleUpdateBookmarkLabel}
-        isDark={isDark}
-        visible={showBookmarkPanel}
-        onClose={closeAllPanels}
-      />
+      {/* ─── Panels (outside scroll container for proper z-index) ─── */}
+      <div className="absolute inset-0 top-[3px] bottom-0 pointer-events-none z-[35]">
+        <BookmarkPanel
+          bookmarks={currentBookmarks}
+          currentPage={currentPage}
+          onJumpToPage={handleJumpToBookmark}
+          onToggleBookmark={handleToggleBookmark}
+          onDeleteBookmark={handleDeleteBookmark}
+          onUpdateLabel={handleUpdateBookmarkLabel}
+          isDark={isDark}
+          visible={showBookmarkPanel}
+          onClose={closeAllPanels}
+        />
 
-      <HighlightPanel
-        visible={showHighlightPanel}
-        onClose={closeAllPanels}
-        bookId={currentBookId}
-        currentPage={currentPage}
-        onJumpToPage={scrollToPage}
-      />
+        <HighlightPanel
+          visible={showHighlightPanel}
+          onClose={closeAllPanels}
+          bookId={currentBookId}
+          currentPage={currentPage}
+          onJumpToPage={scrollToPage}
+        />
 
-      <NotesPanel
-        visible={showNotesPanel}
-        onClose={closeAllPanels}
-        bookId={currentBookId}
-        currentPage={currentPage}
-        onJumpToPage={scrollToPage}
-      />
+        <NotesPanel
+          visible={showNotesPanel}
+          onClose={closeAllPanels}
+          bookId={currentBookId}
+          currentPage={currentPage}
+          onJumpToPage={scrollToPage}
+        />
+      </div>
 
       {/* ─── Floating Highlight Toolbar — minimal, no box, like a real book ─── */}
       <AnimatePresence>
