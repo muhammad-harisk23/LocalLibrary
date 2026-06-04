@@ -105,13 +105,12 @@ function BookmarkPanel({
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 320, opacity: 0 }}
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
-          className="absolute right-0 top-0 bottom-0 w-[300px] z-30 flex flex-col pointer-events-auto"
+          className="absolute right-0 top-[46px] bottom-0 w-[300px] z-[55] flex flex-col"
           style={{
             backgroundColor: isDark ? "#1C1C20" : "#FFFFFF",
             borderLeft: `1px solid ${isDark ? "#333338" : "#DDDDD8"}`,
             boxShadow: isDark ? "-8px 0 32px rgba(0,0,0,0.4)" : "-8px 0 32px rgba(0,0,0,0.1)",
           }}
-          onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between px-4 pt-5 pb-3">
             <div className="flex items-center gap-2">
@@ -1139,40 +1138,34 @@ export default function ReaderPage() {
         )}
       </div>
 
-      {/* ─── Panels (outside scroll container, below toolbar so buttons stay clickable) ─── */}
-      <div className="absolute inset-0 top-[46px] pointer-events-none z-[60]">
-        {/* Backdrop — clicking outside panel closes it */}
-        {(showBookmarkPanel || showHighlightPanel || showNotesPanel) && (
-          <div className="absolute inset-0 pointer-events-auto" onClick={closeAllPanels} />
-        )}
-        <BookmarkPanel
-          bookmarks={currentBookmarks}
-          currentPage={currentPage}
-          onJumpToPage={handleJumpToBookmark}
-          onToggleBookmark={handleToggleBookmark}
-          onDeleteBookmark={handleDeleteBookmark}
-          onUpdateLabel={handleUpdateBookmarkLabel}
-          isDark={isDark}
-          visible={showBookmarkPanel}
-          onClose={closeAllPanels}
-        />
+      {/* ─── Panels — each panel is independent, no wrapper needed ─── */}
+      <BookmarkPanel
+        bookmarks={currentBookmarks}
+        currentPage={currentPage}
+        onJumpToPage={handleJumpToBookmark}
+        onToggleBookmark={handleToggleBookmark}
+        onDeleteBookmark={handleDeleteBookmark}
+        onUpdateLabel={handleUpdateBookmarkLabel}
+        isDark={isDark}
+        visible={showBookmarkPanel}
+        onClose={closeAllPanels}
+      />
 
-        <HighlightPanel
-          visible={showHighlightPanel}
-          onClose={closeAllPanels}
-          bookId={currentBookId}
-          currentPage={currentPage}
-          onJumpToPage={scrollToPage}
-        />
+      <HighlightPanel
+        visible={showHighlightPanel}
+        onClose={closeAllPanels}
+        bookId={currentBookId}
+        currentPage={currentPage}
+        onJumpToPage={scrollToPage}
+      />
 
-        <NotesPanel
-          visible={showNotesPanel}
-          onClose={closeAllPanels}
-          bookId={currentBookId}
-          currentPage={currentPage}
-          onJumpToPage={scrollToPage}
-        />
-      </div>
+      <NotesPanel
+        visible={showNotesPanel}
+        onClose={closeAllPanels}
+        bookId={currentBookId}
+        currentPage={currentPage}
+        onJumpToPage={scrollToPage}
+      />
 
       {/* ─── Floating Highlight Toolbar — minimal, no box, like a real book ─── */}
       <AnimatePresence>
