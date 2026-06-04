@@ -105,14 +105,14 @@ function BookmarkPanel({
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 320, opacity: 0 }}
           transition={{ type: "spring", damping: 28, stiffness: 300 }}
-          className="absolute right-0 top-[50px] bottom-0 w-[300px] z-30 flex flex-col pointer-events-auto"
+          className="absolute right-0 top-0 bottom-0 w-[300px] z-30 flex flex-col pointer-events-auto"
           style={{
             backgroundColor: isDark ? "#1C1C20" : "#FFFFFF",
             borderLeft: `1px solid ${isDark ? "#333338" : "#DDDDD8"}`,
             boxShadow: isDark ? "-8px 0 32px rgba(0,0,0,0.4)" : "-8px 0 32px rgba(0,0,0,0.1)",
           }}
         >
-          <div className="flex items-center justify-between px-4 pt-5 pb-3">
+          <div className="flex items-center justify-between px-4 pt-[58px] pb-3">
             <div className="flex items-center gap-2">
               <div className="size-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)" }}>
                 <BookmarkIcon className="size-3.5" />
@@ -316,6 +316,9 @@ export default function ReaderPage() {
 
   const togglePanel = useCallback((panel: "bookmark" | "highlight" | "notes") => {
     closeAllPanels();
+    // Keep controls visible while any panel is open
+    setShowControls(true);
+    if (controlsTimer.current) clearTimeout(controlsTimer.current);
     if (panel === "bookmark") setShowBookmarkPanel(true);
     else if (panel === "highlight") setShowHighlightPanel(true);
     else if (panel === "notes") setShowNotesPanel(true);
@@ -835,8 +838,12 @@ export default function ReaderPage() {
   const handleMouseMove = useCallback(() => {
     setShowControls(true);
     if (controlsTimer.current) clearTimeout(controlsTimer.current);
-    controlsTimer.current = setTimeout(() => setShowControls(false), 4000);
-  }, []);
+    // Don't auto-hide controls while a panel is open
+    const anyPanelOpen = showBookmarkPanel || showHighlightPanel || showNotesPanel;
+    if (!anyPanelOpen) {
+      controlsTimer.current = setTimeout(() => setShowControls(false), 4000);
+    }
+  }, [showBookmarkPanel, showHighlightPanel, showNotesPanel]);
 
   const formatSessionTime = (s: number) => {
     const hrs = Math.floor(s / 3600);
