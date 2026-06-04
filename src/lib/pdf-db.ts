@@ -2,14 +2,15 @@ import { openDB, type IDBPDatabase } from "idb";
 import type { Book, ReadingSession, ReadingGoal, DailyStats, AppSettings, Bookmark, Highlight, Note, Reflection } from "./types";
 
 const DB_NAME = "pdfReaderDB";
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 
 function getDB() {
   if (!dbPromise) {
     dbPromise = openDB(DB_NAME, DB_VERSION, {
-      upgrade(db) {
+      upgrade(db, oldVersion) {
+        // ─── Core stores (created in version 1-3) ───
         if (!db.objectStoreNames.contains("pdfFiles")) {
           db.createObjectStore("pdfFiles");
         }
@@ -34,12 +35,34 @@ function getDB() {
         if (!db.objectStoreNames.contains("settings")) {
           db.createObjectStore("settings", { keyPath: "key" });
         }
+
+        // ─── Bookmarks store ───
+        // v5 migration: remove unique constraint from bookId_pageNumber index
+        // to allow multiple bookmarks per page (e.g. different labels/colors)
         if (!db.objectStoreNames.contains("bookmarks")) {
           const bookmarkStore = db.createObjectStore("bookmarks", { keyPath: "id" });
           bookmarkStore.createIndex("bookId", "bookId");
-          bookmarkStore.createIndex("bookId_pageNumber", ["bookId", "pageNumber"], { unique: true });
+          bookmarkStore.createIndex("bookId_pageNumber", ["bookId", "pageNumber"]);
+        } else if (oldVersion < 5) {
+          // Migrate existing bookmarks store: delete and recreate without unique constraint
+          const existingBookmarks = db.transaction("bookmarks", "readonly").store.getAll();
+          existingBookmarks.then((data) => {
+            db.deleteObjectStore("bookmarks");
+            const bookmarkStore = db.createObjectStore("bookmarks", { keyPath: "id" });
+            bookmarkStore.createIndex("bookId", "bookId");
+            bookmarkStore.createIndex("bookId_pageNumber", ["bookId", "pageNumber"]);
+            // Restore data
+            const tx = db.transaction("bookmarks", "readwrite");
+            for (const bm of data) {
+              tx.store.put(bm);
+            }
+            return tx.done;
+          }).catch((err) => {
+            console.error("[DB] Failed to migrate bookmarks:", err);
+          });
         }
-        // ─── Reading Memory System stores ───
+
+        // ─── Reading Memory System stores (created in version 4) ───
         if (!db.objectStoreNames.contains("highlights")) {
           const hlStore = db.createObjectStore("highlights", { keyPath: "id" });
           hlStore.createIndex("bookId", "bookId");
