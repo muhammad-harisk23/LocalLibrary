@@ -315,14 +315,23 @@ export default function ReaderPage() {
   }, []);
 
   const togglePanel = useCallback((panel: "bookmark" | "highlight" | "notes") => {
-    closeAllPanels();
-    // Keep controls visible while any panel is open
-    setShowControls(true);
-    if (controlsTimer.current) clearTimeout(controlsTimer.current);
-    if (panel === "bookmark") setShowBookmarkPanel(true);
-    else if (panel === "highlight") setShowHighlightPanel(true);
-    else if (panel === "notes") setShowNotesPanel(true);
-  }, [closeAllPanels]);
+    const isOpen = panel === "bookmark" ? showBookmarkPanel
+      : panel === "highlight" ? showHighlightPanel
+      : showNotesPanel;
+
+    if (isOpen) {
+      // Panel already open — close it
+      closeAllPanels();
+    } else {
+      // Open requested panel, close others
+      closeAllPanels();
+      setShowControls(true);
+      if (controlsTimer.current) clearTimeout(controlsTimer.current);
+      if (panel === "bookmark") setShowBookmarkPanel(true);
+      else if (panel === "highlight") setShowHighlightPanel(true);
+      else if (panel === "notes") setShowNotesPanel(true);
+    }
+  }, [closeAllPanels, showBookmarkPanel, showHighlightPanel, showNotesPanel]);
 
   const currentBookmarks = useMemo(() => {
     if (!currentBookId) return [];
