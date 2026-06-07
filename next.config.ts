@@ -22,14 +22,12 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              // In development, React dev runtime and Turbopack HMR client
-              // use eval()/new Function() for hot module replacement and
-              // component stack generation. CSP without 'unsafe-eval' blocks
-              // these, causing ChunkLoadError. In production the optimized
-              // bundles don't use eval(), so we keep the strict policy.
-              isDev
-                ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-                : "script-src 'self' 'unsafe-inline'",
+              // PDF.js uses eval()/new Function() internally for PDF parsing and
+              // text extraction even in production builds (it compiles JavaScript
+              // from PDF binary content). Without 'unsafe-eval', CSP blocks these
+              // calls and PDF upload/rendering fails silently.
+              // In development, Turbopack HMR also requires it.
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' blob: data:",
               "font-src 'self'",
