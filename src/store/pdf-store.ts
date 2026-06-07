@@ -18,7 +18,7 @@ import type {
   SessionMemoryCard,
 } from "@/lib/types";
 import * as db from "@/lib/pdf-db";
-import { format, subDays, isToday, parseISO, differenceInCalendarDays, startOfDay } from "date-fns";
+import { format, subDays, parseISO, differenceInCalendarDays, startOfDay } from "date-fns";
 
 function generateId() {
   return Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
@@ -150,6 +150,12 @@ interface AppState {
   pendingReflectionSessionId: string | null;
   pendingReflectionBookId: string | null;
 
+  // Focus annotation — set when vault navigates to a specific item
+  focusHighlightId: string | null;
+
+  // Cached book map for fast lookups
+  bookMap: Map<string, Book>;
+
   // Initialization
   initialize: () => Promise<void>;
 
@@ -161,6 +167,7 @@ interface AppState {
 
   // Reader operations
   openBook: (id: string) => Promise<void>;
+  openBookAtPage: (bookId: string, page: number) => Promise<void>;
   closeBook: (actualDurationSeconds?: number) => Promise<void>;
   goToPage: (page: number) => Promise<void>;
   startSession: (bookId: string) => void;
@@ -171,6 +178,11 @@ interface AppState {
   setLibraryFilter: (filter: LibraryFilter) => void;
   setLibrarySearch: (search: string) => void;
   setLibraryView: (view: "grid" | "list") => void;
+  setReaderSettings: (reader: Partial<import("@/lib/types").ReaderSettings>) => void;
+
+  // Focus annotation navigation
+  setFocusHighlightId: (id: string | null) => void;
+  clearFocusHighlight: () => void;
 
   // Goals
   setGoal: (type: "pages" | "minutes", target: number) => Promise<void>;
@@ -187,20 +199,21 @@ interface AppState {
   getBookmarksForBook: (bookId: string) => Bookmark[];
 
   // ─── Highlight operations ───
-  addHighlight: (bookId: string, pageNumber: number, text: string, color?: Highlight["color"], rects?: import("@/lib/types").TextRect[], style?: Highlight["style"]) => Promise<void>;
+  addHighlight: (bookId: string, pageNumber: number, text: string, color?: Highlight["color"], rects?: import("@/lib/types").TextRect[], style?: Highlight["style"], note?: string) => Promise<string | void>;
   updateHighlightColor: (id: string, color: Highlight["color"]) => Promise<void>;
   deleteHighlight: (id: string) => Promise<void>;
   getHighlightsForBook: (bookId: string) => Highlight[];
   getHighlightsForPage: (bookId: string, pageNumber: number) => Highlight[];
 
   // ─── Note operations ───
-  addNote: (bookId: string, pageNumber: number, text: string, type?: Note["type"]) => Promise<void>;
+  addNote: (bookId: string, pageNumber: number, text: string, type?: Note["type"]) => Promise<string | void>;
   updateNote: (id: string, text: string) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
   getNotesForBook: (bookId: string) => Note[];
 
   // ─── Reflection operations ───
   addReflection: (bookId: string, sessionId: string, text: string) => Promise<void>;
+  deleteReflection: (id: string) => Promise<void>;
   getReflectionsForBook: (bookId: string) => Reflection[];
   setShowReflectionModal: (show: boolean) => void;
   saveReflectionAndClose: (text: string) => Promise<void>;
@@ -246,7 +259,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   dailyStats: [],
   goal: null,
   streak: { currentStreak: 0, bestStreak: 0, lastReadingDate: "" },
-  settings: { darkMode: false, defaultView: "grid" },
+  settings: { darkMode: false, defaultView: "grid", reader: { theme: "light", pageFit: "width", margins: "normal" } },
 
   currentPage: "home",
   currentBookId: null,
@@ -266,30 +279,38 @@ export const useAppStore = create<AppState>((set, get) => ({
   showReflectionModal: false,
   pendingReflectionSessionId: null,
   pendingReflectionBookId: null,
+  focusHighlightId: null,
+
+  // Cached book map — updated whenever books changes
+  bookMap: new Map<string, import("@/lib/types").Book>(),
 
   initialize: async () => {
     try {
+      console.log("[BOOT] start");
       const [books, sessions, dailyStats, goal, settings, bookmarks, highlights, notes, reflections] = await Promise.all([
-        db.getAllBooks(),
-        db.getAllSessions(),
-        db.getAllDailyStats(),
-        db.getCurrentGoal(),
-        db.getSetting<AppSettings>("settings"),
-        db.getAllBookmarks(),
-        db.getAllHighlights(),
-        db.getAllNotes(),
-        db.getAllReflections(),
+        db.getAllBooks().then(r => { console.log("[BOOT] books loaded", r.length); return r; }),
+        db.getAllSessions().then(r => { console.log("[BOOT] sessions loaded", r.length); return r; }),
+        db.getAllDailyStats().then(r => { console.log("[BOOT] stats loaded", r.length); return r; }),
+        db.getCurrentGoal().then(r => { console.log("[BOOT] goals loaded", !!r); return r; }),
+        db.getSetting<AppSettings>("settings").then(r => { console.log("[BOOT] settings loaded", !!r); return r; }),
+        db.getAllBookmarks().then(r => { console.log("[BOOT] bookmarks loaded", r.length); return r; }),
+        db.getAllHighlights().then(r => { console.log("[BOOT] highlights loaded", r.length); return r; }),
+        db.getAllNotes().then(r => { console.log("[BOOT] notes loaded", r.length); return r; }),
+        db.getAllReflections().then(r => { console.log("[BOOT] reflections loaded", r.length); return r; }),
       ]);
+      console.log("[BOOT] complete");
 
       const streak = recalcStreak(dailyStats);
-      const resolvedSettings = settings || { darkMode: false, defaultView: "grid" };
+      const resolvedSettings = settings || { darkMode: false, defaultView: "grid", reader: { theme: "light" as const, pageFit: "width" as const, margins: "normal" as const } };
 
       if (highlights.length > 0) {
         console.debug(`[Store] Loaded ${highlights.length} highlights from IndexedDB`);
       }
 
+      const bookMap = new Map(books.map((b) => [b.id, b]));
       set({
         books,
+        bookMap,
         sessions,
         dailyStats,
         goal: goal || null,
@@ -326,20 +347,27 @@ export const useAppStore = create<AppState>((set, get) => ({
       queueOrder: get().books.length,
     };
     await db.saveBook(book);
-    set((s) => ({ books: [book, ...s.books] }));
+    set((s) => {
+      const next = [book, ...s.books];
+      return { books: next, bookMap: new Map(next.map((b) => [b.id, b])) };
+    });
     return id;
   },
 
   updateBook: async (book) => {
     await db.saveBook(book);
-    set((s) => ({
-      books: s.books.map((b) => (b.id === book.id ? book : b)),
-    }));
+    set((s) => {
+      const next = s.books.map((b) => (b.id === book.id ? book : b));
+      return { books: next, bookMap: new Map(next.map((b) => [b.id, b])) };
+    });
   },
 
   deleteBook: async (id) => {
     await db.deleteBook(id);
-    set((s) => ({ books: s.books.filter((b) => b.id !== id) }));
+    set((s) => {
+      const next = s.books.filter((b) => b.id !== id);
+      return { books: next, bookMap: new Map(next.map((b) => [b.id, b])) };
+    });
   },
 
   archiveBook: async (id) => {
@@ -347,9 +375,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (book) {
       const updated = { ...book, status: "archived" as const };
       await db.saveBook(updated);
-      set((s) => ({
-        books: s.books.map((b) => (b.id === id ? updated : b)),
-      }));
+      set((s) => {
+        const next = s.books.map((b) => (b.id === id ? updated : b));
+        return { books: next, bookMap: new Map(next.map((b) => [b.id, b])) };
+      });
     }
   },
 
@@ -361,10 +390,30 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (book && book.status === "unread") {
       const updated = { ...book, status: "reading" as const };
       await db.saveBook(updated);
-      set((s) => ({
-        books: s.books.map((b) => (b.id === id ? updated : b)),
-      }));
+      set((s) => {
+        const next = s.books.map((b) => (b.id === id ? updated : b));
+        return { books: next, bookMap: new Map(next.map((b) => [b.id, b])) };
+      });
     }
+  },
+
+  openBookAtPage: async (bookId, page) => {
+    const book = get().books.find((b) => b.id === bookId);
+    if (!book) return;
+    // Update the book's current page so the reader loads at the correct location
+    const updated = {
+      ...book,
+      currentPage: page,
+      progress: Math.min(100, Math.round((page / book.totalPages) * 100)),
+      lastReadAt: Date.now(),
+    };
+    await db.saveBook(updated);
+    set((s) => {
+      const next = s.books.map((b) => (b.id === bookId ? updated : b));
+      return { books: next, bookMap: new Map(next.map((b) => [b.id, b])) };
+    });
+    // Open the book — ReaderPage reads book.currentPage to determine start page
+    await get().openBook(bookId);
   },
 
   closeBook: async (actualDurationSeconds?: number) => {
@@ -426,12 +475,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
 
     await db.saveBook(updated);
-    set((s) => ({
-      books: s.books.map((b) => (b.id === currentBookId ? updated : b)),
-      activeSession: s.activeSession
-        ? { ...s.activeSession, endPage: page, pagesRead: s.activeSession.pagesRead + pagesRead }
-        : null,
-    }));
+    set((s) => {
+      const next = s.books.map((b) => (b.id === currentBookId ? updated : b));
+      return {
+        books: next,
+        bookMap: new Map(next.map((b) => [b.id, b])),
+        activeSession: s.activeSession
+          ? { ...s.activeSession, endPage: page, pagesRead: s.activeSession.pagesRead + pagesRead }
+          : null,
+      };
+    });
 
     const todayStr = getTodayStr();
     const existingStats = await db.getDailyStats(todayStr);
@@ -485,8 +538,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     try { await db.saveSession(completedSession); } catch (e) { console.error("Failed to save session:", e); }
 
-    // Convert seconds to minutes for book.readingTime (cumulative field in minutes)
-    const durationMinutes = Math.max(1, Math.round(durationSeconds / 60));
+    // Store reading duration as fractional minutes (seconds / 60) for precision.
+    // Goal progress and dashboard display convert to minutes at render time.
+    const durationMinutes = durationSeconds / 60;
     if (book) {
       const updated = { ...book, readingTime: book.readingTime + durationMinutes };
       try { await db.saveBook(updated); } catch (e) { console.error("Failed to save book:", e); }
@@ -510,7 +564,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           b.id === bookId ? { ...b, readingTime: b.readingTime + durationMinutes } : b
         );
         const streak = recalcStreak(newStats);
-        return { dailyStats: newStats, sessions: newSessions, books: newBooks, streak, activeSession: null, sessionStartTime: null };
+        return { dailyStats: newStats, sessions: newSessions, books: newBooks, bookMap: new Map(newBooks.map((b) => [b.id, b])), streak, activeSession: null, sessionStartTime: null };
       });
     } catch (e) {
       console.error("Failed to save daily stats:", e);
@@ -526,6 +580,19 @@ export const useAppStore = create<AppState>((set, get) => ({
   setLibraryView: (view) => {
     set((s) => ({ libraryView: view, settings: { ...s.settings, defaultView: view } }));
     db.saveSetting("settings", { ...get().settings, defaultView: view });
+  },
+
+  setReaderSettings: (reader) => {
+    set((s) => ({ settings: { ...s.settings, reader: { ...s.settings.reader, ...reader } } }));
+    db.saveSetting("settings", { ...get().settings, reader: { ...get().settings.reader, ...reader } });
+  },
+
+  setFocusHighlightId: (id) => {
+    set({ focusHighlightId: id });
+  },
+
+  clearFocusHighlight: () => {
+    set({ focusHighlightId: null });
   },
 
   setGoal: async (type, target) => {
@@ -887,7 +954,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   // ─── Highlight Actions ────────────────────────────────────────
   // ═══════════════════════════════════════════════════════════════
 
-  addHighlight: async (bookId, pageNumber, text, color, rects, style) => {
+  addHighlight: async (bookId, pageNumber, text, color, rects, style, note) => {
     const id = generateId();
     const highlight: Highlight = {
       id,
@@ -898,17 +965,19 @@ export const useAppStore = create<AppState>((set, get) => ({
       style: style || "highlight",
       createdAt: Date.now(),
       rects,
+      note: note?.trim() || undefined,
     };
-    // Persist to IndexedDB FIRST, then update state
-    // This ensures highlights survive page reloads
-    try {
-      await db.saveHighlight(highlight);
-      console.debug(`[Highlight] Saved highlight "${text.slice(0, 30)}..." [${color}] to IndexedDB for book ${bookId}, page ${pageNumber}`);
-    } catch (e) {
-      console.error("Failed to persist highlight to IndexedDB:", e);
-      // Still update state even if DB fails — user sees the highlight at least for this session
-    }
+
+    // Render highlight in UI immediately — no delay
     set((s) => ({ highlights: [...s.highlights, highlight] }));
+
+    // Persist to IndexedDB in background — fire and forget
+    // This ensures highlights survive reloads without blocking the UI
+    db.saveHighlight(highlight).catch((e) => {
+      console.error("Failed to persist highlight to IndexedDB:", e);
+    });
+
+    return id;
   },
 
   updateHighlightColor: async (id, color) => {
@@ -955,6 +1024,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     await db.saveNote(note);
     set((s) => ({ notes: [...s.notes, note] }));
+    return id;
   },
 
   updateNote: async (id, text) => {
@@ -993,6 +1063,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     await db.saveReflection(reflection);
     set((s) => ({ reflections: [...s.reflections, reflection] }));
+  },
+
+  deleteReflection: async (id) => {
+    await db.deleteReflection(id);
+    set((s) => ({ reflections: s.reflections.filter((r) => r.id !== id) }));
   },
 
   getReflectionsForBook: (bookId) => {
@@ -1249,11 +1324,18 @@ export const useAppStore = create<AppState>((set, get) => ({
       ? format(Math.min(...books.map((b) => b.addedAt)), "yyyy")
       : new Date().getFullYear().toString();
 
+    // Only count items whose books still exist (match allItems filtering in VaultPage)
+    const validBookIds = new Set(books.map((b) => b.id));
+    const totalHighlights = highlights.filter((h) => validBookIds.has(h.bookId)).length;
+    const totalNotes = notes.filter((n) => validBookIds.has(n.bookId)).length;
+    const totalBookmarks = bookmarks.filter((bm) => validBookIds.has(bm.bookId)).length;
+    const totalReflections = reflections.filter((r) => validBookIds.has(r.bookId)).length;
+
     return {
-      totalNotes: notes.length,
-      totalHighlights: highlights.length,
-      totalBookmarks: bookmarks.length,
-      totalReflections: reflections.length,
+      totalNotes,
+      totalHighlights,
+      totalBookmarks,
+      totalReflections,
       totalBooks: books.length,
       totalPages,
       totalHours,

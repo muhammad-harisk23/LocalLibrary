@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useAppStore } from "@/store/pdf-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,20 +40,6 @@ export default function UploadDialog({ open, onOpenChange }: UploadDialogProps) 
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Reset state when dialog opens
-  useEffect(() => {
-    if (open) {
-      setPendingFile(null);
-      setPendingInfo(null);
-      setEditTitle("");
-      setEditAuthor("");
-      setExtracting(false);
-      setUploading(false);
-      setDragActive(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  }, [open]);
 
   // --- Process selected file ---
   const processFile = useCallback(async (file: File) => {
@@ -145,7 +131,7 @@ export default function UploadDialog({ open, onOpenChange }: UploadDialogProps) 
     <Dialog
       open={open}
       onOpenChange={(o) => {
-        if (!o) resetUploadDialog();
+        resetUploadDialog();
         onOpenChange(o);
       }}
     >

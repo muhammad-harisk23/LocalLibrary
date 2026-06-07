@@ -1,5 +1,6 @@
 #!/bin/bash
-cd /home/z/my-project
+# Auto-restarting dev server for production environments.
+# Usage: ./scripts/run-dev.sh
 while true; do
   echo "[$(date)] Starting dev server..."
   npx next dev -p 3000 2>&1

@@ -26,7 +26,7 @@ export default function SessionMemoryCard({ card, onClick }: Props) {
   return (
     <motion.div
       className={cn(
-        "card-lith card-hover overflow-hidden cursor-pointer",
+        "card-lith-interactive overflow-hidden",
         "transition-colors"
       )}
       onClick={onClick}

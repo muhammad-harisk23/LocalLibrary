@@ -12,7 +12,7 @@ import {
 import { Bar, BarChart, XAxis } from "recharts";
 import { format, subDays, differenceInDays } from "date-fns";
 import HeatmapCalendar from "@/components/shared/HeatmapCalendar";
-import { Flame, BookOpen, Target, Zap, Clock, Trophy, Calendar, Infinity } from "lucide-react";
+import { Flame, BookOpen, Target, Clock, Trophy, Calendar, Infinity } from "lucide-react";
 import { toast } from "sonner";
 import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
 
@@ -194,9 +194,11 @@ export default function DashboardPage() {
               ═══════════════════════════════════════════════════════════ */}
           <motion.div variants={item} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {/* Today */}
-            <div className="rounded-xl p-3 space-y-1" style={{ backgroundColor: "var(--color-secondary)" }}>
+            <div className="card-lith-stat p-3.5 space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Clock className="size-3 text-[#7BAF8E]" />
+                <div className="size-6 rounded-lg flex items-center justify-center" style={{ backgroundColor: "rgba(123,175,142,0.12)" }}>
+                  <Clock className="size-3" style={{ color: "#7BAF8E" }} />
+                </div>
                 <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Today</span>
               </div>
               <p className="text-lg font-bold tabular-nums text-foreground leading-none">{formatDuration(stats.todayTime)}</p>
@@ -204,9 +206,11 @@ export default function DashboardPage() {
             </div>
 
             {/* This Week */}
-            <div className="rounded-xl p-3 space-y-1" style={{ backgroundColor: "var(--color-secondary)" }}>
+            <div className="card-lith-stat p-3.5 space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Calendar className="size-3 text-[#7BAF8E]" />
+                <div className="size-6 rounded-lg flex items-center justify-center" style={{ backgroundColor: "rgba(107,158,196,0.12)" }}>
+                  <Calendar className="size-3" style={{ color: "#6B9EC4" }} />
+                </div>
                 <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Week</span>
               </div>
               <p className="text-lg font-bold tabular-nums text-foreground leading-none">{formatDuration(stats.weekTime)}</p>
@@ -214,9 +218,11 @@ export default function DashboardPage() {
             </div>
 
             {/* This Month */}
-            <div className="rounded-xl p-3 space-y-1" style={{ backgroundColor: "var(--color-secondary)" }}>
+            <div className="card-lith-stat p-3.5 space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Calendar className="size-3 text-[#7BAF8E]" />
+                <div className="size-6 rounded-lg flex items-center justify-center" style={{ backgroundColor: "rgba(196,168,107,0.12)" }}>
+                  <Calendar className="size-3" style={{ color: "#C4A86B" }} />
+                </div>
                 <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Month</span>
               </div>
               <p className="text-lg font-bold tabular-nums text-foreground leading-none">{formatDuration(stats.monthTime)}</p>
@@ -224,9 +230,11 @@ export default function DashboardPage() {
             </div>
 
             {/* This Year */}
-            <div className="rounded-xl p-3 space-y-1" style={{ backgroundColor: "var(--color-secondary)" }}>
+            <div className="card-lith-stat p-3.5 space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Trophy className="size-3 text-[#7BAF8E]" />
+                <div className="size-6 rounded-lg flex items-center justify-center" style={{ backgroundColor: "rgba(138,111,163,0.12)" }}>
+                  <Trophy className="size-3" style={{ color: "#8A6FA3" }} />
+                </div>
                 <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Year</span>
               </div>
               <p className="text-lg font-bold tabular-nums text-foreground leading-none">{formatDuration(stats.yearTime)}</p>
@@ -234,9 +242,11 @@ export default function DashboardPage() {
             </div>
 
             {/* All Time */}
-            <div className="rounded-xl p-3 space-y-1 col-span-2 sm:col-span-1" style={{ backgroundColor: "var(--color-secondary)" }}>
+            <div className="card-lith p-3.5 space-y-1.5 col-span-2 sm:col-span-1">
               <div className="flex items-center gap-1.5">
-                <Infinity className="size-3 text-[#7BAF8E]" />
+                <div className="size-6 rounded-lg flex items-center justify-center" style={{ backgroundColor: "rgba(93,142,114,0.15)" }}>
+                  <Infinity className="size-3" style={{ color: "#5D8E72" }} />
+                </div>
                 <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">All Time</span>
               </div>
               <p className="text-lg font-bold tabular-nums text-foreground leading-none">{formatDuration(stats.totalTime)}</p>

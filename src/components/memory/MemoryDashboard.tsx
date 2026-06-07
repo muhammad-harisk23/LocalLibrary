@@ -6,7 +6,6 @@ import { useAppStore } from "@/store/pdf-store";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import {
-  Sparkles,
   StickyNote,
   Highlighter,
   Play,
@@ -20,6 +19,8 @@ import {
   Layers,
   Tag,
   BarChart3,
+  MessageSquare,
+  Brain,
 } from "lucide-react";
 
 // ─── Animation variants ───
@@ -246,7 +247,7 @@ export default function MemoryDashboard() {
     <motion.div variants={container} initial="hidden" animate="show">
       {/* Section heading */}
       <motion.div variants={item} className="flex items-center gap-2.5 mt-2 mb-3">
-        <Sparkles className="size-4 text-[#7BAF8E]" />
+        <Brain className="size-4 text-[#7BAF8E]" />
         <h2 className="text-[15px] font-semibold tracking-tight">
           Reading Memory
         </h2>
@@ -263,7 +264,7 @@ export default function MemoryDashboard() {
         {recentReflections.length > 0 && (
           <motion.div variants={item} className="card-lith p-5">
             <div className="flex items-center gap-2.5 mb-4">
-              <Sparkles className="size-4 text-foreground" />
+              <MessageSquare className="size-4 text-foreground" />
               <h3 className="text-[14px] font-semibold tracking-tight">
                 Recent Reflections
               </h3>
@@ -570,7 +571,7 @@ export default function MemoryDashboard() {
 
             {/* Total Reflections */}
             <div className="flex items-center gap-2 bg-secondary/50 rounded-lg px-3 py-2.5 border border-border">
-              <Sparkles className="size-3.5 text-muted-foreground shrink-0" />
+              <MessageSquare className="size-3.5 text-muted-foreground shrink-0" />
               <div className="min-w-0">
                 <p className="text-[15px] font-semibold tabular-nums leading-tight">
                   {archiveStats.totalReflections}

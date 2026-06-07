@@ -8,6 +8,7 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let pdfjsLib: any = null;
 let workerInitialized = false;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 let loadPromise: Promise<any> | null = null;
 
 async function getPdfjs() {
@@ -34,7 +35,7 @@ async function getPdfjs() {
           cleanup();
           resolve();
         };
-        script.onerror = (e) => {
+        script.onerror = (_e) => {
           cleanup();
           reject(new Error("Failed to load pdf-lib.mjs"));
         };
@@ -73,6 +74,35 @@ export async function loadPDFDocument(data: ArrayBuffer) {
 // ─── Document Cache ───
 const docCache = new Map<string, Awaited<ReturnType<typeof loadPDFDocument>>>();
 
+// ─── Page Cache (per document) ───
+// Prevents repeated doc.getPage() calls which are expensive
+const pageCache = new Map<string, Awaited<ReturnType<Awaited<ReturnType<typeof loadPDFDocument>>['getPage']>>>();
+const pageCacheTimestamps = new Map<string, number>();
+const PAGE_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+function getPageCacheKey(bookId: string, pageNum: number): string {
+  return `${bookId}:${pageNum}`;
+}
+
+export async function getCachedPage(
+  doc: Awaited<ReturnType<typeof loadPDFDocument>>,
+  bookId: string,
+  pageNum: number
+) {
+  const key = getPageCacheKey(bookId, pageNum);
+  const cached = pageCache.get(key);
+  const timestamp = pageCacheTimestamps.get(key);
+  
+  if (cached && timestamp && Date.now() - timestamp < PAGE_CACHE_TTL) {
+    return cached;
+  }
+  
+  const page = await doc.getPage(pageNum);
+  pageCache.set(key, page);
+  pageCacheTimestamps.set(key, Date.now());
+  return page;
+}
+
 export async function getCachedPDFDocument(bookId: string, data: ArrayBuffer) {
   let doc = docCache.get(bookId);
   if (!doc) {
@@ -87,6 +117,13 @@ export function releaseCachedDocument(bookId: string) {
   if (doc) {
     doc.cleanup();
     docCache.delete(bookId);
+  }
+  // Also clear page cache entries for this bookId
+  for (const key of pageCache.keys()) {
+    if (key.startsWith(`${bookId}:`)) {
+      pageCache.delete(key);
+      pageCacheTimestamps.delete(key);
+    }
   }
 }
 
@@ -191,14 +228,19 @@ export function renderPageCancellable(
   canvas: HTMLCanvasElement,
   maxWidth?: number,
   dpr?: number,
-  rotation?: number
+  rotation?: number,
+  bookId?: string
 ): { promise: Promise<boolean>; cancel: () => void } {
   let cancelled = false;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let renderTask: any;
 
   const promise = (async (): Promise<boolean> => {
     try {
-      const page = await doc.getPage(pageNum);
+      // Use cached page if bookId is provided
+      const page = bookId
+        ? await getCachedPage(doc, bookId, pageNum)
+        : await doc.getPage(pageNum);
       if (cancelled) return false;
 
       const baseDpr = dpr || window.devicePixelRatio || 1;
@@ -209,19 +251,11 @@ export function renderPageCancellable(
       const scaledViewport = page.getViewport({ scale: rawScale, rotation: rotation || 0 });
 
       // Adaptive DPR strategy:
-      // - At zoom >= 1.5x: allow up to 3x DPR for maximum crispness
-      // - At zoom >= 1.0x: allow up to 2x DPR (standard retina)
-      // - At zoom < 1.0x: cap at 1.5x DPR to save memory
+      // - At rawScale >= 1.5x: allow up to 3x DPR for maximum crispness
+      // - At rawScale >= 1.0x: allow up to 2x DPR (standard retina)
+      // - Otherwise: cap at 1.5x DPR to save memory
+      const dprCap = rawScale >= 1.5 ? 3 : rawScale >= 1.0 ? 2 : 1.5;
       // This ensures text is always crisp like a native PDF reader
-      const zoomLevel = rawScale / (maxWidth ? maxWidth / baseViewport.width : 1);
-      let dprCap: number;
-      if (rawScale >= 1.5) {
-        dprCap = 3;
-      } else if (rawScale >= 1.0) {
-        dprCap = 2;
-      } else {
-        dprCap = 1.5;
-      }
       const dprScale = Math.max(1, Math.min(baseDpr, dprCap));
       canvas.width = Math.round(scaledViewport.width * dprScale);
       canvas.height = Math.round(scaledViewport.height * dprScale);
@@ -260,6 +294,7 @@ export function renderPageCancellable(
 
       await task.promise;
       return !cancelled;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       if (err?.name === "RenderingCancelledException" || cancelled) {
         return false;

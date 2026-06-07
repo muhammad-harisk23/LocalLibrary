@@ -29,14 +29,27 @@ import {
   BookOpen,
   Clock,
   Highlighter,
-  StickyNote,
   X,
   ImageOff,
   Flame,
   Zap,
+  Check,
+  Upload,
+  Trophy,
+  Bookmark,
 } from "lucide-react";
 
 // ─── Types for day detail data ──────────────────────────────────
+
+interface DayCalendarEntry {
+  bookId: string;
+  coverImage: string;
+  title: string;
+  author: string;
+  uploaded: boolean;
+  read: boolean;
+  completed: boolean;
+}
 
 interface DaySessionInfo {
   bookId: string;
@@ -65,6 +78,14 @@ interface DayNoteInfo {
   pageNumber: number;
 }
 
+interface DayBookmarkInfo {
+  id: string;
+  bookTitle: string;
+  pageNumber: number;
+  label: string;
+  color: string;
+}
+
 interface DayDetail {
   sessions: DaySessionInfo[];
   highlights: DayHighlightInfo[];
@@ -72,6 +93,9 @@ interface DayDetail {
   totalTimeSpent: number;
   totalPagesRead: number;
   reflections: string[];
+  uploadedBooks: { bookId: string; bookTitle: string; bookAuthor: string; coverImage: string }[];
+  completedBooks: { bookId: string; bookTitle: string; bookAuthor: string; coverImage: string }[];
+  bookmarks: DayBookmarkInfo[];
 }
 
 export default function CalendarPage() {
@@ -83,6 +107,7 @@ export default function CalendarPage() {
   const reflections = useAppStore((s) => s.reflections);
   const books = useAppStore((s) => s.books);
   const highlights = useAppStore((s) => s.highlights);
+  const bookmarks = useAppStore((s) => s.bookmarks);
   const streak = useAppStore((s) => s.streak);
 
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(new Date()));
@@ -120,19 +145,72 @@ export default function CalendarPage() {
     return map;
   }, [books]);
 
-  // Build a map of date -> book IDs with reading sessions on that date
+  // Build a map of date -> DayCalendarEntry[]
   const dayBookMap = useMemo(() => {
-    const map = new Map<string, { bookId: string; coverImage: string }[]>();
+    const map = new Map<string, DayCalendarEntry[]>();
 
+    // 1. Reading events from sessions
     for (const session of sessions) {
       if (session.startedAt > 0) {
         const dateStr = format(new Date(session.startedAt), "yyyy-MM-dd");
         const existing = map.get(dateStr) || [];
-        if (!existing.some((e) => e.bookId === session.bookId)) {
-          const book = bookMap.get(session.bookId);
+        const idx = existing.findIndex((e) => e.bookId === session.bookId);
+        const book = bookMap.get(session.bookId);
+        if (idx >= 0) {
+          existing[idx] = { ...existing[idx], read: true };
+        } else {
           existing.push({
             bookId: session.bookId,
             coverImage: book?.coverImage || "",
+            title: book?.title || "Unknown Book",
+            author: book?.author || "Unknown Author",
+            uploaded: false,
+            read: true,
+            completed: false,
+          });
+        }
+        map.set(dateStr, existing);
+      }
+    }
+
+    // 2. Upload events from books (books added on a date)
+    for (const book of books) {
+      const dateStr = format(new Date(book.addedAt), "yyyy-MM-dd");
+      const existing = map.get(dateStr) || [];
+      const idx = existing.findIndex((e) => e.bookId === book.id);
+      if (idx >= 0) {
+        existing[idx] = { ...existing[idx], uploaded: true };
+      } else {
+        existing.push({
+          bookId: book.id,
+          coverImage: book.coverImage,
+          title: book.title,
+          author: book.author,
+          uploaded: true,
+          read: false,
+          completed: book.status === "finished",
+        });
+      }
+      map.set(dateStr, existing);
+    }
+
+    // 3. Completion events from books (books finished on a date)
+    for (const book of books) {
+      if (book.finishedAt) {
+        const dateStr = format(new Date(book.finishedAt), "yyyy-MM-dd");
+        const existing = map.get(dateStr) || [];
+        const idx = existing.findIndex((e) => e.bookId === book.id);
+        if (idx >= 0) {
+          existing[idx] = { ...existing[idx], completed: true };
+        } else {
+          existing.push({
+            bookId: book.id,
+            coverImage: book.coverImage,
+            title: book.title,
+            author: book.author,
+            uploaded: false,
+            read: false,
+            completed: true,
           });
         }
         map.set(dateStr, existing);
@@ -140,7 +218,7 @@ export default function CalendarPage() {
     }
 
     return map;
-  }, [sessions, bookMap]);
+  }, [sessions, bookMap, books]);
 
   // Build a date -> has notes/reflections map
   const dayNoteMap = useMemo(() => {
@@ -162,7 +240,7 @@ export default function CalendarPage() {
     while (isSameMonth(checkDate, currentMonth) || differenceInCalendarDays(today, checkDate) >= 0) {
       const dateStr = format(checkDate, "yyyy-MM-dd");
       const dayBooks = dayBookMap.get(dateStr);
-      if (dayBooks && dayBooks.length > 0) {
+      if (dayBooks && dayBooks.some((e) => e.read || e.completed)) {
         currentStr++;
       } else if (isToday(checkDate)) {
         // Today might not have activity yet — don't break streak
@@ -175,18 +253,31 @@ export default function CalendarPage() {
     return currentStr;
   }, [currentMonth, dayBookMap]);
 
-  // Get the book covers for a given day
-  const getDayBookCovers = (day: Date): { coverImage: string; count: number } | null => {
+  // Get the book covers for a given day — returns up to 3 covers with completion status
+  const getDayBookCovers = (day: Date): {
+    entries: { coverImage: string; completed: boolean }[];
+    totalCount: number;
+  } | null => {
     const dateStr = format(day, "yyyy-MM-dd");
     const dayBooks = dayBookMap.get(dateStr);
     if (!dayBooks || dayBooks.length === 0) return null;
+
+    // Prioritize: completed books shown first, then the rest
+    const sorted = [...dayBooks].sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? -1 : 1;
+      return 0;
+    });
+
     return {
-      coverImage: dayBooks[0].coverImage,
-      count: dayBooks.length,
+      entries: sorted.slice(0, 3).map((e) => ({
+        coverImage: e.coverImage,
+        completed: e.completed,
+      })),
+      totalCount: dayBooks.length,
     };
   };
 
-  // Check if a day has any reading activity
+  // Check if a day has any activity
   const hasDayActivity = (day: Date): boolean => {
     const dateStr = format(day, "yyyy-MM-dd");
     return dayBookMap.has(dateStr) || dayNoteMap.has(dateStr);
@@ -199,11 +290,14 @@ export default function CalendarPage() {
     const dayStartMs = startOfDay(selectedDate).getTime();
     const dayEndMs = endOfDay(selectedDate).getTime();
 
-    const daySessions: DaySessionInfo[] = sessions
-      .filter((s) => s.startedAt >= dayStartMs && s.startedAt < dayEndMs)
-      .map((s) => {
-        const book = bookMap.get(s.bookId);
-        return {
+    // Aggregate by book: merge multiple sessions for the same book on the same day
+    const sessionMap = new Map<string, DaySessionInfo>();
+    for (const s of sessions) {
+      if (s.startedAt < dayStartMs || s.startedAt >= dayEndMs) continue;
+      const book = bookMap.get(s.bookId);
+      const existing = sessionMap.get(s.bookId);
+      if (!existing) {
+        sessionMap.set(s.bookId, {
           bookId: s.bookId,
           bookTitle: book?.title || "Unknown Book",
           bookAuthor: book?.author || "Unknown Author",
@@ -212,8 +306,15 @@ export default function CalendarPage() {
           duration: s.duration,
           startPage: s.startPage,
           endPage: s.endPage,
-        };
-      });
+        });
+      } else {
+        existing.pagesRead += s.pagesRead;
+        existing.duration += s.duration;
+        existing.startPage = Math.min(existing.startPage, s.startPage);
+        existing.endPage = Math.max(existing.endPage, s.endPage);
+      }
+    }
+    const daySessions: DaySessionInfo[] = Array.from(sessionMap.values());
 
     const dayHighlights: DayHighlightInfo[] = highlights
       .filter((h) => h.createdAt >= dayStartMs && h.createdAt < dayEndMs)
@@ -245,6 +346,40 @@ export default function CalendarPage() {
       .filter((r) => r.createdAt >= dayStartMs && r.createdAt < dayEndMs)
       .map((r) => r.text);
 
+    // Upload events: books that were added on this day
+    const uploadedBooks = books
+      .filter((b) => b.addedAt >= dayStartMs && b.addedAt < dayEndMs)
+      .map((b) => ({
+        bookId: b.id,
+        bookTitle: b.title,
+        bookAuthor: b.author,
+        coverImage: b.coverImage,
+      }));
+
+    // Completion events: books that were finished on this day
+    const completedBooks = books
+      .filter((b) => b.finishedAt && b.finishedAt >= dayStartMs && b.finishedAt < dayEndMs)
+      .map((b) => ({
+        bookId: b.id,
+        bookTitle: b.title,
+        bookAuthor: b.author,
+        coverImage: b.coverImage,
+      }));
+
+    // Bookmarks created on this day
+    const dayBookmarks: DayBookmarkInfo[] = bookmarks
+      .filter((bm) => bm.createdAt >= dayStartMs && bm.createdAt < dayEndMs)
+      .map((bm) => {
+        const book = bookMap.get(bm.bookId);
+        return {
+          id: bm.id,
+          bookTitle: book?.title || "Unknown Book",
+          pageNumber: bm.pageNumber,
+          label: bm.label,
+          color: bm.color,
+        };
+      });
+
     const totalTimeSpent = daySessions.reduce((sum, s) => sum + Math.round(s.duration / 60), 0);
     const totalPagesRead = daySessions.reduce((sum, s) => sum + s.pagesRead, 0);
 
@@ -255,8 +390,11 @@ export default function CalendarPage() {
       totalTimeSpent,
       totalPagesRead,
       reflections: dayReflections,
+      uploadedBooks,
+      completedBooks,
+      bookmarks: dayBookmarks,
     };
-  }, [selectedDate, sessions, highlights, notes, reflections, bookMap]);
+  }, [selectedDate, sessions, highlights, notes, reflections, bookMap, books, bookmarks]);
 
   const formatTimeSpent = (minutes: number): string => {
     if (minutes === 0) return "0m";
@@ -293,6 +431,11 @@ export default function CalendarPage() {
     orange: "#FF6D00",
     purple: "#7C4DFF",
   };
+
+  // Completion checkmark icon — uses lucide-react Check
+  const CheckIcon = ({ size = 8 }: { size?: number }) => (
+    <Check className="text-white" style={{ width: size, height: size }} strokeWidth={3} />
+  );
 
   return (
     <div className="flex flex-col h-full">
@@ -395,7 +538,7 @@ export default function CalendarPage() {
           <div className="grid grid-cols-7 gap-1">
             {/* Empty cells for offset */}
             {Array.from({ length: firstDayOffset }).map((_, i) => (
-              <div key={`empty-${i}`} className="min-h-[64px]" />
+              <div key={`empty-${i}`} className="min-h-[64px] sm:min-h-[76px]" />
             ))}
 
             {/* Day cells */}
@@ -409,7 +552,7 @@ export default function CalendarPage() {
                 <button
                   key={day.toISOString()}
                   className={cn(
-                    "min-h-[64px] rounded-xl flex flex-col items-center justify-center gap-1 text-xs transition-all relative overflow-hidden",
+                    "min-h-[64px] sm:min-h-[76px] rounded-xl flex flex-col items-center justify-start gap-0.5 text-xs transition-all relative overflow-hidden py-1.5 px-1",
                     "hover:scale-[1.03] active:scale-[0.97]",
                     today && !isSelected && "ring-2 ring-[#5D8E72]/50",
                     isSelected
@@ -440,44 +583,79 @@ export default function CalendarPage() {
                     {format(day, "d")}
                   </span>
 
-                  {/* Book cover thumbnail — prominent, aesthetic */}
-                  {bookCovers && bookCovers.coverImage && (
-                    <div className="relative z-10 flex items-center justify-center">
-                      <div
-                        className="rounded-md overflow-hidden shadow-sm"
-                        style={{
-                          width: "28px",
-                          height: "38px",
-                          boxShadow: "0 1px 3px rgba(0,0,0,0.15)",
-                        }}
-                      >
-                        <img
-                          src={bookCovers.coverImage}
-                          alt=""
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                          draggable={false}
-                          onError={(e) => {
-                            const el = e.target as HTMLImageElement;
-                            el.parentElement!.style.display = "none";
-                          }}
-                        />
+                  {/* Book cover thumbnails — stacked covers with visual richness */}
+                  {bookCovers && bookCovers.entries.length > 0 && (
+                    <div className="relative z-10 flex items-center justify-center mt-0.5">
+                      <div className="flex items-end" style={{ height: "30px" }}>
+                        {bookCovers.entries.map((entry, idx) => (
+                          <div
+                            key={idx}
+                            className="relative rounded-sm overflow-hidden shadow-sm flex-shrink-0 transition-transform hover:scale-110 hover:z-20"
+                            style={{
+                              width: "20px",
+                              height: "28px",
+                              marginLeft: idx > 0 ? "-7px" : "0",
+                              zIndex: bookCovers.entries.length - idx,
+                              boxShadow: "0 1px 3px rgba(0,0,0,0.15)",
+                            }}
+                          >
+                            {entry.coverImage ? (
+                              <>
+                                <img
+                                  src={entry.coverImage}
+                                  alt=""
+                                  className="w-full h-full object-cover"
+                                  loading="lazy"
+                                  draggable={false}
+                                  onError={(e) => {
+                                    const el = e.target as HTMLImageElement;
+                                    if (el.parentElement) el.parentElement.style.display = "none";
+                                  }}
+                                />
+                                {/* Completion badge — green checkmark */}
+                                {entry.completed && (
+                                  <div
+                                    className="absolute -top-0.5 -right-0.5 size-3.5 rounded-full flex items-center justify-center shadow-sm"
+                                    style={{
+                                      backgroundColor: "#22C55E",
+                                      boxShadow: "0 0 0 1px rgba(0,0,0,0.15)",
+                                    }}
+                                  >
+                                    <CheckIcon size={7} />
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <div
+                                className="w-full h-full flex items-center justify-center"
+                                style={{ backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }}
+                              >
+                                <BookOpen
+                                  className="size-2.5"
+                                  style={{ color: isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.15)" }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        ))}
+
+                        {/* "+N more" badge */}
+                        {bookCovers.totalCount > 3 && (
+                          <span
+                            className="ml-0.5 text-[8px] font-bold text-white rounded-full min-w-[14px] h-3.5 flex items-center justify-center leading-none px-1"
+                            style={{ backgroundColor: "#5D8E72" }}
+                          >
+                            +{bookCovers.totalCount - 3}
+                          </span>
+                        )}
                       </div>
-                      {bookCovers.count > 1 && (
-                        <span
-                          className="absolute -top-1.5 -right-2 text-[8px] font-bold text-white rounded-full min-w-[16px] h-4 flex items-center justify-center leading-none z-20 px-1"
-                          style={{ backgroundColor: "#5D8E72" }}
-                        >
-                          {bookCovers.count}
-                        </span>
-                      )}
                     </div>
                   )}
 
                   {/* Fallback: small green dot if no cover but has activity */}
-                  {hasActivity && (!bookCovers || !bookCovers.coverImage) && (
+                  {hasActivity && (!bookCovers || bookCovers.entries.length === 0) && (
                     <div
-                      className="w-2 h-2 rounded-full relative z-10"
+                      className="w-1.5 h-1.5 rounded-full relative z-10 mt-0.5"
                       style={{ backgroundColor: "#5D8E72", opacity: 0.6 }}
                     />
                   )}
@@ -538,8 +716,14 @@ export default function CalendarPage() {
                 {selectedDayDetail && (
                   <>
                     {/* Stats row */}
-                    {(selectedDayDetail.totalPagesRead > 0 || selectedDayDetail.totalTimeSpent > 0 || selectedDayDetail.highlights.length > 0 || selectedDayDetail.notes.length > 0) && (
-                      <div className="grid grid-cols-4 gap-2 mb-4">
+                    {(selectedDayDetail.totalPagesRead > 0 ||
+                      selectedDayDetail.totalTimeSpent > 0 ||
+                      selectedDayDetail.highlights.length > 0 ||
+                      selectedDayDetail.notes.length > 0 ||
+                      selectedDayDetail.uploadedBooks.length > 0 ||
+                      selectedDayDetail.completedBooks.length > 0 ||
+                      selectedDayDetail.bookmarks.length > 0) && (
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4">
                         {[
                           {
                             icon: BookOpen,
@@ -561,6 +745,16 @@ export default function CalendarPage() {
                             value: String(selectedDayDetail.highlights.length + selectedDayDetail.notes.length),
                             label: "Notes & Hl",
                           },
+                          {
+                            icon: Upload,
+                            value: String(selectedDayDetail.uploadedBooks.length),
+                            label: "Uploaded",
+                          },
+                          {
+                            icon: Trophy,
+                            value: String(selectedDayDetail.completedBooks.length),
+                            label: "Completed",
+                          },
                         ].map((stat) => (
                           <div
                             key={stat.label}
@@ -569,12 +763,124 @@ export default function CalendarPage() {
                               backgroundColor: isDark ? "rgba(123,175,142,0.08)" : "rgba(93,142,114,0.05)",
                             }}
                           >
-                            <stat.icon className="size-3" style={{ color: "#7BAF8E" }} />
+                            <stat.icon
+                              className="size-3"
+                              style={{
+                                color:
+                                  stat.label === "Completed"
+                                    ? "#22C55E"
+                                    : stat.label === "Uploaded"
+                                      ? "#3B82F6"
+                                      : "#7BAF8E",
+                              }}
+                            />
                             <p className="text-xs font-bold tabular-nums leading-tight">{stat.value}</p>
                             <p className="text-[9px] text-muted-foreground leading-tight">{stat.label}</p>
                           </div>
                         ))}
                       </div>
+                    )}
+
+                    {/* Completion Events */}
+                    {selectedDayDetail.completedBooks.length > 0 && (
+                      <>
+                        <Separator className="opacity-30 mb-3" />
+                        <div className="space-y-2 mb-3">
+                          <h4 className="text-[11px] font-bold text-muted-foreground/50 uppercase tracking-wider flex items-center gap-1.5">
+                            <span className="size-3.5 rounded-full bg-green-500 flex items-center justify-center">
+                              <CheckIcon size={7} />
+                            </span>
+                            Completed Books
+                          </h4>
+                          {selectedDayDetail.completedBooks.map((b) => (
+                            <motion.div
+                              key={b.bookId}
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="flex gap-3 p-3 rounded-xl transition-colors"
+                              style={{
+                                backgroundColor: isDark ? "rgba(34,197,94,0.08)" : "rgba(34,197,94,0.05)",
+                                border: `1px solid ${isDark ? "rgba(34,197,94,0.2)" : "rgba(34,197,94,0.15)"}`,
+                              }}
+                            >
+                              {b.coverImage ? (
+                                <div
+                                  className="shrink-0 rounded-lg overflow-hidden shadow-sm relative"
+                                  style={{ width: "36px", height: "48px" }}
+                                >
+                                  <img src={b.coverImage} alt="" className="w-full h-full object-cover" />
+                                  <div className="absolute inset-0 rounded-lg border-2 border-green-500/50 pointer-events-none" />
+                                  <div
+                                    className="absolute -top-1 -right-1 size-4 rounded-full bg-green-500 flex items-center justify-center shadow-sm"
+                                  >
+                                    <CheckIcon size={8} />
+                                  </div>
+                                </div>
+                              ) : (
+                                <div
+                                  className="shrink-0 w-9 h-12 rounded-lg flex items-center justify-center"
+                                  style={{ backgroundColor: isDark ? "rgba(34,197,94,0.1)" : "rgba(34,197,94,0.08)" }}
+                                >
+                                  <Check className="size-4" style={{ color: "#22C55E" }} />
+                                </div>
+                              )}
+                              <div className="flex-1 min-w-0 flex items-center">
+                                <div>
+                                  <p className="text-xs font-bold leading-tight truncate">{b.bookTitle}</p>
+                                  <p className="text-[10px] text-green-500/70 leading-tight">Finished! 🎉</p>
+                                </div>
+                              </div>
+                            </motion.div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    {/* Upload Events */}
+                    {selectedDayDetail.uploadedBooks.length > 0 && (
+                      <>
+                        <Separator className="opacity-30 mb-3" />
+                        <div className="space-y-2 mb-3">
+                          <h4 className="text-[11px] font-bold text-muted-foreground/50 uppercase tracking-wider flex items-center gap-1.5">
+                            <Upload className="size-3" style={{ color: "#3B82F6" }} />
+                            Uploaded Books
+                          </h4>
+                          {selectedDayDetail.uploadedBooks.map((b) => (
+                            <motion.div
+                              key={b.bookId}
+                              initial={{ opacity: 0, y: 4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="flex gap-3 p-3 rounded-xl transition-colors"
+                              style={{
+                                backgroundColor: isDark ? "rgba(59,130,246,0.06)" : "rgba(59,130,246,0.04)",
+                                border: `1px solid ${isDark ? "rgba(59,130,246,0.12)" : "rgba(59,130,246,0.08)"}`,
+                              }}
+                            >
+                              {b.coverImage ? (
+                                <div
+                                  className="shrink-0 rounded-lg overflow-hidden shadow-sm"
+                                  style={{ width: "36px", height: "48px" }}
+                                >
+                                  <img src={b.coverImage} alt="" className="w-full h-full object-cover" />
+                                </div>
+                              ) : (
+                                <div
+                                  className="shrink-0 w-9 h-12 rounded-lg flex items-center justify-center"
+                                  style={{ backgroundColor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }}
+                                >
+                                  <ImageOff className="size-3 text-muted-foreground/30" />
+                                </div>
+                              )}
+                              <div className="flex-1 min-w-0 flex items-center">
+                                <div>
+                                  <p className="text-xs font-bold leading-tight truncate">{b.bookTitle}</p>
+                                  <p className="text-[10px] text-muted-foreground leading-tight">{b.bookAuthor}</p>
+                                </div>
+                              </div>
+                            </motion.div>
+                          ))}
+                        </div>
+                      </>
                     )}
 
                     {/* Book Session Cards */}
@@ -654,6 +960,41 @@ export default function CalendarPage() {
                                 </div>
                               </div>
                             </motion.div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    {/* Bookmarks list */}
+                    {selectedDayDetail.bookmarks.length > 0 && (
+                      <>
+                        <Separator className="opacity-30 mb-3" />
+                        <div className="space-y-2 mb-1">
+                          <h4 className="text-[11px] font-bold text-muted-foreground/50 uppercase tracking-wider">
+                            Bookmarks ({selectedDayDetail.bookmarks.length})
+                          </h4>
+                          {selectedDayDetail.bookmarks.map((bm) => (
+                            <div
+                              key={bm.id}
+                              className="rounded-xl p-3 flex items-center gap-3"
+                              style={{
+                                backgroundColor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)",
+                                border: `1px solid ${isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)"}`,
+                              }}
+                            >
+                              <div
+                                className="size-3 rounded-sm shrink-0"
+                                style={{ backgroundColor: bm.color || "#eab308" }}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[11px] leading-tight font-medium">
+                                  {bm.label || `Page ${bm.pageNumber}`}
+                                </p>
+                                <p className="text-[9px] text-muted-foreground/40 mt-0.5 truncate">
+                                  {bm.bookTitle} · p.{bm.pageNumber}
+                                </p>
+                              </div>
+                            </div>
                           ))}
                         </div>
                       </>
@@ -747,7 +1088,10 @@ export default function CalendarPage() {
                     {!selectedDayDetail.sessions.length &&
                       !selectedDayDetail.highlights.length &&
                       !selectedDayDetail.notes.length &&
-                      !selectedDayDetail.reflections.length && (
+                      !selectedDayDetail.reflections.length &&
+                      !selectedDayDetail.uploadedBooks.length &&
+                      !selectedDayDetail.completedBooks.length &&
+                      !selectedDayDetail.bookmarks.length && (
                         <div className="text-center py-8">
                           <div
                             className="size-14 rounded-full flex items-center justify-center mx-auto mb-3"

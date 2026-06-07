@@ -1,48 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { memo, useEffect, useRef, useState, useMemo, useCallback } from "react";
 import type { Highlight, TextRect } from "@/lib/types";
-
-// ───────────────────────────────────────────────────────────────────
-// Highlight colors — mimics a real highlighter pen on paper.
-// Semi-transparent wash that covers text while keeping it readable.
-// No blend modes — just clean, bold, unmistakable color overlays.
-// ───────────────────────────────────────────────────────────────────
-const HIGHLIGHT_COLORS: Record<Highlight["color"], { bg: string }> = {
-  yellow:  { bg: "rgba(255, 230, 50, 0.42)" },
-  green:   { bg: "rgba(100, 220, 120, 0.38)" },
-  blue:    { bg: "rgba(80, 160, 240, 0.38)" },
-  pink:    { bg: "rgba(240, 100, 160, 0.38)" },
-  orange:  { bg: "rgba(255, 160, 40, 0.42)" },
-  purple:  { bg: "rgba(160, 120, 255, 0.38)" },
-};
-
-// ───────────────────────────────────────────────────────────────────
-// Underline colors — bold, saturated pen-ink tones.
-// Solid 2.5px lines that are impossible to miss.
-// ───────────────────────────────────────────────────────────────────
-const UNDERLINE_COLORS: Record<Highlight["color"], string> = {
-  yellow:  "#C8960A",
-  green:   "#1B8C3E",
-  blue:    "#1976D2",
-  pink:    "#C2185B",
-  orange:  "#E65100",
-  purple:  "#6A1B9A",
-};
+import HighlightLayer from "./HighlightLayer";
 
 interface TextItemData {
   str: string;
   transform: number[];
-  width: number;
-  height: number;
-  hasEOL?: boolean;
-}
-
-interface PositionedSpan {
-  str: string;
-  left: number;
-  top: number;
-  fontSize: number;
   width: number;
   height: number;
   hasEOL?: boolean;
@@ -55,12 +19,10 @@ interface TextLayerProps {
   rotation: number;
   highlights: Highlight[];
   onTextSelected: (text: string, rects: TextRect[]) => void;
+  focusHighlightId?: string | null;
 }
 
-/**
- * Multiply two PDF.js 2D transform matrices [a, b, c, d, e, f].
- */
-function combineTransform(m1: number[], m2: number[]): number[] {
+function combineTransforms(m1: number[], m2: number[]): number[] {
   return [
     m1[0] * m2[0] + m1[2] * m2[1],
     m1[1] * m2[0] + m1[3] * m2[1],
@@ -71,25 +33,35 @@ function combineTransform(m1: number[], m2: number[]): number[] {
   ];
 }
 
-export default function TextLayer({
+function TextLayerInner({
   pageNum,
   pdfDocRef,
   desiredWidth,
   rotation,
   highlights,
   onTextSelected,
+  focusHighlightId,
 }: TextLayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [textItems, setTextItems] = useState<TextItemData[]>([]);
-  const [viewportWidth, setViewportWidth] = useState(0);
-  const [viewportHeight, setViewportHeight] = useState(0);
-  const [vpTransform, setVpTransform] = useState<number[]>([]);
+  const renderId = useRef(0);
 
-  // Extract text items and compute viewport for this page
+  const [textItems, setTextItems] = useState<TextItemData[]>([]);
+  const [vpWidth, setVpWidth] = useState(0);
+  const [vpHeight, setVpHeight] = useState(0);
+  const [vpTransform, setVpTransform] = useState<number[]>([]);
+  const [flashId, setFlashId] = useState<string | null>(null);
+
+  // ─── Extract text items and viewport data ───
   useEffect(() => {
     const doc = pdfDocRef.current;
     if (!doc || desiredWidth <= 0) return;
     let cancelled = false;
+    ++renderId.current;
+
+    setTextItems([]);
+    setVpWidth(0);
+    setVpHeight(0);
+    setVpTransform([]);
 
     (async () => {
       try {
@@ -106,7 +78,9 @@ export default function TextLayer({
         if (cancelled) return;
 
         const items: TextItemData[] = textContent.items
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           .filter((item: any) => typeof item.str === "string" && item.str.length > 0)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           .map((item: any) => ({
             str: item.str,
             transform: item.transform as number[],
@@ -115,66 +89,65 @@ export default function TextLayer({
             hasEOL: item.hasEOL,
           }));
 
+        if (cancelled) return;
+
         setTextItems(items);
-        setViewportWidth(viewport.width);
-        setViewportHeight(viewport.height);
+        setVpWidth(viewport.width);
+        setVpHeight(viewport.height);
         setVpTransform(viewport.transform);
       } catch (err) {
-        console.debug(`TextLayer: Failed to extract text for page ${pageNum}`, err);
+        console.debug("TextLayer fetch error:", err);
       }
     })();
 
     return () => {
       cancelled = true;
       setTextItems([]);
+      setVpWidth(0);
+      setVpHeight(0);
       setVpTransform([]);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageNum, desiredWidth, rotation]);
 
-  // Compute positioned spans from text items + viewport transform
-  const positionedSpans = useMemo((): PositionedSpan[] => {
-    if (!textItems.length || !vpTransform.length) return [];
+  // Flash animation
+  useEffect(() => {
+    if (focusHighlightId && focusHighlightId !== flashId) {
+      setFlashId(focusHighlightId);
+      const timer = setTimeout(() => setFlashId(null), 1200);
+      return () => clearTimeout(timer);
+    }
+  }, [focusHighlightId, flashId]);
 
+  // Compute positioned spans
+  const positionedSpans = useMemo(() => {
+    if (!textItems.length || !vpTransform.length || vpWidth <= 0) {
+      return [];
+    }
     return textItems
       .map((item) => {
-        const tx = combineTransform(vpTransform, item.transform);
-        const fontSize = Math.hypot(tx[2], tx[3]);
-        const lineHeight = fontSize * 1.15;
-
+        const combined = combineTransforms(vpTransform, item.transform);
+        const left = combined[4];
+        const baseline = combined[5];
+        const fontSize = Math.hypot(combined[2], combined[3]);
+        const scaleX = vpTransform[0];
         return {
           str: item.str,
-          left: tx[4],
-          top: tx[5] - fontSize,
+          left,
+          top: baseline - fontSize,
           fontSize: Math.max(fontSize, 1),
-          width: item.width,
-          height: lineHeight,
+          width: item.width * scaleX,
           hasEOL: item.hasEOL,
         };
       })
-      .filter((s) => s.str.trim().length > 0);
-  }, [textItems, vpTransform]);
+      .filter((s) => s.str.length > 0);
+  }, [textItems, vpTransform, vpWidth]);
 
-  // Handle text selection (mouseup)
-  const handleMouseUp = useCallback(() => {
-    setTimeout(() => {
-      processSelection();
-    }, 10);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewportWidth, viewportHeight]);
-
-  // Handle text selection (touchend)
-  const handleTouchEnd = useCallback(() => {
-    setTimeout(() => {
-      processSelection();
-    }, 300);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewportWidth, viewportHeight]);
-
+  // ─── Process text selection ───
   const processSelection = useCallback(() => {
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed || !containerRef.current) return;
-    if (viewportWidth <= 0 || viewportHeight <= 0) return;
+    if (vpWidth <= 0 || vpHeight <= 0) return;
 
     const text = selection.toString().trim();
     if (!text) return;
@@ -186,48 +159,88 @@ export default function TextLayer({
     if (clientRects.length === 0) return;
 
     const rects: TextRect[] = clientRects.map((r) => ({
-      x: (r.left - containerRect.left) / viewportWidth,
-      y: (r.top - containerRect.top) / viewportHeight,
-      width: r.width / viewportWidth,
-      height: r.height / viewportHeight,
+      x: (r.left - containerRect.left) / vpWidth,
+      y: (r.top - containerRect.top) / vpHeight,
+      width: r.width / vpWidth,
+      height: r.height / vpHeight,
     }));
 
     onTextSelected(text, rects);
-  }, [viewportWidth, viewportHeight, onTextSelected]);
+  }, [vpWidth, vpHeight, onTextSelected]);
 
-  // Don't render if no viewport data
-  if (!vpTransform.length || viewportWidth <= 0 || viewportHeight <= 0) {
+  const lastSelectionRef = useRef("");
+  const lastCallRef = useRef(0);
+
+  const debouncedProcessSelection = useCallback(() => {
+    const now = Date.now();
+    const currentText = window.getSelection()?.toString()?.trim() || "";
+    if (currentText === lastSelectionRef.current && now - lastCallRef.current < 500) return;
+    lastSelectionRef.current = currentText;
+    lastCallRef.current = now;
+    processSelection();
+  }, [processSelection]);
+
+  const handleMouseUp = useCallback(() => {
+    setTimeout(debouncedProcessSelection, 30);
+  }, [debouncedProcessSelection]);
+
+  const handleTouchEnd = useCallback(() => {
+    setTimeout(debouncedProcessSelection, 400);
+  }, [debouncedProcessSelection]);
+
+  useEffect(() => {
+    const handler = () => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.toString().trim()) return;
+      const container = containerRef.current;
+      if (container && container.contains(sel.anchorNode)) {
+        debouncedProcessSelection();
+      }
+    };
+    document.addEventListener("selectionchange", handler);
+    return () => document.removeEventListener("selectionchange", handler);
+  }, [debouncedProcessSelection]);
+
+  // ─── Don't render anything until we have data ───
+  if (vpWidth <= 0 || vpHeight <= 0) {
     return null;
   }
 
   return (
     <div
       ref={containerRef}
-      className="absolute inset-0 overflow-hidden"
+      className="absolute overflow-hidden"
       style={{
+        left: 0,
+        top: 0,
         userSelect: "text",
         touchAction: "manipulation",
         zIndex: 1,
+        width: `${vpWidth}px`,
+        height: `${vpHeight}px`,
       }}
       onMouseUp={handleMouseUp}
       onTouchEnd={handleTouchEnd}
     >
-      {/* ═══════════════════════════════════════════════════════
-          Invisible but selectable text spans
-          Positioned to match canvas text exactly so the user
-          can select text naturally with mouse/touch.
-          ═══════════════════════════════════════════════════════ */}
+      {/* ─── Highlight overlay — sits beneath text spans ─── */}
+      <HighlightLayer
+        highlights={highlights}
+        vpWidth={vpWidth}
+        vpHeight={vpHeight}
+        flashId={flashId}
+      />
+
+      {/* ─── Invisible text spans for selection — sit above highlight for clean click-through ─── */}
       <div
         className="absolute"
         style={{
           left: 0,
           top: 0,
-          width: `${viewportWidth}px`,
-          height: `${viewportHeight}px`,
+          width: `${vpWidth}px`,
+          height: `${vpHeight}px`,
           lineHeight: 1,
-          textSizeAdjust: "none",
-          background: "transparent",
-          opacity: 1,
+          color: "transparent",
+          WebkitTextFillColor: "transparent",
         }}
         aria-hidden="true"
       >
@@ -241,13 +254,11 @@ export default function TextLayer({
               fontSize: `${span.fontSize}px`,
               fontFamily: "sans-serif",
               color: "transparent",
+              WebkitTextFillColor: "transparent",
               whiteSpace: "pre",
-              lineHeight: `${span.fontSize * 1.15}px`,
-              transformOrigin: "0% 0%",
+              lineHeight: `${span.fontSize * 1.2}px`,
               pointerEvents: "auto",
               userSelect: "text",
-              display: "block",
-              height: `${span.height}px`,
               overflow: "hidden",
               textRendering: "geometricPrecision",
             }}
@@ -256,74 +267,17 @@ export default function TextLayer({
           </span>
         ))}
       </div>
-
-      {/* ═══════════════════════════════════════════════════════
-          Highlight & underline overlay layer
-          Clean semi-transparent overlays — NO blend modes.
-          This is how real highlighter pens look on paper:
-          a translucent color wash that sits on top of the text,
-          keeping the text visible underneath.
-          ═══════════════════════════════════════════════════════ */}
-      <div
-        className="absolute inset-0 pointer-events-none overflow-hidden"
-      >
-        {highlights.map((hl) => {
-          if (!hl.rects?.length) return null;
-          const isUnderline = hl.style === "underline";
-
-          return (
-            <div key={hl.id}>
-              {hl.rects.map((rect, ri) => {
-                // ─── UNDERLINE STYLE ───
-                // A bold line beneath the text baseline.
-                if (isUnderline) {
-                  const lineWidth = rect.width > 0 ? rect.width : 0.02;
-                  const yPos = (rect.y + rect.height) * 100;
-
-                  return (
-                    <div
-                      key={ri}
-                      className="absolute"
-                      style={{
-                        left: `${rect.x * 100}%`,
-                        top: `${yPos - 0.3}%`,
-                        width: `${lineWidth * 100}%`,
-                        height: "2.5px",
-                        backgroundColor: UNDERLINE_COLORS[hl.color],
-                        opacity: 1,
-                        borderRadius: "1px",
-                      }}
-                    />
-                  );
-                }
-
-                // ─── HIGHLIGHT STYLE ───
-                // Semi-transparent colored rectangle extending
-                // slightly beyond text vertically — exactly like
-                // a real highlighter pen stroke on paper.
-                const padY = 0.20;
-                const adjustedTop = Math.max(0, rect.y - padY * rect.height);
-                const adjustedHeight = rect.height + 2 * padY * rect.height;
-
-                return (
-                  <div
-                    key={ri}
-                    className="absolute"
-                    style={{
-                      left: `${rect.x * 100}%`,
-                      top: `${adjustedTop * 100}%`,
-                      width: `${rect.width * 100}%`,
-                      height: `${adjustedHeight * 100}%`,
-                      backgroundColor: HIGHLIGHT_COLORS[hl.color].bg,
-                      borderRadius: "1px",
-                    }}
-                  />
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }
+
+export default memo(TextLayerInner, (prev, next) => {
+  return (
+    prev.pageNum === next.pageNum &&
+    prev.desiredWidth === next.desiredWidth &&
+    prev.rotation === next.rotation &&
+    prev.focusHighlightId === next.focusHighlightId &&
+    prev.highlights === next.highlights &&
+    prev.onTextSelected === next.onTextSelected
+  );
+});

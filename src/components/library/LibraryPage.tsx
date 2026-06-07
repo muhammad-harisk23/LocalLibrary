@@ -134,7 +134,7 @@ function BookCard({
     >
       <div
         className={cn(
-          "card-lith card-hover cursor-pointer overflow-hidden group",
+          "card-lith-interactive overflow-hidden group",
           variant === "row"
             ? "min-w-[160px] w-[160px] sm:min-w-[180px] sm:w-[180px] md:min-w-[200px] md:w-[200px]"
             : ""
@@ -144,11 +144,15 @@ function BookCard({
         {/* Cover */}
         <div className="w-full aspect-[2/3] bg-secondary relative overflow-hidden">
           {book.coverImage ? (
-            <img
-              src={book.coverImage}
-              alt={book.title}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-            />
+            <>
+              <img
+                src={book.coverImage}
+                alt={book.title}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+              />
+              {/* Subtle inset shadow for depth */}
+              <div className="absolute inset-0 shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)] pointer-events-none" />
+            </>
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-2">
               <FileText className="size-8 text-muted-foreground/50" />
@@ -274,20 +278,20 @@ function CategoryRow({
       className="space-y-3"
     >
       {/* Section Header */}
-      <div className="flex items-center justify-between px-1">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-center justify-between px-0 flex-wrap gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
           <span className="flex items-center justify-center text-foreground">
             {category.icon}
           </span>
-          <h2 className="text-base font-semibold tracking-tight">{category.title}</h2>
-          <span className="pill pill-orange tabular-nums">{books.length}</span>
+          <h2 className="text-sm sm:text-base font-semibold tracking-tight">{category.title}</h2>
+          <span className="pill pill-orange tabular-nums text-[11px] sm:text-xs">{books.length}</span>
         </div>
         <button
           onClick={onSeeAll}
-          className="text-xs font-semibold text-foreground hover:text-foreground/60 transition-colors gap-1 h-8 px-2 inline-flex items-center"
+          className="text-[11px] sm:text-xs font-semibold text-foreground hover:text-foreground/60 transition-colors gap-1 h-7 sm:h-8 px-2 sm:px-3 inline-flex items-center rounded-lg hover:bg-muted/50"
         >
-          See All
-          <ChevronRight className="size-3.5" />
+          <span className="hidden xs:inline">See All</span>
+          <ChevronRight className="size-3" />
         </button>
       </div>
 
@@ -329,7 +333,7 @@ function CategoryRow({
         <div
           ref={scrollRef}
           onScroll={updateScrollState}
-          className="flex gap-4 overflow-x-auto scrollbar-none pb-2 scroll-smooth"
+          className="flex gap-3 sm:gap-4 overflow-x-auto scrollbar-none pb-2 scroll-smooth"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {books.map((book, i) => (
@@ -377,22 +381,23 @@ function FullGridView({
       className="space-y-4"
     >
       {/* Header with back button */}
-      <div className="flex items-center gap-3 px-1">
+      <div className="flex items-center gap-2 sm:gap-3 px-0">
         <button
           onClick={onBack}
-          className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1"
+          className="text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1"
         >
           <ArrowLeft className="size-4" />
-          Back to Library
+          <span className="hidden xs:inline">Back to Library</span>
+          <span className="inline xs:hidden">Back</span>
         </button>
       </div>
 
-      <div className="flex items-center gap-2.5 px-1">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 px-0 flex-wrap">
         <span className="flex items-center justify-center text-foreground">
           {category.icon}
         </span>
-        <h2 className="text-base font-semibold tracking-tight">{category.title}</h2>
-        <span className="pill pill-orange tabular-nums">{books.length}</span>
+        <h2 className="text-sm sm:text-base font-semibold tracking-tight">{category.title}</h2>
+        <span className="pill pill-orange tabular-nums text-[11px] sm:text-xs">{books.length}</span>
       </div>
 
       {/* Grid */}
@@ -402,7 +407,7 @@ function FullGridView({
           <p className="text-sm text-muted-foreground">{category.emptyMessage}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3 md:gap-4">
           {books.map((book, i) => (
             <BookCard
               key={book.id}
@@ -445,36 +450,45 @@ function ReadingDebtBar({
       initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: 0.1 }}
-      className="flex items-center gap-1.5 flex-wrap px-1"
+      className="flex items-center gap-1.5 flex-wrap px-0"
     >
       {reading > 0 && (
-        <span className="pill pill-orange tabular-nums">
+        <span className="pill pill-orange tabular-nums text-[11px] sm:text-xs">
           <BookOpen className="size-3" />
-          Reading {reading}
+          <span className="hidden xs:inline">Reading</span>
+          <span className="inline xs:hidden">R</span>
+          <span>{reading}</span>
         </span>
       )}
       {upNext > 0 && (
-        <span className="pill pill-blue tabular-nums">
+        <span className="pill pill-blue tabular-nums text-[11px] sm:text-xs">
           <Sparkles className="size-3" />
-          Up Next {upNext}
+          <span className="hidden xs:inline">Up Next</span>
+          <span className="inline xs:hidden">N</span>
+          <span>{upNext}</span>
         </span>
       )}
       {completed > 0 && (
-        <span className="pill pill-green tabular-nums">
+        <span className="pill pill-green tabular-nums text-[11px] sm:text-xs">
           <CheckCircle2 className="size-3" />
-          Completed {completed}
+          <span className="hidden xs:inline">Completed</span>
+          <span className="inline xs:hidden">C</span>
+          <span>{completed}</span>
         </span>
       )}
       {archived > 0 && (
-        <span className="pill tabular-nums bg-secondary text-muted-foreground">
+        <span className="pill tabular-nums bg-secondary text-muted-foreground text-[11px] sm:text-xs">
           <Archive className="size-3" />
-          Archived {archived}
+          <span className="hidden xs:inline">Archived</span>
+          <span className="inline xs:hidden">A</span>
+          <span>{archived}</span>
         </span>
       )}
       {debt > 0 && (
-        <span className="pill pill-orange tabular-nums">
+        <span className="pill pill-orange tabular-nums text-[11px] sm:text-xs">
           <Wind className="size-3" />
-          {debt} unread
+          <span className="hidden xs:inline">{debt} unread</span>
+          <span className="inline xs:hidden">{debt}</span>
         </span>
       )}
     </motion.div>
@@ -511,19 +525,19 @@ function GraveyardSection({
       <div className="h-px bg-border mx-1" />
 
       {/* Wrapper */}
-      <div className="card-lith p-5 space-y-4">
+      <div className="card-lith p-3 sm:p-5 space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Skull className="size-4 text-muted-foreground" />
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold tracking-tight text-muted-foreground">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-2.5 flex-col sm:flex-row">
+            <Skull className="size-4 text-muted-foreground shrink-0" />
+            <div className="flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm sm:text-base font-semibold tracking-tight text-muted-foreground">
                   PDF Graveyard
                 </h2>
-                <span className="pill pill-orange tabular-nums">{books.length} books</span>
+                <span className="pill pill-orange tabular-nums text-[11px] sm:text-xs">{books.length} <span className="hidden xs:inline">books</span></span>
               </div>
-              <p className="text-[11px] text-muted-foreground/70 mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground/70 mt-0.5">
                 Not opened for 90+ days
               </p>
             </div>
@@ -533,16 +547,17 @@ function GraveyardSection({
             variant="outline"
             size="sm"
             onClick={onCleanAll}
-            className="text-xs font-medium h-8 px-3 rounded-xl text-foreground border-border hover:bg-muted"
+            className="text-[11px] sm:text-xs font-medium h-8 px-2 sm:px-3 rounded-xl text-foreground border-border hover:bg-muted whitespace-nowrap"
           >
-            <Archive className="size-3 mr-1.5" />
-            Archive All
+            <Archive className="size-3 mr-1" />
+            <span className="hidden xs:inline">Archive All</span>
+            <span className="inline xs:hidden">Archive</span>
           </Button>
         </div>
 
         {/* Horizontal scroll of dead PDFs */}
         <div
-          className="flex gap-3 overflow-x-auto pb-1"
+          className="flex gap-2 sm:gap-3 overflow-x-auto pb-1"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {books.map((book, i) => {
@@ -553,12 +568,12 @@ function GraveyardSection({
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.3, delay: i * 0.06 }}
-                className="min-w-[220px] w-[220px] shrink-0"
+                className="min-w-[180px] sm:min-w-[220px] w-[180px] sm:w-[220px] shrink-0"
               >
-                <div className="card-lith p-3 space-y-2.5 transition-colors hover:bg-secondary">
+                <div className="card-lith p-2.5 sm:p-3 space-y-2.5 transition-colors hover:bg-secondary">
                   {/* Book info */}
-                  <div className="flex items-start gap-3">
-                    <div className="size-10 rounded-xl overflow-hidden bg-secondary shrink-0">
+                  <div className="flex items-start gap-2.5 sm:gap-3">
+                    <div className="size-8 sm:size-10 rounded-xl overflow-hidden bg-secondary shrink-0">
                       {book.coverImage ? (
                         <img
                           src={book.coverImage}
@@ -567,52 +582,53 @@ function GraveyardSection({
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <FileText className="size-4 text-muted-foreground/50" />
+                          <FileText className="size-3 sm:size-4 text-muted-foreground/50" />
                         </div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-medium truncate leading-tight text-muted-foreground">
+                      <p className="text-[11px] sm:text-[12px] font-medium truncate leading-tight text-muted-foreground">
                         {book.title}
                       </p>
-                      <p className="text-[11px] text-muted-foreground/60 truncate">{book.author}</p>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground/60 truncate">{book.author}</p>
                     </div>
                   </div>
 
                   {/* Days counter */}
                   <div className="flex items-center gap-1.5">
-                    <Clock className="size-3 text-muted-foreground/40" />
-                    <span className="text-[11px] font-medium text-muted-foreground/60 tabular-nums">
-                      {daysAgo} days ago
+                    <Clock className="size-3 text-muted-foreground/40 shrink-0" />
+                    <span className="text-[10px] sm:text-[11px] font-medium text-muted-foreground/60 tabular-nums">
+                      {daysAgo}d
                     </span>
                   </div>
 
                   {/* Action buttons */}
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-1">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => onRevive(book.id)}
-                      className="flex-1 text-[11px] font-medium h-7 px-2 gap-1 rounded-lg text-[#7BAF8E] border-[#7BAF8E]/30 hover:bg-[#7BAF8E]/10"
+                      className="flex-1 text-[10px] sm:text-[11px] font-medium h-6 sm:h-7 px-2 gap-1 rounded-lg text-[#7BAF8E] border-[#7BAF8E]/30 hover:bg-[#7BAF8E]/10"
                     >
-                      <Heart className="size-3" />
-                      Revive
+                      <Heart className="size-2.5 sm:size-3" />
+                      <span className="hidden xs:inline">Revive</span>
+                      <span className="inline xs:hidden">R</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => onArchive(book.id, book.title)}
-                      className="text-[11px] h-7 w-7 p-0 rounded-lg text-foreground border-border hover:bg-muted"
+                      className="text-[10px] h-6 sm:h-7 w-6 sm:w-7 p-0 rounded-lg text-foreground border-border hover:bg-muted"
                     >
-                      <Archive className="size-3" />
+                      <Archive className="size-2.5 sm:size-3" />
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => onDelete(book.id, book.title)}
-                      className="text-[11px] h-7 w-7 p-0 rounded-lg text-destructive/60 border-destructive/20 hover:bg-destructive/5 hover:text-destructive"
+                      className="text-[10px] h-6 sm:h-7 w-6 sm:w-7 p-0 rounded-lg text-destructive/60 border-destructive/20 hover:bg-destructive/5 hover:text-destructive"
                     >
-                      <Trash2 className="size-3" />
+                      <Trash2 className="size-2.5 sm:size-3" />
                     </Button>
                   </div>
                 </div>
@@ -709,42 +725,46 @@ export default function LibraryPage() {
     filteredArchived.length;
 
   return (
-    <div className="p-5 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-5 md:p-8 lg:p-10 max-w-7xl mx-auto space-y-4 sm:space-y-6">
       {/* --- Header --- */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-[24px] font-bold tracking-tight">Library</h1>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Library</h1>
         <Button
           onClick={() => setUploadOpen(true)}
-          className="bg-[#7BAF8E] text-white rounded-xl h-10 font-medium text-sm hover:bg-[#5D8F72] transition-opacity"
+          className="bg-[#7BAF8E] text-white rounded-xl h-9 sm:h-10 font-medium text-xs sm:text-sm hover:bg-[#5D8F72] transition-opacity whitespace-nowrap"
         >
-          <Plus className="size-4 mr-1.5" />
-          Add Book
+          <Plus className="size-4 mr-1" />
+          <span className="hidden xs:inline">Add Book</span>
+          <span className="inline xs:hidden">Add</span>
         </Button>
       </div>
 
       {/* --- Reading Debt Quick Bar --- */}
-      <ReadingDebtBar
-        reading={readingNow.length}
-        upNext={upNext.length}
-        completed={completed.length}
-        archived={archived.length}
-        debt={readingDebt.debt}
-      />
+      <div className="-mx-4 sm:-mx-5 md:-mx-8 lg:-mx-10 px-4 sm:px-5 md:px-8 lg:px-10">
+        <ReadingDebtBar
+          reading={readingNow.length}
+          upNext={upNext.length}
+          completed={completed.length}
+          archived={archived.length}
+          debt={readingDebt.debt}
+        />
+      </div>
 
       {/* --- Search + Filter Pills + View Toggle --- */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col gap-3">
         {/* Search bar (search-lith class) */}
-        <div className="relative flex-1 search-lith">
+        <div className="relative w-full search-lith">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             placeholder="Search by title or author..."
             value={librarySearch}
             onChange={(e) => setLibrarySearch(e.target.value)}
-            className="pl-10 h-10 rounded-[12px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="pl-10 h-9 sm:h-10 rounded-[12px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm"
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Filter Pills and View Toggle — Stack on mobile, Row on sm+ */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
           {/* Filter Pills — active = brand-gradient, inactive = transparent */}
           <div className="flex items-center gap-1.5 flex-wrap">
             {FILTERS.map((f) => (
@@ -755,7 +775,7 @@ export default function LibraryPage() {
                   setExpandedCategory(null);
                 }}
                 className={cn(
-                  "text-xs font-medium rounded-full px-3.5 h-8 transition-all duration-200",
+                  "text-xs font-medium rounded-full px-3 sm:px-3.5 h-8 transition-all duration-200 whitespace-nowrap",
                   libraryFilter === f.value
                     ? "bg-[#7BAF8E] text-white shadow-sm"
                     : "text-muted-foreground hover:bg-muted transition-colors"
@@ -767,26 +787,28 @@ export default function LibraryPage() {
           </div>
 
           {/* View Toggle */}
-          <div className="flex bg-muted/60 rounded-xl p-0.5">
+          <div className="flex ml-auto sm:ml-0 bg-muted/60 rounded-xl p-0.5 shrink-0">
             <button
               onClick={() => setLibraryView("grid")}
               className={cn(
-                "p-2 rounded-lg transition-all duration-150",
+                "p-1.5 sm:p-2 rounded-lg transition-all duration-150",
                 libraryView === "grid"
                   ? "bg-card shadow-sm text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
+              title="Grid view"
             >
               <Grid3X3 className="size-3.5" />
             </button>
             <button
               onClick={() => setLibraryView("list")}
               className={cn(
-                "p-2 rounded-lg transition-all duration-150",
+                "p-1.5 sm:p-2 rounded-lg transition-all duration-150",
                 libraryView === "list"
                   ? "bg-card shadow-sm text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
+              title="List view"
             >
               <List className="size-3.5" />
             </button>

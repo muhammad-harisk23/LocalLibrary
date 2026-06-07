@@ -18,6 +18,7 @@ import {
   Loader2,
   BookMarked,
   Calendar,
+  MoreHorizontal,
 } from "lucide-react";
 import HomePage from "@/components/home/HomePage";
 import LibraryPage from "@/components/library/LibraryPage";
@@ -29,6 +30,17 @@ import VaultPage from "@/components/vault/VaultPage";
 import TimelinePage from "@/components/timeline/TimelinePage";
 import CalendarPage from "@/components/calendar/CalendarPage";
 import ReflectionModal from "@/components/memory/ReflectionModal";
+import Footer from "@/components/shared/Footer";
+import AboutPage from "@/components/info/AboutPage";
+import PrivacyPage from "@/components/info/PrivacyPage";
+import TermsPage from "@/components/info/TermsPage";
+import ContactPage from "@/components/info/ContactPage";
+import SecurityPage from "@/components/info/SecurityPage";
+import DataOwnershipPage from "@/components/info/DataOwnershipPage";
+import FAQPage from "@/components/info/FAQPage";
+import ChangelogPage from "@/components/info/ChangelogPage";
+import OpenSourcePage from "@/components/info/OpenSourcePage";
+import SupportPage from "@/components/info/SupportPage";
 
 // ─── Navigation Config ─────────────────────────────────────────────
 interface NavItem {
@@ -50,8 +62,15 @@ const DESKTOP_NAV_ITEMS: NavItem[] = [
 const MOBILE_TAB_ITEMS: NavItem[] = [
   { id: "home", label: "Home", icon: Home },
   { id: "library", label: "Library", icon: Library },
+  { id: "vault", label: "Vault", icon: BookMarked },
   { id: "dashboard", label: "Dashboard", icon: BarChart3 },
   { id: "settings", label: "Settings", icon: Settings },
+];
+
+// Additional pages accessible via More menu on mobile
+const MOBILE_MORE_ITEMS: NavItem[] = [
+  { id: "timeline", label: "Timeline", icon: TrendingUp },
+  { id: "calendar", label: "Calendar", icon: Calendar },
 ];
 
 // ─── Page transition variants ──────────────────────────────────────
@@ -72,6 +91,7 @@ export default function AppShell() {
 
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
@@ -140,6 +160,16 @@ export default function AppShell() {
           {currentPage === "dashboard" && <DashboardPage />}
           {currentPage === "statistics" && <StatisticsPage />}
           {currentPage === "settings" && <SettingsPage />}
+          {currentPage === "about" && <AboutPage />}
+          {currentPage === "privacy" && <PrivacyPage />}
+          {currentPage === "terms" && <TermsPage />}
+          {currentPage === "contact" && <ContactPage />}
+          {currentPage === "security" && <SecurityPage />}
+          {currentPage === "data-ownership" && <DataOwnershipPage />}
+          {currentPage === "faq" && <FAQPage />}
+          {currentPage === "changelog" && <ChangelogPage />}
+          {currentPage === "open-source" && <OpenSourcePage />}
+          {currentPage === "support" && <SupportPage />}
         </motion.div>
       </AnimatePresence>
     );
@@ -150,51 +180,61 @@ export default function AppShell() {
       {/* ═══════════════════════════════════════════════════════════
           DESKTOP SIDEBAR — Narrow icon-only
           ═══════════════════════════════════════════════════════════ */}
-      <aside className="hidden lg:flex flex-col w-[56px] min-h-screen bg-sidebar border-r border-border shrink-0 sticky top-0 h-screen overflow-y-auto items-center py-4">
+      <aside className="hidden lg:flex flex-col w-[56px] min-h-screen bg-sidebar border-r border-border shrink-0 sticky top-0 h-screen overflow-y-auto items-center py-3">
         {/* ── Logo icon ── */}
-        <div className="w-9 h-9 rounded-xl bg-[#7BAF8E] flex items-center justify-center mb-6">
+        <div className="relative w-9 h-9 rounded-xl bg-[#7BAF8E] flex items-center justify-center mb-5 shadow-sm shadow-[#7BAF8E]/15">
           <BookOpen className="size-[18px] text-white" />
         </div>
 
         {/* ── Navigation icons ── */}
-        <nav className="flex-1 flex flex-col items-center gap-1">
+        <nav className="flex-1 flex flex-col items-center gap-0.5">
           {DESKTOP_NAV_ITEMS.map((item) => {
             const isActive = currentPage === item.id;
             const Icon = item.icon;
             return (
-              <button
-                key={item.id}
-                onClick={() => handleNav(item.id)}
-                title={item.label}
-                className={cn(
-                  "w-10 h-10 flex items-center justify-center rounded-lg transition-colors duration-150",
-                  isActive
-                    ? "bg-secondary text-[#7BAF8E]"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+              <div key={item.id} className="relative flex items-center">
+                {/* Active accent bar */}
+                {isActive && (
+                  <motion.div
+                    layoutId="sidebar-active"
+                    className="absolute -left-3 w-[3px] h-5 rounded-r-full"
+                    style={{ backgroundColor: "#7BAF8E" }}
+                    transition={{ type: "spring", damping: 20, stiffness: 300 }}
+                  />
                 )}
-              >
-                <Icon className="size-[18px]" />
-              </button>
+                <button
+                  onClick={() => handleNav(item.id)}
+                  title={item.label}
+                  className={cn(
+                    "w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-150",
+                    isActive
+                      ? "bg-secondary text-[#7BAF8E]"
+                      : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                  )}
+                >
+                  <Icon className="size-[18px]" />
+                </button>
+              </div>
             );
           })}
         </nav>
 
         {/* ── Bottom stats ── */}
-        <div className="flex flex-col items-center gap-1 mb-4">
+        <div className="flex flex-col items-center gap-1.5 mb-3">
           <div className="text-center">
-            <p className="text-[14px] font-bold text-foreground leading-none">
+            <p className="text-[14px] font-bold text-foreground leading-none tabular-nums">
               {books.length}
             </p>
-            <p className="text-[8px] text-muted-foreground font-medium mt-0.5">
+            <p className="text-[7px] text-muted-foreground font-medium mt-0.5 uppercase tracking-wider">
               Books
             </p>
           </div>
-          <div className="w-6 h-px bg-border" />
+          <div className="w-5 h-px bg-border/60" />
           <div className="text-center">
-            <p className="text-[14px] font-bold text-[#7BAF8E] leading-none">
+            <p className="text-[14px] font-bold leading-none tabular-nums" style={{ color: "#7BAF8E" }}>
               {streak.currentStreak}
             </p>
-            <p className="text-[8px] text-muted-foreground font-medium mt-0.5">
+            <p className="text-[7px] text-muted-foreground font-medium mt-0.5 uppercase tracking-wider">
               Streak
             </p>
           </div>
@@ -204,7 +244,7 @@ export default function AppShell() {
         <button
           onClick={toggleTheme}
           title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          className="w-10 h-10 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors duration-150"
+          className="w-10 h-10 flex items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary/60 hover:text-foreground transition-all duration-150"
         >
           {mounted && (
             isDark ? (
@@ -220,8 +260,8 @@ export default function AppShell() {
           MOBILE LAYOUT (<1024px)
           ═══════════════════════════════════════════════════════════ */}
 
-      {/* ── Mobile Top Header ── */}
-      <header className="lg:hidden sticky top-0 z-40 bg-background border-b border-border">
+      {/* ── Mobile Top Header — safe-area-inset-top for iPhones ── */}
+      <header className="lg:hidden sticky top-0 z-40 bg-background border-b border-border" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <div className="flex items-center justify-between px-4 h-[48px]">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-[#7BAF8E] flex items-center justify-center">
@@ -231,7 +271,43 @@ export default function AppShell() {
               Reading OS
             </span>
           </div>
-          <div className="flex items-center">
+          <div className="flex items-center gap-1">
+            {/* More Menu for additional pages */}
+            <div className="relative">
+              <button
+                onClick={() => setShowMoreMenu(!showMoreMenu)}
+                className="size-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                aria-label="More pages"
+                aria-expanded={showMoreMenu}
+              >
+                <MoreHorizontal className="size-4" />
+              </button>
+              <AnimatePresence>
+                {showMoreMenu && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 top-full mt-1 bg-card border border-border rounded-lg shadow-xl z-50 min-w-[140px] py-1"
+                  >
+                    {MOBILE_MORE_ITEMS.map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => {
+                          handleNav(item.id);
+                          setShowMoreMenu(false);
+                        }}
+                        className="w-full px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-muted transition-colors flex items-center gap-2"
+                      >
+                        <item.icon className="size-4" />
+                        {item.label}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
             {mounted && (
               <button
                 onClick={toggleTheme}
@@ -252,13 +328,15 @@ export default function AppShell() {
       {/* ── Main Content (shared) ── */}
       <main className="flex-1 min-w-0 pb-20 lg:pb-0">
         {renderPage()}
+        {/* Show footer on info/legal pages */}
+        {["about","privacy","terms","contact","security","data-ownership","faq","changelog","open-source","support"].includes(currentPage) && <Footer />}
       </main>
 
       {/* ═══════════════════════════════════════════════════════════
           MOBILE BOTTOM TAB BAR (<1024px)
           ═══════════════════════════════════════════════════════════ */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-sidebar border-t border-border">
-        <div className="flex items-center justify-around h-[56px] px-2 pb-[env(safe-area-inset-bottom)]">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-sidebar border-t border-border" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+        <div className="flex items-center justify-around h-[56px] px-1 sm:px-2">
           {MOBILE_TAB_ITEMS.map((item) => {
             const isActive = currentPage === item.id;
             const Icon = item.icon;
@@ -266,7 +344,7 @@ export default function AppShell() {
               <button
                 key={item.id}
                 onClick={() => handleNav(item.id)}
-                className="flex flex-col items-center gap-0.5 py-1 px-4 min-w-[56px] transition-colors duration-150"
+                className="flex flex-col items-center gap-0.5 py-1 px-2 sm:px-3 min-w-[48px] sm:min-w-[56px] transition-colors duration-150"
               >
                 <Icon
                   className={cn(

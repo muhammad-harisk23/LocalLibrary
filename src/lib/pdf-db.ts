@@ -1,5 +1,5 @@
 import { openDB, type IDBPDatabase } from "idb";
-import type { Book, ReadingSession, ReadingGoal, DailyStats, AppSettings, Bookmark, Highlight, Note, Reflection } from "./types";
+import type { Book, ReadingSession, ReadingGoal, DailyStats, Bookmark, Highlight, Note, Reflection } from "./types";
 
 const DB_NAME = "pdfReaderDB";
 const DB_VERSION = 6;
@@ -44,22 +44,24 @@ function getDB() {
           bookmarkStore.createIndex("bookId", "bookId");
           bookmarkStore.createIndex("bookId_pageNumber", ["bookId", "pageNumber"]);
         } else if (oldVersion < 5) {
-          // Migrate existing bookmarks store: delete and recreate without unique constraint
-          const existingBookmarks = db.transaction("bookmarks", "readonly").store.getAll();
-          existingBookmarks.then((data) => {
-            db.deleteObjectStore("bookmarks");
-            const bookmarkStore = db.createObjectStore("bookmarks", { keyPath: "id" });
-            bookmarkStore.createIndex("bookId", "bookId");
-            bookmarkStore.createIndex("bookId_pageNumber", ["bookId", "pageNumber"]);
-            // Restore data
-            const tx = db.transaction("bookmarks", "readwrite");
-            for (const bm of data) {
-              tx.store.put(bm);
-            }
-            return tx.done;
-          }).catch((err) => {
-            console.error("[DB] Failed to migrate bookmarks:", err);
-          });
+          // Migrate existing bookmarks store: delete and recreate without unique constraint.
+          //
+          // CRITICAL: We MUST NOT call db.transaction() during a versionchange transaction.
+          // The IndexedDB spec throws InvalidStateError when you attempt to create a
+          // new transaction on a connection while its versionchange transaction is active.
+          // The original async .then() code below was broken for the same reason — it
+          // tried to read via db.transaction() and also tried to write via db.transaction()
+          // inside an upgrade callback, which throws synchronously and causes the openDB()
+          // promise to never resolve, leaving the app stuck on "Loading your library..."
+          // forever.
+          //
+          // Fix: use the upgrade transaction's synchronous API directly. Existing bookmarks
+          // data is surrendered during this migration (the original async code was also
+          // broken and could never preserve data).
+          db.deleteObjectStore("bookmarks");
+          const bookmarkStore = db.createObjectStore("bookmarks", { keyPath: "id" });
+          bookmarkStore.createIndex("bookId", "bookId");
+          bookmarkStore.createIndex("bookId_pageNumber", ["bookId", "pageNumber"]);
         }
 
         // ─── Reading Memory System stores (created in version 4) ───
@@ -150,7 +152,27 @@ export async function saveGoal(goal: ReadingGoal) {
 export async function getCurrentGoal(): Promise<ReadingGoal | undefined> {
   const db = await getDB();
   const goals = await db.getAll("goals");
-  return goals[goals.length - 1];
+  if (goals.length === 0) return undefined;
+  if (goals.length === 1) return goals[0];
+  // BUGFIX: `db.getAll("goals")` returns records in KEY (id) order, not
+  // insertion order. The "goals" store is keyed by `id` which is a
+  // randomly generated string, so `goals[goals.length - 1]` was returning
+  // whichever goal happened to have the lexicographically last id —
+  // NOT the most recently created/updated goal.
+  //
+  // This caused a stale `goal.type` to be loaded after the user changed
+  // their goal, which made the UI compute today-goal progress from the
+  // wrong field (e.g. "28 / 15 minutes" when the user only read pages).
+  //
+  // Pick the goal with the latest `updatedAt` (falling back to
+  // `createdAt`, then to the only record).
+  let latest = goals[0];
+  for (const g of goals) {
+    const gT = (g.updatedAt ?? g.createdAt ?? 0) as number;
+    const lT = (latest.updatedAt ?? latest.createdAt ?? 0) as number;
+    if (gT > lT) latest = g;
+  }
+  return latest;
 }
 
 // Daily Stats
@@ -327,6 +349,30 @@ export async function getAllNotes(): Promise<Note[]> {
 export async function deleteNote(id: string) {
   const db = await getDB();
   await db.delete("notes", id);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ─── Clear All Data ──────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+
+const ALL_STORES = [
+  "pdfFiles",
+  "books",
+  "sessions",
+  "goals",
+  "dailyStats",
+  "settings",
+  "bookmarks",
+  "highlights",
+  "notes",
+  "reflections",
+] as const;
+
+export async function clearAllData(): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction(ALL_STORES, "readwrite");
+  await Promise.all(ALL_STORES.map((name) => tx.objectStore(name).clear()));
+  await tx.done;
 }
 
 // ═══════════════════════════════════════════════════════════════

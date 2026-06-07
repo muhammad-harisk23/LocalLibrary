@@ -26,7 +26,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { importDB, exportDB } from "@/lib/pdf-db";
+import { importDB, exportDB, clearAllData } from "@/lib/pdf-db";
 import {
   Target,
   Moon,
@@ -39,6 +39,13 @@ import {
   Info,
   CheckCircle2,
   Shield,
+  FileText,
+  HelpCircle,
+  Mail,
+  MessageSquare,
+  Lock,
+  Database,
+  BookOpen,
 } from "lucide-react";
 
 const container = {
@@ -62,9 +69,10 @@ export default function SettingsPage() {
   const setGoal = useAppStore((s) => s.setGoal);
   const setLibraryView = useAppStore((s) => s.setLibraryView);
   const deleteBook = useAppStore((s) => s.deleteBook);
+  const setCurrentPage = useAppStore((s) => s.setCurrentPage);
 
-  const [goalType, setGoalType] = useState<"pages" | "minutes">(goal?.type || "pages");
-  const [goalTarget, setGoalTarget] = useState(String(goal?.dailyTarget || 30));
+  const [goalType, setGoalType] = useState<"pages" | "minutes">("pages");
+  const [goalTarget, setGoalTarget] = useState("30");
   const [mounted, setMounted] = useState(false);
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
 
@@ -72,6 +80,14 @@ export default function SettingsPage() {
     const id = requestAnimationFrame(() => setMounted(true));
     return () => cancelAnimationFrame(id);
   }, []);
+
+  // ─── Sync local state with persisted goal after it loads ───
+  useEffect(() => {
+    if (goal) {
+      setGoalType(goal.type);
+      setGoalTarget(String(goal.dailyTarget));
+    }
+  }, [goal]);
 
   const isDark = theme === "dark";
 
@@ -124,16 +140,16 @@ export default function SettingsPage() {
 
   const handleClearData = useCallback(async () => {
     try {
-      for (const book of books) {
-        await deleteBook(book.id);
-      }
+      await clearAllData();
+      // Reset zustand store to initial state by re-initializing from empty DB
+      await useAppStore.getState().initialize();
       toast.success("All data cleared");
       setClearDialogOpen(false);
     } catch (err) {
       console.error("Clear error:", err);
       toast.error("Failed to clear data");
     }
-  }, [books, deleteBook]);
+  }, []);
 
   return (
     <motion.div
@@ -334,6 +350,81 @@ export default function SettingsPage() {
                 </div>
                 <span className="text-sm font-medium">Local (IndexedDB)</span>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      {/* ─── Help & Legal ─── */}
+      <motion.div variants={item}>
+        <Card className="bg-card border-border">
+          <CardContent className="p-5 md:p-6 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center">
+                <BookOpen className="size-4 text-muted-foreground" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold">Help & Legal</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">Information, support, and policies</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                onClick={() => setCurrentPage("about")}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-secondary/50 hover:bg-secondary border border-border/50 hover:border-border transition-all text-left"
+              >
+                <Info className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="text-xs font-medium">About</span>
+              </button>
+              <button
+                onClick={() => setCurrentPage("privacy")}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-secondary/50 hover:bg-secondary border border-border/50 hover:border-border transition-all text-left"
+              >
+                <Shield className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="text-xs font-medium">Privacy</span>
+              </button>
+              <button
+                onClick={() => setCurrentPage("terms")}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-secondary/50 hover:bg-secondary border border-border/50 hover:border-border transition-all text-left"
+              >
+                <FileText className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="text-xs font-medium">Terms</span>
+              </button>
+              <button
+                onClick={() => setCurrentPage("security")}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-secondary/50 hover:bg-secondary border border-border/50 hover:border-border transition-all text-left"
+              >
+                <Lock className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="text-xs font-medium">Security</span>
+              </button>
+              <button
+                onClick={() => setCurrentPage("data-ownership")}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-secondary/50 hover:bg-secondary border border-border/50 hover:border-border transition-all text-left"
+              >
+                <Database className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="text-xs font-medium">Data</span>
+              </button>
+              <button
+                onClick={() => setCurrentPage("faq")}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-secondary/50 hover:bg-secondary border border-border/50 hover:border-border transition-all text-left"
+              >
+                <HelpCircle className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="text-xs font-medium">FAQ</span>
+              </button>
+              <button
+                onClick={() => setCurrentPage("contact")}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-secondary/50 hover:bg-secondary border border-border/50 hover:border-border transition-all text-left"
+              >
+                <Mail className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="text-xs font-medium">Contact</span>
+              </button>
+              <button
+                onClick={() => setCurrentPage("support")}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-secondary/50 hover:bg-secondary border border-border/50 hover:border-border transition-all text-left"
+              >
+                <MessageSquare className="size-3.5 text-muted-foreground shrink-0" />
+                <span className="text-xs font-medium">Support</span>
+              </button>
             </div>
           </CardContent>
         </Card>

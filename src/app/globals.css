@@ -136,6 +136,38 @@
 /* ── Smooth scroll ── */
 html { scroll-behavior: smooth; }
 
+/* ═══════════════════════════════════════════════════════════════
+   Margin mode utilities for reader pages (used by ReaderPage)
+   ═══════════════════════════════════════════════════════════════ */
+.margin-mode-none .reader-page-inner { padding: 0; }
+.margin-mode-narrow .reader-page-inner { padding: 0.25rem; }
+.margin-mode-normal .reader-page-inner { padding: 0.5rem; }
+.margin-mode-wide .reader-page-inner { padding: 1rem; }
+
+/* Reader page inner wrapper */
+.reader-page-inner { width: 100%; max-width: 100%; }
+
+/* ── Highlight flash animation — neutral pulse, color comes from the highlight itself ── */
+@keyframes highlight-flash {
+  0% { transform: scale(1); opacity: 0.6; filter: brightness(1.4); }
+  50% { transform: scale(1.03); opacity: 1; filter: brightness(1.5); }
+  100% { transform: scale(1); opacity: 1; filter: brightness(1); }
+}
+.highlight-flash {
+  animation: highlight-flash 0.7s ease-out;
+}
+
+/* ── Highlight marker texture — diagonal hatch overlay for physical marker feel ── */
+.highlight-marker-texture {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0px,
+    transparent 2px,
+    rgba(0,0,0,0.025) 2px,
+    rgba(0,0,0,0.025) 3px
+  );
+}
+
 /* ── Selection — sage green tint ── */
 ::selection { background: rgba(93,142,114,0.2); color: #1A1A1A; }
 .dark ::selection { color: #E8E8EA; background: rgba(123,175,142,0.2); }
@@ -160,101 +192,137 @@ html { scroll-behavior: smooth; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Utility Classes — Warm, clean, sage green accent
+   Card System — Lith Design Language v2
+   Five semantic variants, one base identity.
    ═══════════════════════════════════════════════════════════════ */
 @layer utilities {
-  /* Card — light bg, subtle border */
+  /* ── Base card — Elevated, warm paper *without* built-in padding
+       Padding is set per-component to allow layout flexibility ── */
   .card-lith {
     background: #FFFFFF;
-    border-radius: 12px;
-    box-shadow: none;
-    border: 1px solid #DDDDD8;
+    border-radius: 14px;
+    border: 1px solid #E5E5E0;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
   }
   .dark .card-lith {
     background: #1C1C20;
-    border: 1px solid #333338;
+    border: 1px solid #2E2E33;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
   }
 
-  /* Button — sage green accent */
-  .brand-gradient {
-    background: #5D8E72;
-    color: #FFFFFF;
-  }
-  .brand-gradient:hover {
-    background: #4D7E62;
-  }
-  .dark .brand-gradient {
-    background: #7BAF8E;
-    color: #FFFFFF;
-  }
-  .dark .brand-gradient:hover {
-    background: #5D8F72;
-  }
-
-  /* Secondary background */
-  .bg-peach {
+  /* ── Interactive — For clickable cards (book cards, section cards, etc.)
+       Elevates on hover with a gentle lift and border lightening ── */
+  .card-lith-interactive {
     background: #FFFFFF;
+    border-radius: 14px;
+    border: 1px solid #E5E5E0;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
+    cursor: pointer;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
   }
-  .dark .bg-peach {
+  .card-lith-interactive:hover {
+    border-color: #D0D0CC;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06), 0 2px 4px rgba(0,0,0,0.03);
+  }
+  .card-lith-interactive:active {
+    transform: scale(0.99);
+  }
+  .dark .card-lith-interactive {
     background: #1C1C20;
+    border: 1px solid #2E2E33;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
   }
-
-  /* Progress bar — sage green */
-  .progress-bar-lith {
-    background: #5D8E72;
-    border-radius: 999px;
-    height: 3px;
-  }
-  .dark .progress-bar-lith {
-    background: #7BAF8E;
-  }
-
-  /* Card hover — subtle */
-  .card-hover {
-    transition: border-color 0.2s ease;
-  }
-  .card-hover:hover {
-    border-color: #CCCCC8;
-  }
-  .dark .card-hover:hover {
+  .dark .card-lith-interactive:hover {
     border-color: #44444A;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35), 0 2px 4px rgba(0,0,0,0.2);
   }
 
-  /* Tab active */
-  .tab-active { color: #1A1A1A; }
-  .dark .tab-active { color: #E8E8EA; }
-  .tab-inactive { color: #7A7A80; }
-
-  /* Search bar */
-  .search-lith {
-    background: #EDEDEA;
-    border: 1px solid #DDDDD8;
-    border-radius: 12px;
-  }
-  .search-lith:focus-within {
+  /* ── Vault — For highlight/note/bookmark/reflection cards
+       Brand-green border accent on hover, compact, rich ── */
+  .card-lith-vault {
     background: #FFFFFF;
-    border-color: #5D8E72;
+    border-radius: 14px;
+    border: 1px solid #E5E5E0;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
   }
-  .dark .search-lith {
-    background: #26262B;
-    border: 1px solid #333338;
+  .card-lith-vault:hover {
+    border-color: rgba(123,175,142,0.3);
+    box-shadow: 0 4px 14px rgba(123,175,142,0.08), 0 1px 2px rgba(0,0,0,0.03);
   }
-  .dark .search-lith:focus-within {
-    background: #26262B;
-    border-color: #7BAF8E;
+  .dark .card-lith-vault {
+    background: #1C1C20;
+    border: 1px solid #2E2E33;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .dark .card-lith-vault:hover {
+    border-color: rgba(123,175,142,0.3);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
   }
 
-  /* Pill/badge — muted warm */
+  /* ── Stat — Compact numeric/metric cards (dashboard stats, counts)
+       Dense, no hover elevation, tight, data-forward ── */
+  .card-lith-stat {
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 1px solid #E8E8E5;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .dark .card-lith-stat {
+    background: #1C1C20;
+    border: 1px solid #2E2E33;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+  }
+
+  /* ── Reader — For reading-context content sections
+       Minimum decoration, maximum content focus ── */
+  .card-lith-reader {
+    background: #FFFFFF;
+    border-radius: 10px;
+    border: 1px solid #EFEFEC;
+    box-shadow: none;
+  }
+  .dark .card-lith-reader {
+    background: #222226;
+    border: 1px solid #333338;
+    box-shadow: none;
+  }
+
+  /* ── Pill/badge — Refined, muted premium ── */
   .pill {
-    padding: 3px 8px;
+    padding: 2px 8px;
     border-radius: 6px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
     gap: 4px;
     background: #EDEDEA;
     color: #7A7A7A;
+    letter-spacing: 0.01em;
+  }
+
+  /* ── Button — Sage green accent with premium feel ── */
+  .brand-gradient {
+    background: #5D8E72;
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(93,142,114,0.15);
+  }
+  .brand-gradient:hover {
+    background: #4D7E62;
+    box-shadow: 0 2px 6px rgba(93,142,114,0.2);
+  }
+  .brand-gradient:active {
+    transform: scale(0.98);
+  }
+  .dark .brand-gradient {
+    background: #7BAF8E;
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(123,175,142,0.15);
+  }
+  .dark .brand-gradient:hover {
+    background: #5D8F72;
+    box-shadow: 0 2px 6px rgba(123,175,142,0.25);
   }
   .pill-orange { background: #E8F5EC; color: #4D7E62; }
   .pill-blue { background: #E8F0F5; color: #4A7BA3; }
@@ -263,4 +331,37 @@ html { scroll-behavior: smooth; }
   .dark .pill-orange { background: rgba(123,175,142,0.12); color: #8FC4A0; }
   .dark .pill-blue { background: rgba(107,158,196,0.12); color: #6B9EC4; }
   .dark .pill-green { background: rgba(93,142,114,0.15); color: #7BAF8E; }
+
+  /* ── Empty state — Centered, soft ── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3rem 1.5rem;
+    gap: 1rem;
+  }
+  .empty-state-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--secondary);
+    color: var(--muted-foreground);
+    opacity: 0.5;
+  }
+  .empty-state-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .empty-state-desc {
+    font-size: 12px;
+    color: var(--muted-foreground);
+    max-width: 280px;
+    line-height: 1.5;
+  }
 }

@@ -2,10 +2,16 @@
 const CACHE_NAME = 'reading-os-v1';
 
 // Assets to pre-cache on install
+// Only lightweight, critical assets are pre-cached. Large files like
+// pdf-lib.mjs (658KB) and pdf.worker.min.mjs (1.3MB) are intentionally
+// excluded — cache.addAll() is atomic, so a single failed fetch would
+// abort the entire install. These files are cached on first access via
+// the fetch handler's cache-first strategy for .mjs files anyway.
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.json',
   '/logo.svg',
+  '/icons/icon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
 ];
@@ -56,6 +62,15 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => caches.match('/'))
     );
+    return;
+  }
+
+  // Skip /_next/* entirely — let the browser handle these directly.
+  // These are code-split chunks with content hashes. Intercepting them,
+  // even with network-first, risks serving stale cached chunks when the
+  // dev server restarts or network hiccups, causing ChunkLoadError.
+  // The browser's own HTTP cache handles these efficiently.
+  if (url.pathname.startsWith('/_next/')) {
     return;
   }
 

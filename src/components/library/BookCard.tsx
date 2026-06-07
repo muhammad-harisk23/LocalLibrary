@@ -37,7 +37,7 @@ export default function BookCard({
     >
       <div
         className={cn(
-          "card-lith card-hover cursor-pointer overflow-hidden group",
+          "card-lith-interactive overflow-hidden group",
           variant === "row"
             ? "min-w-[160px] w-[160px] sm:min-w-[180px] sm:w-[180px] md:min-w-[200px] md:w-[200px]"
             : ""

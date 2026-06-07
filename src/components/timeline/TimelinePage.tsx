@@ -18,6 +18,7 @@ import {
   Trophy,
   Clock,
   Eye,
+  ExternalLink,
 } from "lucide-react";
 
 type FilterTab = "all" | "sessions" | "highlights" | "notes" | "reflections" | "bookmarks";
@@ -86,6 +87,7 @@ export default function TimelinePage() {
   const notes = useAppStore((s) => s.notes);
   const reflections = useAppStore((s) => s.reflections);
   const bookmarks = useAppStore((s) => s.bookmarks);
+  const openBook = useAppStore((s) => s.openBook);
 
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
@@ -283,9 +285,10 @@ export default function TimelinePage() {
                             />
                           </div>
 
-                          {/* Card */}
+                          {/* Card — clickable to navigate to book */}
                           <div
-                            className="card-lith card-hover rounded-lg p-3 flex-1 min-w-0"
+                            className="card-lith-interactive rounded-lg p-3 flex-1 min-w-0 cursor-pointer hover:bg-secondary/80 transition-colors group"
+                            onClick={() => openBook(event.bookId)}
                           >
                             <div className="flex items-start gap-2">
                               {/* Cover thumbnail */}
@@ -297,9 +300,12 @@ export default function TimelinePage() {
                                 />
                               )}
                               <div className="flex-1 min-w-0">
-                                <p className="text-[12px] font-semibold leading-snug">
-                                  {event.description}
-                                </p>
+                                <div className="flex items-start gap-1.5">
+                                  <p className="text-[12px] font-semibold leading-snug flex-1">
+                                    {event.description}
+                                  </p>
+                                  <ExternalLink className="size-3 text-muted-foreground/30 mt-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                </div>
                                 {event.details && (
                                   <p className="text-[11px] text-muted-foreground/70 mt-0.5 leading-relaxed line-clamp-2">
                                     {event.details}

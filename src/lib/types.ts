@@ -46,9 +46,20 @@ export interface StreakInfo {
   lastReadingDate: string;
 }
 
+export type ReadingTheme = "light" | "sepia" | "dark";
+export type PageFitMode = "width" | "page" | "auto";
+export type MarginMode = "none" | "narrow" | "normal" | "wide";
+
+export interface ReaderSettings {
+  theme: ReadingTheme;
+  pageFit: PageFitMode;
+  margins: MarginMode;
+}
+
 export interface AppSettings {
   darkMode: boolean;
   defaultView: "grid" | "list";
+  reader: ReaderSettings;
 }
 
 export interface Bookmark {
@@ -78,6 +89,8 @@ export interface Highlight {
   style: "highlight" | "underline";
   createdAt: number;
   rects?: TextRect[];
+  /** Optional note attached to this annotation — like Kindle/Moon Reader style */
+  note?: string;
 }
 
 export interface Note {
@@ -122,7 +135,7 @@ export interface SessionMemoryCard {
   reflection: string;
 }
 
-export type ViewPage = "home" | "library" | "reader" | "dashboard" | "statistics" | "settings" | "vault" | "timeline" | "calendar";
+export type ViewPage = "home" | "library" | "reader" | "dashboard" | "statistics" | "settings" | "vault" | "timeline" | "calendar" | "about" | "privacy" | "terms" | "contact" | "security" | "data-ownership" | "faq" | "changelog" | "open-source" | "support";
 
 export type LibraryFilter = "all" | "reading" | "finished" | "unread" | "archived";
 

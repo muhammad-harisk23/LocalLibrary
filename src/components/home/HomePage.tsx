@@ -38,6 +38,10 @@ import CelebrationAnimation from "@/components/shared/CelebrationAnimation";
 import HeatmapCalendar from "@/components/shared/HeatmapCalendar";
 import SessionMemoryCard from "@/components/memory/SessionMemoryCard";
 import MemoryDashboard from "@/components/memory/MemoryDashboard";
+import InstallBanner from "@/components/home/InstallBanner";
+import OfflineSection from "@/components/home/OfflineSection";
+import PrivacySection from "@/components/home/PrivacySection";
+import { useInstallPrompt } from "@/components/home/useInstallPrompt";
 
 // ─── Animation variants ─── Lith: clean ease-out, 0.06s stagger ───
 const container = {
@@ -183,6 +187,7 @@ export default function HomePage() {
   );
 
   const sessionCards = useMemo(() => getSessionMemoryCards(), [getSessionMemoryCards, books, sessions, highlights, bookmarks, reflections]);
+  const { isInstalled } = useInstallPrompt();
 
   // ── Reading Timeline entries ──
   const timelineEntries = useMemo(() => {
@@ -249,7 +254,7 @@ export default function HomePage() {
       variants={container}
       initial="hidden"
       animate="show"
-      className="p-4 md:p-6 lg:p-8 max-w-3xl mx-auto space-y-5"
+      className="p-3 sm:p-4 md:p-6 lg:p-8 max-w-3xl mx-auto space-y-4 sm:space-y-5"
     >
       <CelebrationAnimation show={hasCompletedBook} />
 
@@ -265,7 +270,7 @@ export default function HomePage() {
         </div>
 
         {books.length === 0 ? (
-          <div className="card-lith p-6 md:p-8 flex flex-col items-center gap-5 text-center mt-3">
+          <div className="card-lith p-5 sm:p-6 md:p-8 flex flex-col items-center gap-5 text-center mt-3">
             <div className="w-14 h-14 rounded-2xl bg-secondary flex items-center justify-center">
               <BookOpen className="size-7 text-muted-foreground/40" />
             </div>
@@ -312,15 +317,18 @@ export default function HomePage() {
             className="card-lith p-5 md:p-6 cursor-pointer group"
             onClick={() => openBook(lastReadBook.id)}
           >
-            <div className="flex gap-4 md:gap-5">
-              {/* Cover — large, prominent */}
-              <div className="w-24 h-36 md:w-28 md:h-40 rounded-xl overflow-hidden bg-secondary shrink-0">
+            <div className="flex gap-3 sm:gap-4 md:gap-5">
+              {/* Cover — large, prominent, with subtle inner shadow */}
+              <div className="w-[84px] h-[126px] sm:w-24 sm:h-36 md:w-28 md:h-40 rounded-xl overflow-hidden bg-secondary shrink-0 shadow-sm relative">
                 {lastReadBook.coverImage ? (
-                  <img
-                    src={lastReadBook.coverImage}
-                    alt={lastReadBook.title}
-                    className="w-full h-full object-cover"
-                  />
+                  <>
+                    <img
+                      src={lastReadBook.coverImage}
+                      alt={lastReadBook.title}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                    <div className="absolute inset-0 shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)] pointer-events-none" />
+                  </>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-card">
                     <BookOpen className="size-10 text-muted-foreground/20" />
@@ -331,24 +339,28 @@ export default function HomePage() {
               {/* Text — right side */}
               <div className="flex-1 flex flex-col justify-between min-w-0 py-0.5">
                 <div>
-                  <h2 className="text-base md:text-[17px] font-semibold tracking-tight truncate leading-snug">
+                  <h2 className="text-sm sm:text-base md:text-[17px] font-semibold tracking-tight truncate leading-snug">
                     {lastReadBook.title}
                   </h2>
-                  <p className="text-[13px] text-muted-foreground mt-0.5">{lastReadBook.author}</p>
+                  <p className="text-[12px] sm:text-[13px] text-muted-foreground mt-0.5 truncate">{lastReadBook.author}</p>
 
-                  {/* Progress bar */}
+                  {/* Progress section */}
                   <div className="mt-3">
-                    <div className="h-1.5 bg-border rounded-full overflow-hidden">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                        Page {lastReadBook.currentPage} of {lastReadBook.totalPages}
+                      </span>
+                      <span className="text-[11px] font-semibold tabular-nums" style={{ color: "#7BAF8E" }}>
+                        {lastReadBook.progress}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-border/60 rounded-full overflow-hidden">
                       <div
-                        className="progress-bar-lith h-full"
+                        className="progress-bar-lith h-full rounded-full"
                         style={{ width: `${lastReadBook.progress}%` }}
                       />
                     </div>
                   </div>
-                  <p className="text-[12px] text-muted-foreground mt-1.5 tabular-nums">
-                    Page {lastReadBook.currentPage} of {lastReadBook.totalPages} &middot;{" "}
-                    {lastReadBook.progress}%
-                  </p>
                 </div>
 
                 {/* Last session info */}
@@ -357,8 +369,9 @@ export default function HomePage() {
                     .filter((s) => s.bookId === lastReadBook.id && s.endedAt > 0)
                     .sort((a, b) => b.endedAt - a.endedAt)[0];
                   return lastSess ? (
-                    <p className="text-[11px] text-muted-foreground mt-2">
-                      Last session: {lastSess.pagesRead} pages read &middot;{" "}
+                    <p className="text-[11px] text-muted-foreground/70 mt-2 flex items-center gap-1">
+                      <Clock className="size-3" />
+                      Last session: {lastSess.pagesRead} page{lastSess.pagesRead !== 1 ? "s" : ""} &middot;{" "}
                       {formatTimeAgo(lastSess.endedAt)}
                     </p>
                   ) : null;
@@ -366,10 +379,10 @@ export default function HomePage() {
 
                 <button
                   className={cn(
-                    "mt-3 w-full bg-[#7BAF8E] text-white rounded-xl font-semibold text-[14px] py-2.5 px-5 transition-all flex items-center justify-center gap-2",
+                    "mt-3 w-full bg-[#7BAF8E] text-white rounded-xl font-semibold text-[13px] sm:text-[14px] py-2 sm:py-2.5 px-4 sm:px-5 transition-all flex items-center justify-center gap-2",
                     "hover:bg-[#5D8F72] active:scale-[0.98]",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2",
-                    "group-hover:shadow-md group-hover:shadow-[#7BAF8E]/10"
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7BAF8E] focus-visible:ring-offset-2",
+                    "shadow-sm shadow-[#7BAF8E]/10 group-hover:shadow-md group-hover:shadow-[#7BAF8E]/15"
                   )}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -377,22 +390,22 @@ export default function HomePage() {
                   }}
                 >
                   Continue Reading
-                  <ArrowRight className="size-4" />
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
               </div>
             </div>
           </div>
-        ) : lastReadBook && lastReadBook.status === "finished" ? (
-          /* Finished book — clean celebration state */
-          <div className="card-lith p-8 flex flex-col items-center gap-4 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center">
-              <Trophy className="size-6 text-foreground" />
+        ) : books.length > 0 && books.every((b) => b.status === "finished") ? (
+          /* All books finished — Finished Library state */
+          <div className="card-lith p-10 flex flex-col items-center gap-4 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-[#7BAF8E]/10 flex items-center justify-center">
+              <Trophy className="size-7" style={{ color: "#7BAF8E" }} />
             </div>
             <div>
-              <h3 className="text-base font-semibold">Well done!</h3>
-              <p className="text-[13px] text-muted-foreground mt-1">
-                You finished{" "}
-                <span className="font-medium text-foreground">{lastReadBook.title}</span>
+              <h3 className="text-lg font-bold">Library Complete!</h3>
+              <p className="text-[13px] text-muted-foreground mt-1 max-w-sm">
+                You've finished every book in your library.{' '}
+                Time to discover your next read.
               </p>
             </div>
             <button
@@ -400,7 +413,7 @@ export default function HomePage() {
               onClick={() => setCurrentPage("library")}
             >
               <Library className="size-3.5" />
-              Browse your library
+                Browse your library
             </button>
           </div>
         ) : books.length > 0 ? (
@@ -600,7 +613,7 @@ export default function HomePage() {
         </div>
 
         {/* ── Reading Debt ── */}
-        <div className="card-lith p-5">
+        <div className="card-lith p-4 sm:p-5">
           <div className="flex items-center gap-2.5 mb-4">
             {debt.debt === 0 ? (
               <CheckCircle2 className="size-4 text-green-500" />
@@ -626,21 +639,21 @@ export default function HomePage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="bg-secondary rounded-xl p-3 border border-border">
-                <p className="text-[18px] font-semibold tabular-nums">{debt.uploaded}</p>
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center">
+              <div className="bg-secondary rounded-xl p-2 sm:p-3 border border-border">
+                <p className="text-base sm:text-[18px] font-semibold tabular-nums">{debt.uploaded}</p>
                 <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">
                   Uploaded
                 </p>
               </div>
-              <div className="bg-secondary rounded-xl p-3 border border-border">
-                <p className="text-[18px] font-semibold tabular-nums">{debt.completed}</p>
+              <div className="bg-secondary rounded-xl p-2 sm:p-3 border border-border">
+                <p className="text-base sm:text-[18px] font-semibold tabular-nums">{debt.completed}</p>
                 <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">
                   Completed
                 </p>
               </div>
-              <div className="bg-secondary rounded-xl p-3 border border-border">
-                <p className="text-[18px] font-semibold tabular-nums">{debt.debt}</p>
+              <div className="bg-secondary rounded-xl p-2 sm:p-3 border border-border">
+                <p className="text-base sm:text-[18px] font-semibold tabular-nums">{debt.debt}</p>
                 <p className="text-[11px] text-muted-foreground uppercase tracking-wide mt-0.5">
                   Debt
                 </p>
@@ -769,7 +782,7 @@ export default function HomePage() {
             {abandoned.slice(0, 3).map(({ book, daysAgo, estTimeRemaining }) => (
               <div
                 key={book.id}
-                className="card-lith card-hover p-3.5 flex items-center gap-3"
+                className="card-lith-interactive p-3.5 flex items-center gap-3"
               >
                 {/* Mini cover */}
                 <div className="w-9 h-12 rounded-lg overflow-hidden bg-secondary shrink-0">
@@ -935,8 +948,7 @@ export default function HomePage() {
             </span>
           </div>
 
-          <div className="space-y-2">
-            {graveyard.slice(0, 5).map((book) => {
+          <div className="space-y-2">              {graveyard.slice(0, 5).map((book, _idx) => {
               const daysSince = Math.floor(
                 (Date.now() - book.lastReadAt) / (1000 * 60 * 60 * 24)
               );
@@ -997,6 +1009,46 @@ export default function HomePage() {
           </div>
         </motion.div>
       )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          SECTION 11: INSTALL BANNER (PWA) — or installed badge
+          ═══════════════════════════════════════════════════════════════ */}
+      {isInstalled ? (
+        <motion.div variants={item}>
+          <div className="card-lith p-4 sm:p-5 flex items-center justify-center gap-2.5">
+            <div
+              className="size-8 rounded-lg flex items-center justify-center"
+              style={{ backgroundColor: "rgba(123,175,142,0.1)" }}
+            >
+              <CheckCircle2 className="size-4" style={{ color: "#7BAF8E" }} />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[14px] font-semibold tracking-tight">
+                Reading OS Installed
+              </span>
+              <span className="pill pill-green text-[10px]">Installed</span>
+            </div>
+          </div>
+        </motion.div>
+      ) : (
+        <motion.div variants={item}>
+          <InstallBanner />
+        </motion.div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          SECTION 12: OFFLINE FIRST
+          ═══════════════════════════════════════════════════════════════ */}
+      <motion.div variants={item}>
+        <OfflineSection />
+      </motion.div>
+
+      {/* ═══════════════════════════════════════════════════════════════
+          SECTION 13: PRIVACY FIRST
+          ═══════════════════════════════════════════════════════════════ */}
+      <motion.div variants={item}>
+        <PrivacySection />
+      </motion.div>
 
       {/* Bottom safe spacer */}
       <div className="h-3 lg:hidden" />
