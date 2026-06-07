@@ -37,9 +37,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-local-*
-.claude
-.z-ai-config
 *.log
 dev.log
 dev.out.log
@@ -70,8 +67,6 @@ pnpm-lock.yaml
 /.zscripts/
 
 # Large public assets (keep on disk but don't track)
-/public/pdf.worker.min.mjs
-/public/pdf-lib.mjs
 /public/cmaps/
 /public/standard_fonts/
 /public/icons/icon-192.png
