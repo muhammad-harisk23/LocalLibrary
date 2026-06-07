@@ -28,14 +28,14 @@ const nextConfig: NextConfig = {
               // these, causing ChunkLoadError. In production the optimized
               // bundles don't use eval(), so we keep the strict policy.
               isDev
-                ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-                : "script-src 'self' 'unsafe-inline'",
+                ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.vercel-insights.com"
+                : "script-src 'self' 'unsafe-inline' https://cdn.vercel-insights.com",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' blob: data:",
               "font-src 'self'",
               isDev
-                ? "connect-src 'self' ws: wss:"
-                : "connect-src 'self'",
+                ? "connect-src 'self' ws: wss: https://cdn.vercel-insights.com https://*.vercel-insights.com"
+                : "connect-src 'self' https://cdn.vercel-insights.com https://*.vercel-insights.com",
               "worker-src 'self' blob:",
               "frame-ancestors 'none'",
               "form-action 'self'",
