@@ -149,6 +149,12 @@ export async function saveGoal(goal: ReadingGoal) {
   await db.put("goals", goal);
 }
 
+export async function getAllGoals(): Promise<ReadingGoal[]> {
+  const db = await getDB();
+  const goals = await db.getAll("goals");
+  return goals.sort((a, b) => (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0));
+}
+
 export async function getCurrentGoal(): Promise<ReadingGoal | undefined> {
   const db = await getDB();
   const goals = await db.getAll("goals");

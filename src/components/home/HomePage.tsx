@@ -115,6 +115,7 @@ export default function HomePage() {
   const goal = useAppStore((s) => s.goal);
   const dailyStats = useAppStore((s) => s.dailyStats);
   const getTodayGoalProgress = useAppStore((s) => s.getTodayGoalProgress);
+  const liveReadingSeconds = useAppStore((s) => s.liveReadingSeconds);
   const setCurrentPage = useAppStore((s) => s.setCurrentPage);
   const openBook = useAppStore((s) => s.openBook);
   const archiveBook = useAppStore((s) => s.archiveBook);
@@ -178,7 +179,7 @@ export default function HomePage() {
 
   const graveyard = useMemo(() => getGraveyard(), [books, getGraveyard]);
 
-  const goalProgress = useMemo(() => getTodayGoalProgress(), [goal, dailyStats, getTodayGoalProgress]);
+  const goalProgress = useMemo(() => getTodayGoalProgress(), [goal, dailyStats, getTodayGoalProgress, liveReadingSeconds]);
   const goalPercent = goalProgress.target > 0 ? Math.min(100, Math.round((goalProgress.current / goalProgress.target) * 100)) : 0;
 
   const hasCompletedBook = useMemo(

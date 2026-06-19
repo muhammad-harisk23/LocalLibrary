@@ -5,6 +5,9 @@ import type {
   Book,
   ReadingSession,
   ReadingGoal,
+  ReadingGoalProgress,
+  GoalType,
+  GoalScope,
   DailyStats,
   StreakInfo,
   AppSettings,
@@ -19,6 +22,10 @@ import type {
 } from "@/lib/types";
 import * as db from "@/lib/pdf-db";
 import { format, subDays, parseISO, differenceInCalendarDays, startOfDay } from "date-fns";
+
+// In-memory lock to prevent duplicate endSession persistence for the same session id.
+// This avoids double-counting when ReaderPage unmount cleanup and closeBook() both end the same session.
+const __endingSessionIds = new Set<string>();
 
 function generateId() {
   return Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
@@ -121,7 +128,8 @@ interface AppState {
   books: Book[];
   sessions: ReadingSession[];
   dailyStats: DailyStats[];
-  goal: ReadingGoal | null;
+  goals: ReadingGoal[];       // multiple goals
+  goal: ReadingGoal | null;   // legacy single global goal (kept for backward compat)
   streak: StreakInfo;
   settings: AppSettings;
 
@@ -136,6 +144,13 @@ interface AppState {
   // Reading session
   activeSession: ReadingSession | null;
   sessionStartTime: number | null;
+
+  // ─── Live reading time accumulator ───
+  // Tracks seconds accumulated in the current active session.
+  // Updated every 15-30 seconds from the reader component.
+  // Used by getTodayGoalProgress() to reflect active reading time without closing the reader.
+  liveReadingSeconds: number;
+  liveReadingBookId: string | null;
 
   // Bookmarks
   bookmarks: Bookmark[];
@@ -184,8 +199,14 @@ interface AppState {
   setFocusHighlightId: (id: string | null) => void;
   clearFocusHighlight: () => void;
 
-  // Goals
-  setGoal: (type: "pages" | "minutes", target: number) => Promise<void>;
+  // Goals — multi-goal support
+  setGoal: (type: GoalType, target: number, scope?: GoalScope, bookId?: string, bookTitle?: string, bookCoverImage?: string) => Promise<void>;
+  removeGoal: (goalId: string) => Promise<void>;
+  getGoalProgress: (goal: ReadingGoal, liveExtraMinutes?: number) => ReadingGoalProgress;
+  getAllGoalsProgress: () => ReadingGoalProgress[];
+
+  // Live reading time sync (called from reader every 30s)
+  updateLiveReadingTime: (bookId: string, seconds: number) => void;
 
   // Reorder queue
   reorderQueue: (bookIds: string[]) => Promise<void>;
@@ -220,13 +241,13 @@ interface AppState {
   skipReflectionAndClose: () => void;
   closeBookFinal: () => void;
 
-  // ─── Netflix-style categories ──
+  // Netflix-style categories
   getReadingNow: () => Book[];
   getUpNext: () => Book[];
   getCompletedBooks: () => Book[];
   getArchivedBooks: () => Book[];
 
-  // ─── Feature helpers ──
+  // Feature helpers
   getReadingDebt: () => { uploaded: number; completed: number; debt: number };
   getMomentum: () => { level: "none" | "low" | "medium" | "high"; consecutiveDays: number; pagesThisWeek: number; sessionsThisWeek: number };
   getGraveyard: () => Book[];
@@ -257,6 +278,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   books: [],
   sessions: [],
   dailyStats: [],
+  goals: [],
   goal: null,
   streak: { currentStreak: 0, bestStreak: 0, lastReadingDate: "" },
   settings: { darkMode: false, defaultView: "grid", reader: { theme: "light", pageFit: "width", margins: "normal" } },
@@ -270,6 +292,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   activeSession: null,
   sessionStartTime: null,
+
+  liveReadingSeconds: 0,
+  liveReadingBookId: null,
+
   bookmarks: [],
 
   // Memory System
@@ -287,11 +313,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   initialize: async () => {
     try {
       console.log("[BOOT] start");
-      const [books, sessions, dailyStats, goal, settings, bookmarks, highlights, notes, reflections] = await Promise.all([
+      const [books, sessions, dailyStats, goals, settings, bookmarks, highlights, notes, reflections] = await Promise.all([
         db.getAllBooks().then(r => { console.log("[BOOT] books loaded", r.length); return r; }),
         db.getAllSessions().then(r => { console.log("[BOOT] sessions loaded", r.length); return r; }),
         db.getAllDailyStats().then(r => { console.log("[BOOT] stats loaded", r.length); return r; }),
-        db.getCurrentGoal().then(r => { console.log("[BOOT] goals loaded", !!r); return r; }),
+        db.getAllGoals().then(r => { console.log("[BOOT] goals loaded", r.length); return r; }),
         db.getSetting<AppSettings>("settings").then(r => { console.log("[BOOT] settings loaded", !!r); return r; }),
         db.getAllBookmarks().then(r => { console.log("[BOOT] bookmarks loaded", r.length); return r; }),
         db.getAllHighlights().then(r => { console.log("[BOOT] highlights loaded", r.length); return r; }),
@@ -307,13 +333,18 @@ export const useAppStore = create<AppState>((set, get) => ({
         console.debug(`[Store] Loaded ${highlights.length} highlights from IndexedDB`);
       }
 
-      const bookMap = new Map(books.map((b) => [b.id, b]));
+      const bookMap = new Map<string, Book>(books.map((b) => [b.id, b]));
+
+      // Load legacy single goal for backward compat (first global goal, or first goal overall)
+      const globalGoal = goals.find((g) => g.scope === "global") || goals[0] || null;
+
       set({
         books,
         bookMap,
         sessions,
         dailyStats,
-        goal: goal || null,
+        goals,
+        goal: globalGoal || null,
         streak,
         settings: resolvedSettings,
         libraryView: resolvedSettings.defaultView,
@@ -400,7 +431,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   openBookAtPage: async (bookId, page) => {
     const book = get().books.find((b) => b.id === bookId);
     if (!book) return;
-    // Update the book's current page so the reader loads at the correct location
     const updated = {
       ...book,
       currentPage: page,
@@ -412,27 +442,36 @@ export const useAppStore = create<AppState>((set, get) => ({
       const next = s.books.map((b) => (b.id === bookId ? updated : b));
       return { books: next, bookMap: new Map(next.map((b) => [b.id, b])) };
     });
-    // Open the book — ReaderPage reads book.currentPage to determine start page
     await get().openBook(bookId);
   },
 
   closeBook: async (actualDurationSeconds?: number) => {
-    const { currentBookId, activeSession, sessionStartTime } = get();
+    const { currentBookId, activeSession, sessionStartTime, liveReadingSeconds, liveReadingBookId } = get();
     const bookId = currentBookId;
     const book = bookId ? get().books.find((b) => b.id === bookId) : undefined;
     const endPage = book?.currentPage || 1;
 
-    // Navigate away IMMEDIATELY — don't block on async operations
+    // Capture live reading time before clearing
+    let finalDuration = liveReadingSeconds;
+    if (actualDurationSeconds && actualDurationSeconds > finalDuration) {
+      finalDuration = actualDurationSeconds;
+    }
+    if (sessionStartTime && finalDuration <= 0) {
+      finalDuration = Math.max(1, Math.round((Date.now() - sessionStartTime) / 1000));
+    }
+
+    console.log(`[CLOSEBOOK] bookId=${bookId} finalDuration=${finalDuration} hasActiveSession=${!!activeSession}`);
+
+    // Navigate away IMMEDIATELY — triggers React unmount
     set({
       currentBookId: null,
       currentPage: "home" as ViewPage,
-      activeSession: null,
-      sessionStartTime: null,
     });
 
-    // End session in background
-    if (bookId && activeSession) {
-      const duration = actualDurationSeconds ?? Math.max(1, Math.round((Date.now() - (sessionStartTime || Date.now())) / 1000));
+    // End session — this runs after navigation so the cleanup effect
+    // (which also tries to call endSession) is handled by the guard in endSession
+    if (bookId && activeSession && finalDuration > 0) {
+      const duration = finalDuration > 0 ? finalDuration : Math.max(1, Math.round((Date.now() - (sessionStartTime || Date.now())) / 1000));
       try {
         const completedSession = await get().endSession(bookId, endPage, duration > 0 ? duration : undefined);
         set({
@@ -447,7 +486,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   closeBookFinal: async () => {
-    set({ currentBookId: null, currentPage: "home", activeSession: null, sessionStartTime: null });
+    set({ currentBookId: null, currentPage: "home", activeSession: null, sessionStartTime: null, liveReadingSeconds: 0, liveReadingBookId: null });
   },
 
   goToPage: async (page) => {
@@ -504,6 +543,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   startSession: (bookId) => {
+    // Temporary forensic log per spec
+    console.log(`[SESSION_START] sessionId=${"<generated>"} bookId=${bookId} durationSeconds=0 durationMinutes=0 readingTime=0 liveReadingSeconds=0`);
     const session: ReadingSession = {
       id: generateId(),
       bookId,
@@ -514,15 +555,66 @@ export const useAppStore = create<AppState>((set, get) => ({
       startPage: 0,
       endPage: 0,
     };
-    set({ activeSession: session, sessionStartTime: Date.now() });
+    set({
+      activeSession: session,
+      sessionStartTime: Date.now(),
+      liveReadingSeconds: 0,
+      liveReadingBookId: bookId,
+    });
+    console.log(`[SESSION_START] bookId=${bookId} sessionId=${session.id} at=${new Date().toISOString()}`);
   },
 
-  endSession: async (bookId, endPage, actualDurationSeconds) => {
-    const { activeSession, sessionStartTime } = get();
-    if (!activeSession || !sessionStartTime) return;
+  /**
+   * Called from the reader component every ~30 seconds to sync live reading time
+   * to the store so the dashboard can show active session progress.
+   */
+  updateLiveReadingTime: (bookId: string, seconds: number) => {
+    const state = get();
+    // Only update if we're still reading the same book
+    if (state.liveReadingBookId !== bookId) return;
+    set({ liveReadingSeconds: seconds });
+  },
+   
 
-    // duration in seconds (stored on the session for precise tracking)
-    const durationSeconds = actualDurationSeconds ?? Math.max(1, Math.round((Date.now() - sessionStartTime) / 1000));
+  
+  endSession: async (bookId, endPage, actualDurationSeconds) => {
+    const { liveReadingSeconds } = get();
+    // Temporary forensic log per spec
+    const durationMinutesForLog = (actualDurationSeconds ?? liveReadingSeconds) / 60;
+    console.log(`[SESSION_END] bookId=${bookId} endPage=${endPage} actualDurationSeconds=${actualDurationSeconds ?? "undefined"} durationSeconds=${actualDurationSeconds ?? liveReadingSeconds} durationMinutes=${durationMinutesForLog} readingTime=${durationMinutesForLog} liveReadingSeconds=${liveReadingSeconds}`);
+    // Prevent double execution for the same sessionId.
+    // ReaderPage can call endSession on unmount while closeBook() also calls it.
+    const { activeSession: _activeSessionForId } = get();
+    const sessionId = _activeSessionForId?.id;
+
+    if (sessionId && __endingSessionIds.has(sessionId)) {
+      console.warn(`[SESSION_END] ABORTED: duplicate endSession for sessionId=${sessionId} bookId=${bookId}`);
+      return;
+    }
+
+    if (sessionId) {
+      __endingSessionIds.add(sessionId);
+    }
+
+    const { activeSession, sessionStartTime } = get();
+    if (!activeSession || !sessionStartTime) {
+      console.warn(`[SESSION_END] ABORTED: no activeSession or sessionStartTime — session was cleared before endSession could read it. bookId=${bookId}`);
+      return;
+    }
+
+    // GUARD: If this session was already ended, skip to prevent double-counting.
+    // This can happen if both closeBook() and the ReaderPage cleanup effect
+    // call endSession for the same session concurrently.
+    if (activeSession.endedAt > 0) {
+      console.warn(`[SESSION_END] ABORTED: session ${activeSession.id} already ended at ${activeSession.endedAt} — skipping duplicate. bookId=${bookId}`);
+      return;
+    }
+
+    // Use the highest known duration: live reading tracker, actualDurationSeconds, or computed
+    const durationSeconds = actualDurationSeconds
+      ?? (liveReadingSeconds > 0 ? liveReadingSeconds : null)
+      ?? Math.max(1, Math.round((Date.now() - sessionStartTime) / 1000));
+
     const book = get().books.find((b) => b.id === bookId);
     const startPage = book?.currentPage || 0;
     const pagesRead = Math.abs(endPage - startPage);
@@ -536,11 +628,18 @@ export const useAppStore = create<AppState>((set, get) => ({
       endPage,
     };
 
-    try { await db.saveSession(completedSession); } catch (e) { console.error("Failed to save session:", e); }
+    try {
+      // Temporary forensic logs per spec
+      const durationMinutes = durationSeconds / 60;
+      console.log(`[SESSION_SAVE] sessionId=${completedSession.id} durationSeconds=${durationSeconds} durationMinutes=${durationMinutes} liveReadingSeconds=${liveReadingSeconds} readingTime=${durationMinutes}`);
+      await db.saveSession(completedSession);
+    } catch (e) {
+      console.error("[SESSION_SAVE] FAILED to save session:", e);
+    }
 
-    // Store reading duration as fractional minutes (seconds / 60) for precision.
-    // Goal progress and dashboard display convert to minutes at render time.
+    // Store reading duration as fractional minutes
     const durationMinutes = durationSeconds / 60;
+    console.log(`[SESSION_END] bookId=${bookId} currentPage=${endPage} durationSeconds=${durationSeconds} durationMinutes=${durationMinutes} pagesRead=${pagesRead}`);
     if (book) {
       const updated = { ...book, readingTime: book.readingTime + durationMinutes };
       try { await db.saveBook(updated); } catch (e) { console.error("Failed to save book:", e); }
@@ -553,6 +652,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       stats.readingTime += durationMinutes;
       stats.sessionsCount += 1;
       await db.saveDailyStats(stats);
+      console.log(`[SESSION_SAVE] dailyStats saved: date=${todayStr} readingTime=${stats.readingTime} pagesRead=${stats.pagesRead} sessionsCount=${stats.sessionsCount}`);
 
       set((s) => {
         const newStats = s.dailyStats.map((ds) => (ds.date === todayStr ? stats : ds));
@@ -564,11 +664,21 @@ export const useAppStore = create<AppState>((set, get) => ({
           b.id === bookId ? { ...b, readingTime: b.readingTime + durationMinutes } : b
         );
         const streak = recalcStreak(newStats);
-        return { dailyStats: newStats, sessions: newSessions, books: newBooks, bookMap: new Map(newBooks.map((b) => [b.id, b])), streak, activeSession: null, sessionStartTime: null };
+        return {
+          dailyStats: newStats,
+          sessions: newSessions,
+          books: newBooks,
+          bookMap: new Map(newBooks.map((b) => [b.id, b])),
+          streak,
+          activeSession: null,
+          sessionStartTime: null,
+          liveReadingSeconds: 0,
+          liveReadingBookId: null,
+        };
       });
     } catch (e) {
       console.error("Failed to save daily stats:", e);
-      set({ activeSession: null, sessionStartTime: null });
+      set({ activeSession: null, sessionStartTime: null, liveReadingSeconds: 0, liveReadingBookId: null });
     }
 
     return completedSession;
@@ -595,16 +705,125 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ focusHighlightId: null });
   },
 
-  setGoal: async (type, target) => {
+  /**
+   * Set a reading goal. Supports multiple scopes:
+   * - "global" → daily reading goal across all books
+   * - "book"   → daily goal for a specific book
+   * - "document" → daily goal for a specific document (same as book for now)
+   */
+  setGoal: async (type, target, scope = "global", bookId?, bookTitle?, bookCoverImage?) => {
+    // Check if a goal with this scope+bookId already exists
+    const existing = get().goals.find((g) => g.scope === scope && g.bookId === bookId);
+    if (existing) {
+      const updated: ReadingGoal = {
+        ...existing,
+        type,
+        dailyTarget: target,
+        updatedAt: Date.now(),
+        bookTitle: bookTitle || existing.bookTitle,
+        bookCoverImage: bookCoverImage || existing.bookCoverImage,
+      };
+      await db.saveGoal(updated);
+      set((s) => {
+        const newGoals = s.goals.map((g) => (g.id === updated.id ? updated : g));
+        // Update legacy single goal pointer
+        const globalGoal = newGoals.find((g) => g.scope === "global") || newGoals[0];
+        return { goals: newGoals, goal: globalGoal || null };
+      });
+      return;
+    }
+
     const goal: ReadingGoal = {
       id: generateId(),
+      scope,
       type,
       dailyTarget: target,
+      bookId,
+      bookTitle,
+      bookCoverImage,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
     await db.saveGoal(goal);
-    set({ goal });
+    set((s) => {
+      const newGoals = [...s.goals, goal];
+      const globalGoal = newGoals.find((g) => g.scope === "global") || newGoals[0];
+      return { goals: newGoals, goal: globalGoal || null };
+    });
+  },
+
+  removeGoal: async (goalId) => {
+    const goal = get().goals.find((g) => g.id === goalId);
+    if (!goal) return;
+    // Delete from IndexedDB
+    try {
+      const dbModule = await import("@/lib/pdf-db");
+      // Use raw indexeddb delete since db doesn't have a deleteGoal method
+      const { openDB } = await import("idb");
+      const database = await openDB("pdfReaderDB");
+      await database.delete("goals", goalId);
+      database.close();
+    } catch (e) {
+      console.error("Failed to delete goal:", e);
+    }
+    set((s) => {
+      const newGoals = s.goals.filter((g) => g.id !== goalId);
+      const globalGoal = newGoals.find((g) => g.scope === "global") || newGoals[0] || null;
+      return { goals: newGoals, goal: globalGoal };
+    });
+  },
+
+  /**
+   * Compute progress for a single goal, including live session minutes.
+   */
+  getGoalProgress: (goal: ReadingGoal, liveExtraMinutes: number = 0): ReadingGoalProgress => {
+    const { dailyStats, books } = get();
+    const todayStr = getTodayStr();
+    const todayStats = dailyStats.find((s) => s.date === todayStr);
+
+    let current = 0;
+
+    if (goal.type === "pages") {
+      if (goal.scope === "global") {
+        current = todayStats?.pagesRead || 0;
+      } else {
+        // Per-book/document: pages read for that specific book
+        const bookSessions = get().sessions.filter(
+          (s) => s.bookId === goal.bookId && s.startedAt >= startOfDay(new Date()).getTime()
+        );
+        current = bookSessions.reduce((sum, s) => sum + s.pagesRead, 0);
+      }
+    } else {
+      // minutes goal
+      if (goal.scope === "global") {
+        const persistedMinutes = todayStats?.readingTime || 0;
+        current = persistedMinutes + liveExtraMinutes;
+      } else {
+        // Per-book: reading time for that specific book
+        const bookSessions = get().sessions.filter(
+          (s) => s.bookId === goal.bookId
+        );
+        const bookMinutes = bookSessions.reduce((sum, s) => sum + s.duration / 60, 0);
+        // Also check book.readingTime for the accumulated total
+        const book = books.find((b) => b.id === goal.bookId);
+        current = book?.readingTime || bookMinutes;
+      }
+    }
+
+    const target = goal.dailyTarget;
+    const percent = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
+    const achieved = current >= target;
+
+    return { goal, current, target, percent, achieved };
+  },
+
+  /**
+   * Get progress for ALL goals, including live session minutes.
+   */
+  getAllGoalsProgress: (): ReadingGoalProgress[] => {
+    const { goals, liveReadingSeconds } = get();
+    const liveMinutes = liveReadingSeconds / 60;
+    return goals.map((g) => get().getGoalProgress(g, liveMinutes));
   },
 
   reorderQueue: async (bookIds) => {
@@ -620,11 +839,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   getTodayGoalProgress: () => {
-    const { goal, dailyStats } = get();
+    const { goal, dailyStats, liveReadingSeconds } = get();
     if (!goal) return { current: 0, target: 0, unit: "minutes" };
     const todayStr = getTodayStr();
     const todayStats = dailyStats.find((s) => s.date === todayStr);
-    const current = goal.type === "pages" ? (todayStats?.pagesRead || 0) : (todayStats?.readingTime || 0);
+    const persistedMinutes = todayStats?.readingTime || 0;
+    const liveMinutes = liveReadingSeconds / 60;
+
+    // Include live reading time in the current progress
+    const current = goal.type === "pages"
+      ? (todayStats?.pagesRead || 0)
+      : (persistedMinutes + liveMinutes);
+    console.log(`[GOAL_PROGRESS] date=${todayStr} goalType=${goal.type} persistedMinutes=${persistedMinutes} liveMinutes=${liveMinutes} current=${current} target=${goal.dailyTarget}`);
     return { current, target: goal.dailyTarget, unit: goal.type };
   },
 
@@ -947,7 +1173,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   getBookmarksForBook: (bookId) => {
     return get()
       .bookmarks.filter((b) => b.bookId === bookId)
-      .sort((a, b) => a.pageNumber - b.pageNumber);
+      .sort((a, b) => a.pageNumber - b.pageNumber || a.createdAt - b.createdAt);
   },
 
   // ═══════════════════════════════════════════════════════════════
@@ -971,8 +1197,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     // Render highlight in UI immediately — no delay
     set((s) => ({ highlights: [...s.highlights, highlight] }));
 
-    // Persist to IndexedDB in background — fire and forget
-    // This ensures highlights survive reloads without blocking the UI
+    // Persist to IndexedDB in background
     db.saveHighlight(highlight).catch((e) => {
       console.error("Failed to persist highlight to IndexedDB:", e);
     });
@@ -998,7 +1223,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   getHighlightsForBook: (bookId) => {
     return get()
       .highlights.filter((h) => h.bookId === bookId)
-      .sort((a, b) => a.pageNumber - b.pageNumber || a.createdAt - b.createdAt);
+      .sort((a, b) => a.pageNumber - a.pageNumber || a.createdAt - a.createdAt);
   },
 
   getHighlightsForPage: (bookId, pageNumber) => {
@@ -1093,6 +1318,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       currentPage: "home" as ViewPage,
       activeSession: null,
       sessionStartTime: null,
+      liveReadingSeconds: 0,
+      liveReadingBookId: null,
     });
   },
 
@@ -1105,6 +1332,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       currentPage: "home" as ViewPage,
       activeSession: null,
       sessionStartTime: null,
+      liveReadingSeconds: 0,
+      liveReadingBookId: null,
     });
   },
 
@@ -1154,7 +1383,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { sessions, books, highlights, bookmarks, reflections } = get();
     const bookMap = new Map(books.map((b) => [b.id, b]));
 
-    return sessions
+    // Deduplicate sessions by id, keeping the latest one (highest endedAt).
+    // Guards against duplicate React keys when underlying session data has
+    // repeats (e.g. from storage migrations, import merges, or hydration).
+    const uniqueSessions = new Map();
+    for (const session of sessions) {
+      if (!session.id) continue;
+      const existing = uniqueSessions.get(session.id);
+      if (!existing || (session.endedAt || 0) > (existing.endedAt || 0)) {
+        uniqueSessions.set(session.id, session);
+      }
+    }
+
+    return Array.from(uniqueSessions.values())
       .filter((s) => s.endedAt > 0 && s.duration > 0)
       .sort((a, b) => b.endedAt - a.endedAt)
       .slice(0, 20)
@@ -1172,7 +1413,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         const date = format(session.endedAt, "MMM d");
 
         return {
-          id: session.id,
+          id: `card-${session.id}`,
           bookId: session.bookId,
           bookTitle: book?.title || "Unknown",
           coverImage: book?.coverImage || "",
@@ -1189,6 +1430,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   getTimelineEvents: () => {
     const { books, sessions, highlights, notes, bookmarks, reflections } = get();
     const events: TimelineEvent[] = [];
+
+        // Deduplicate sessions by id (keeping the latest endedAt) to avoid duplicate timeline ids.
+    const uniqueSessionsMap = new Map();
+    for (const session of sessions) {
+      if (!session.id) continue;
+      const existing = uniqueSessionsMap.get(session.id);
+      if (!existing || (session.endedAt || 0) > (existing.endedAt || 0)) {
+        uniqueSessionsMap.set(session.id, session);
+      }
+    }
+    const uniqueSessions = Array.from(uniqueSessionsMap.values());
 
     for (const book of books) {
       if (book.status === "finished" && book.finishedAt) {
@@ -1214,7 +1466,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       });
     }
 
-    for (const session of sessions) {
+    for (const session of uniqueSessions) {
       if (session.endedAt > 0 && session.pagesRead > 0) {
         const book = books.find((b) => b.id === session.bookId);
         events.push({
@@ -1324,7 +1576,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       ? format(Math.min(...books.map((b) => b.addedAt)), "yyyy")
       : new Date().getFullYear().toString();
 
-    // Only count items whose books still exist (match allItems filtering in VaultPage)
     const validBookIds = new Set(books.map((b) => b.id));
     const totalHighlights = highlights.filter((h) => validBookIds.has(h.bookId)).length;
     const totalNotes = notes.filter((n) => validBookIds.has(n.bookId)).length;

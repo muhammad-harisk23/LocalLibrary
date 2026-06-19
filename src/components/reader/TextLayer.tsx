@@ -158,14 +158,86 @@ function TextLayerInner({
 
     if (clientRects.length === 0) return;
 
-    const rects: TextRect[] = clientRects.map((r) => ({
+    const rectsUnmerged: TextRect[] = clientRects.map((r) => ({
       x: (r.left - containerRect.left) / vpWidth,
       y: (r.top - containerRect.top) / vpHeight,
       width: r.width / vpWidth,
       height: r.height / vpHeight,
     }));
 
-    onTextSelected(text, rects);
+    // ──────────────────────────────────────────────────────────────
+    // Approach B: merge fragmented rects into line-level regions
+    // before calling onTextSelected().
+    //
+    // Algorithm:
+    // 1) sort by y then x
+    // 2) group into lines by adaptive y-tolerance derived from median height
+    // 3) union rects within each line into a single merged rect
+    // ──────────────────────────────────────────────────────────────
+
+    const rectsSorted = [...rectsUnmerged].sort((a, b) => a.y - b.y || a.x - b.x);
+    if (rectsSorted.length <= 1) {
+      onTextSelected(text, rectsSorted);
+      return;
+    }
+
+    const heights = rectsSorted.map((r) => r.height).sort((a, b) => a - b);
+    const medianH = heights[Math.floor(heights.length / 2)] || 0;
+
+    // Normalized-space vertical tolerance for “same line” grouping.
+    // Tuned to be small relative to typical line heights.
+    const lineGapEps = Math.min(0.02, Math.max(0.002, medianH * 0.25));
+
+    type LineGroup = { representativeY: number; rects: TextRect[] };
+
+    const lineGroups: LineGroup[] = [];
+    for (const r of rectsSorted) {
+      const current = lineGroups[lineGroups.length - 1];
+      if (!current) {
+        lineGroups.push({ representativeY: r.y, rects: [r] });
+        continue;
+      }
+
+      const dy = Math.abs(r.y - current.representativeY);
+      if (dy <= lineGapEps) {
+        current.rects.push(r);
+        // keep representativeY stable but responsive
+        current.representativeY = (current.representativeY * 0.7 + r.y * 0.3);
+      } else {
+        lineGroups.push({ representativeY: r.y, rects: [r] });
+      }
+    }
+
+    // Union within each line group.
+    // Additional optional safety checks (horizontal continuity) can be added,
+    // but to keep regression risk low, we do a straightforward union.
+    const rectsMerged: TextRect[] = lineGroups
+      .map((g) => {
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+
+        for (const r of g.rects) {
+          minX = Math.min(minX, r.x);
+          minY = Math.min(minY, r.y);
+          maxX = Math.max(maxX, r.x + r.width);
+          maxY = Math.max(maxY, r.y + r.height);
+        }
+
+        // Guard against pathological values
+        if (!Number.isFinite(minX) || !Number.isFinite(minY) || maxX < minX || maxY < minY) return null;
+
+        return {
+          x: minX,
+          y: minY,
+          width: maxX - minX,
+          height: maxY - minY,
+        } satisfies TextRect;
+      })
+      .filter((r): r is TextRect => !!r);
+
+    onTextSelected(text, rectsMerged);
   }, [vpWidth, vpHeight, onTextSelected]);
 
   const lastSelectionRef = useRef("");

@@ -802,6 +802,27 @@ function ReaderPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rotation]);
 
+  // ─── Sync live reading time to store every 30 seconds ───
+  const updateLiveReadingTime = useAppStore((s) => s.updateLiveReadingTime);
+  const liveReadingBookId = currentBookId;
+  const liveReadingTimeRef = useRef<ReturnType<typeof setInterval>>(null);
+
+  useEffect(() => {
+    if (!liveReadingBookId) return;
+    liveReadingTimeRef.current = setInterval(() => {
+      const seconds = accumulatedRef.current;
+      if (seconds > 0 && liveReadingBookId) {
+        updateLiveReadingTime(liveReadingBookId, seconds);
+      }
+    }, 30000); // every 30 seconds
+    return () => {
+      if (liveReadingTimeRef.current) {
+        clearInterval(liveReadingTimeRef.current);
+        liveReadingTimeRef.current = null;
+      }
+    };
+  }, [liveReadingBookId, updateLiveReadingTime]);
+
   // ─── Session Timer ───
   useEffect(() => {
     const handleVisibility = () => {
@@ -869,9 +890,13 @@ function ReaderPageInner() {
       lastTickRef.current = 0;
     }
     const seconds = accumulatedRef.current;
+    // Step 1: Save page position FIRST — await completion before triggering close
     if (currentBookId) {
-      goToPage(currentPage).catch(() => {});
+      try {
+        await goToPage(currentPage);
+      } catch {}
     }
+    // Step 2: Then close the book (this triggers unmount/cleanup which calls endSession)
     closeBook(seconds > 0 ? seconds : undefined).catch(() => {});
   }, [currentBookId, currentPage, goToPage, closeBook]);
 

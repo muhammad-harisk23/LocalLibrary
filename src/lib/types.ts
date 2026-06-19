@@ -25,12 +25,28 @@ export interface ReadingSession {
   endPage: number;
 }
 
+export type GoalType = "pages" | "minutes";
+
+export type GoalScope = "global" | "book" | "document";
+
 export interface ReadingGoal {
   id: string;
-  type: "pages" | "minutes";
+  scope: GoalScope;
+  type: GoalType;
   dailyTarget: number;
+  bookId?: string; // only for "book" or "document" scope
+  bookTitle?: string; // display label
+  bookCoverImage?: string; // display icon
   createdAt: number;
   updatedAt: number;
+}
+
+export interface ReadingGoalProgress {
+  goal: ReadingGoal;
+  current: number;   // in minutes (for minutes goals) or pages (for pages goals)
+  target: number;
+  percent: number;
+  achieved: boolean;
 }
 
 export interface DailyStats {

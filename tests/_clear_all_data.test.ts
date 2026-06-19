@@ -147,6 +147,7 @@ async function main() {
   // (d) goals
   await db.saveGoal({
     id: "goal-1",
+    scope: "global",
     type: "pages",
     dailyTarget: 30,
     createdAt: Date.now(),

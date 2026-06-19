@@ -13,6 +13,26 @@ import {
 import type { SessionMemoryCard as SessionMemoryCardType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+function formatDurationFromSeconds(totalSeconds: number) {
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return "0m";
+
+  const s = Math.floor(totalSeconds);
+  const hours = Math.floor(s / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  const seconds = s % 60;
+
+  if (hours > 0) {
+    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  }
+
+  if (minutes > 0) {
+    return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
+  }
+
+  return `${seconds}s`;
+}
+
+
 interface Props {
   card: SessionMemoryCardType;
   onClick?: () => void;
@@ -67,7 +87,7 @@ export default function SessionMemoryCard({ card, onClick }: Props) {
             {card.duration > 0 && (
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Clock className="size-3" />
-                {card.duration}m
+                {formatDurationFromSeconds(card.duration)}
               </span>
             )}
             {card.highlights > 0 && (
