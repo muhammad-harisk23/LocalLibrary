@@ -98,7 +98,7 @@ on this page. Since Reading OS does not collect your contact information, we can
 you of changes directly. We encourage you to review this policy periodically. The effective
 date of the most recent update is noted at the bottom of this page.
 
-                                                  Security & Data Protection
+                                            Security & Data Protection
 
 Reading OS uses the IndexedDB API built into modern web browsers to store all application data. IndexedDB is a client-side, NoSQL storage system that keeps structured data directly on your device. Unlike localStorage (which has a 5MB limit), IndexedDB can store large binary files — including your PDFs — efficiently and performantly.
 
