@@ -39,7 +39,7 @@ Mission: To transform how people read digital books by building a reading enviro
 
 Vision: A world where every PDF you download becomes something you actually read, understand, and remember — not another file in an ever-growing digital pile.
 
-                                                         Privacy Policy
+                                                     Privacy Policy
                                                          
 Reading OS is designed from the ground up as a privacy-first, local-first application.
 We fundamentally believe that your reading data belongs to you and only you.
